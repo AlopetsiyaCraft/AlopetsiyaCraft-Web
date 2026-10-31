@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { achievements, playersOnline, seasons, users } from "@/lib/db/schema";
 import { desc, eq, count } from "drizzle-orm";
@@ -10,6 +11,7 @@ import DockedChat from "@/components/DockedChat";
 import PlayersOnline from "@/components/PlayersOnline";
 import AchievementsFeed from "@/components/AchievementsFeed";
 import BlueMapSection from "@/components/BlueMapSection";
+import BlueMapSkeleton from "@/components/BlueMapSkeleton";
 
 const FEATURES = [
   {
@@ -159,7 +161,9 @@ export default async function Home() {
         <section id="map" className="mx-auto max-w-7xl px-4 pb-14">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <BlueMapSection />
+              <Suspense fallback={<BlueMapSkeleton />}>
+                <BlueMapSection />
+              </Suspense>
               <DockedChat isLoggedIn={!!session} />
             </div>
             <div className="flex flex-col gap-6">

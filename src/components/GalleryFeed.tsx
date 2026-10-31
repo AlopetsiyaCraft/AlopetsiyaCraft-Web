@@ -59,6 +59,9 @@ export default function GalleryFeed({
   const [seasonFilter, setSeasonFilter] = useState<number | "all">(initialSeasonId ?? fixedSeasonId ?? "all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Показываем скелетон только если загрузка реально затянулась (>200 мс),
+   *  иначе на локальной сети он мелькает на долю секунды. */
+  const [showSkeleton, setShowSkeleton] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +149,16 @@ export default function GalleryFeed({
     return () => window.clearTimeout(timer);
   }, [photos, openPhotoId]);
 
+  // Скелетон с задержкой: быстрые ответы (localhost) не должны мигать заглушкой.
+  useEffect(() => {
+    if (!loading) {
+      const reset = window.setTimeout(() => setShowSkeleton(false), 0);
+      return () => window.clearTimeout(reset);
+    }
+    const timer = window.setTimeout(() => setShowSkeleton(true), 200);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   /** Следующая страница по offset. Параллельные вызовы отсекаются флагом. */
   const loadMore = useCallback(async () => {
     if (loadingMoreRef.current || !hasMoreRef.current) return;
@@ -220,6 +233,7 @@ export default function GalleryFeed({
       )}
 
       {loading ? (
+        showSkeleton ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Загрузка фотографий">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
@@ -230,6 +244,7 @@ export default function GalleryFeed({
             </div>
           ))}
         </div>
+        ) : null
       ) : error ? (
         <div className="mc-panel-flat py-10 text-center text-sm text-[var(--mc-red)]">{error}</div>
       ) : photos.length === 0 ? (

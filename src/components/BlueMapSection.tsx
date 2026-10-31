@@ -1,3 +1,5 @@
+import MapFrame from "./MapFrame";
+
 // Адрес веб-сервера BlueMap. По умолчанию мод слушает 127.0.0.1:8100;
 // при желании можно переопределить в .env.local: BLUEMAP_URL=http://host:порт
 const BLUEMAP_URL = (process.env.BLUEMAP_URL ?? "http://127.0.0.1:8100").replace(/\/+$/, "");
@@ -36,17 +38,7 @@ export default async function BlueMapSection({ showTitle = true }: { showTitle?:
         )}
 
         {available ? (
-          <div className="bg-black">
-            <iframe
-              src={`${BLUEMAP_URL}/`}
-              title="Карта мира BlueMap"
-              className="block w-full"
-              style={{ height: "47.6vh" }}
-              scrolling="no"
-              tabIndex={-1}
-              allowFullScreen
-            />
-          </div>
+          <MapFrame src={`${BLUEMAP_URL}/`} title="Карта мира BlueMap" />
         ) : (
           <div className="mc-inset m-3 flex flex-col items-center gap-2 px-6 py-10 text-center">
             <span className="mc-panel-flat flex h-12 w-12 items-center justify-center">
