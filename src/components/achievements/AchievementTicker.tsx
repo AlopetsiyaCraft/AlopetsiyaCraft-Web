@@ -180,7 +180,7 @@ export default function AchievementTicker({
           key={index}
           items={items}
           direction={index % 2 === 0 ? "left" : "right"}
-          duration={54 + index * 6}
+          duration={90 + index * 12}
           showIcons={showIcons}
         />
       ))}

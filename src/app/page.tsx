@@ -157,7 +157,12 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Карта + чат + игроки + достижения */}
+        {/* Достижения — широкая лента над картой и игроками */}
+        <section className="mx-auto max-w-7xl px-4 pb-6">
+          <AchievementsPanel />
+        </section>
+
+        {/* Карта + чат + игроки */}
         <section id="map" className="mx-auto max-w-7xl px-4 pb-14">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
@@ -168,7 +173,6 @@ export default async function Home() {
             </div>
             <div className="flex flex-col gap-6">
               <PlayersOnline />
-              <AchievementsPanel />
             </div>
           </div>
         </section>

@@ -35,8 +35,9 @@ export default async function AchievementsDemoPage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
         <h1 className="mc-title text-3xl">Варианты ленты достижений</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
-          Тестовая страница. На главной сейчас базовый вариант — две дорожки
-          с иконками. Посмотрите все четыре и скажите, какой оставить.
+          Тестовая страница. На главной сейчас широкая лента (две дорожки,
+          с иконками) над картой и игроками. Посмотрите все четыре варианта
+          и скажите, какой оставить.
         </p>
 
         <AchievementsDemo />
