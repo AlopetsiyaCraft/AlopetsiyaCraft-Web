@@ -301,14 +301,6 @@ export default function ProfileOverview({
 
       {editing && (
         <>
-          {sidebarOpen && (
-            <div
-              className="fixed inset-0 z-30 bg-black/60 min-[1440px]:hidden"
-              onClick={() => setSidebarOpen(false)}
-              aria-hidden
-            />
-          )}
-
           <aside
             className={`fixed bottom-0 left-0 top-[72px] z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] transition-transform duration-200 lg:w-[clamp(200px,calc((100vw_-_1024px)/2_-_8px),300px)] lg:max-w-none min-[1440px]:translate-x-0 ${
               sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -338,7 +330,6 @@ export default function ProfileOverview({
               ) : (
                 <div className="flex flex-col gap-3">
                   {hidden.map((block) => {
-                    const meta = META.get(block.id);
                     return (
                       <div
                         key={block.id}
@@ -351,23 +342,10 @@ export default function ProfileOverview({
                           setDrag(null);
                           setDrop(null);
                         }}
-                        className={`group cursor-grab active:cursor-grabbing ${
+                        className={`cursor-grab active:cursor-grabbing ${
                           drag?.id === block.id ? "opacity-40" : ""
                         }`}
-                        title={`Перетащите «${meta?.label ?? block.id}» в профиль`}
                       >
-                        <div className="mb-1 flex items-center gap-1.5">
-                          <span className="min-w-0 flex-1 truncate text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
-                            {meta?.label ?? block.id}
-                          </span>
-                          <span
-                            className="shrink-0 text-[var(--mc-gold)]"
-                            aria-hidden
-                          >
-                            ⠿
-                          </span>
-                        </div>
-
                         <BlockPreview>{blocks[block.id]}</BlockPreview>
 
                         <button
@@ -388,12 +366,12 @@ export default function ProfileOverview({
               {error && (
                 <p className="mb-2 text-[0.6rem] text-[var(--mc-red)]">{error}</p>
               )}
-              <div className="flex flex-col gap-1.5">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={save}
                   disabled={saving}
-                  className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
+                  className="mc-btn mc-btn-primary flex-1 px-2 py-1.5 text-[0.65rem]"
                 >
                   {saving ? "Сохраняем…" : "Готово"}
                 </button>
@@ -401,7 +379,7 @@ export default function ProfileOverview({
                   type="button"
                   onClick={cancel}
                   disabled={saving}
-                  className="mc-btn px-3 py-1.5 text-xs"
+                  className="mc-btn flex-1 px-2 py-1.5 text-[0.65rem]"
                 >
                   Отмена
                 </button>
