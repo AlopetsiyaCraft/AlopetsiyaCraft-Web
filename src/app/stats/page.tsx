@@ -151,7 +151,7 @@ function StatsTable({
                     scope="col"
                     title={category.hint}
                     aria-sort={active ? "descending" : undefined}
-                    className={`px-1 py-2 text-right ${
+                    className={`px-1 py-2 text-center ${
                       active ? "bg-[var(--mc-green)]" : ""
                     }`}
                   >
@@ -164,7 +164,6 @@ function StatsTable({
                       }`}
                     >
                       {COLUMN_LABELS[category.key] ?? category.label}
-                      {active && <span className="ml-0.5">▾</span>}
                     </Link>
                   </th>
                 );
@@ -220,7 +219,7 @@ function StatsTable({
                     return (
                       <td
                         key={category.key}
-                        className={`whitespace-nowrap px-1.5 py-1.5 text-right font-mono text-xs ${
+                        className={`whitespace-nowrap px-1.5 py-1.5 text-center font-mono text-xs ${
                           active
                             ? "bg-[rgba(125,187,82,0.12)] font-semibold text-[var(--text)]"
                             : "text-[var(--text-secondary)]"
@@ -322,10 +321,6 @@ export default async function StatsPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Статистика</h1>
-            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
-              Все игроки и вся статистика в одной таблице. Нажмите на столбец, чтобы
-              отсортировать и подсветить его.
-            </p>
           </div>
           <span className="mc-chip text-[0.65rem] text-[var(--text-secondary)]">
             Игроков: {rows.length}
