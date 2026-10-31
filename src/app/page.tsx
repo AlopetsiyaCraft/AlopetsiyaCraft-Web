@@ -158,7 +158,7 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Карта + чат + игроки + достижения */}
+        {/* Карта + чат + сезон + игроки + достижения */}
         <section id="map" className="mx-auto max-w-7xl px-4 pb-14">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
@@ -168,9 +168,9 @@ export default async function Home() {
               <DockedChat isLoggedIn={!!session} />
             </div>
             <div className="flex flex-col gap-6">
+              <HomeCurrentSeason />
               <PlayersOnline />
               <AchievementsPanel lanes={3} />
-              <HomeCurrentSeason />
             </div>
           </div>
         </section>

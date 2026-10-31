@@ -115,13 +115,13 @@ export default async function HomeCurrentSeason() {
             </div>
           </div>
 
-          <div className="mc-inset mt-2 flex items-center justify-between gap-2 px-2 py-1.5">
-            <span className="text-[0.6rem] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+          <div className="mc-inset mt-2 px-2 py-2">
+            <div className="text-[0.6rem] uppercase tracking-[0.08em] text-[var(--text-muted)]">
               Наиграно всего
-            </span>
-            <span className="font-mono text-sm font-bold text-[var(--mc-gold)]">
+            </div>
+            <div className="mt-1 font-mono text-2xl font-bold leading-none text-[var(--mc-gold)]">
               {formatPlayTimeTicks(totalTicks)}
-            </span>
+            </div>
           </div>
 
           {season.modpackUrl && (
