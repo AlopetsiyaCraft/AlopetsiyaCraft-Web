@@ -125,9 +125,6 @@ function StatsTable({
     <section className="mc-panel overflow-hidden">
       <div className="mc-head">
         <span className="min-w-0 flex-1 truncate">Рейтинг игроков</span>
-        <span className="mc-chip text-[0.6rem] text-[var(--text-muted)]">
-          клик по столбцу — сортировка
-        </span>
       </div>
 
       <div className="no-scrollbar overflow-x-auto">
@@ -142,7 +139,7 @@ function StatsTable({
               </th>
               <th
                 scope="col"
-                className="sticky left-0 z-20 bg-[var(--card-alt)] px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+                className="px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
               >
                 Игрок
               </th>
@@ -184,7 +181,7 @@ function StatsTable({
               return (
                 <tr
                   key={row.nickname}
-                  className="group border-b-2 border-black/40 last:border-b-0"
+                  className="border-b-2 border-black/40 transition-colors last:border-b-0 hover:bg-[var(--hover)]"
                 >
                   <td
                     className="px-2 py-1.5 text-center font-mono text-xs"
@@ -197,7 +194,7 @@ function StatsTable({
                     {rank}
                   </td>
 
-                  <td className="sticky left-0 z-10 bg-[var(--card)] px-2 py-1.5 group-hover:bg-[var(--hover)]">
+                  <td className="px-2 py-1.5">
                     <Link
                       href={`/profile/${encodeURIComponent(row.nickname)}`}
                       className="flex items-center gap-2"
@@ -225,7 +222,7 @@ function StatsTable({
                         key={category.key}
                         className={`whitespace-nowrap px-1.5 py-1.5 text-right font-mono text-xs ${
                           active
-                            ? "bg-[rgba(125,187,82,0.12)] font-semibold text-[var(--text)] group-hover:bg-[rgba(125,187,82,0.18)]"
+                            ? "bg-[rgba(125,187,82,0.12)] font-semibold text-[var(--text)]"
                             : "text-[var(--text-secondary)]"
                         }`}
                       >
