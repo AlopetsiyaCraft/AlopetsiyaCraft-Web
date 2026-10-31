@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { seasons } from "@/lib/db/schema";
+import { playerStats, seasons } from "@/lib/db/schema";
 import { Panel, PanelHead } from "@/components/mc/Panel";
+import { PLAY_TIME_KEY, formatPlayTimeTicks } from "@/lib/stats";
 
 const HEAD_ICON = (
   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
@@ -16,11 +17,19 @@ const RU_DATE = new Intl.DateTimeFormat("ru-RU", {
   year: "numeric",
 });
 
-/** Панель «Текущий сезон»: номер, название, старт и сколько уже идёт. */
+/** Панель «Текущий сезон»: номер, название, старт, сколько идёт и суммарный наигрыш. */
 export default async function HomeCurrentSeason() {
-  const season =
-    (await db.select().from(seasons).where(eq(seasons.isActive, true)).get()) ??
-    (await db.select().from(seasons).orderBy(desc(seasons.number)).get());
+  const [active, latest, playRows] = await Promise.all([
+    db.select().from(seasons).where(eq(seasons.isActive, true)).get(),
+    db.select().from(seasons).orderBy(desc(seasons.number)).get(),
+    db
+      .select({ nickname: playerStats.nickname, value: playerStats.value })
+      .from(playerStats)
+      .where(eq(playerStats.category, PLAY_TIME_KEY))
+      .all(),
+  ]);
+
+  const season = active ?? latest;
 
   if (!season) {
     return (
@@ -30,6 +39,15 @@ export default async function HomeCurrentSeason() {
       </Panel>
     );
   }
+
+  // Суммарный наигрыш: один и тот же ник мог прийти с разным регистром —
+  // берём максимум по нику, чтобы не посчитать игрока дважды.
+  const bestByNick = new Map<string, number>();
+  for (const row of playRows) {
+    const key = row.nickname.toLowerCase();
+    bestByNick.set(key, Math.max(bestByNick.get(key) ?? 0, row.value));
+  }
+  const totalTicks = [...bestByNick.values()].reduce((sum, value) => sum + value, 0);
 
   const startedAt = new Date(season.createdAt);
   // Серверный компонент: время считается один раз на запрос страницы.
@@ -95,6 +113,15 @@ export default async function HomeCurrentSeason() {
                 {days.toLocaleString("ru-RU")} дн
               </div>
             </div>
+          </div>
+
+          <div className="mc-inset mt-2 flex items-center justify-between gap-2 px-2 py-1.5">
+            <span className="text-[0.6rem] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              Наиграно всего
+            </span>
+            <span className="font-mono text-sm font-bold text-[var(--mc-gold)]">
+              {formatPlayTimeTicks(totalTicks)}
+            </span>
           </div>
 
           {season.modpackUrl && (
