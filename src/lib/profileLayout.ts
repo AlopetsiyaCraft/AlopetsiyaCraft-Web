@@ -18,7 +18,12 @@ export const PROFILE_BLOCKS = [
 ] as const;
 
 export type ProfileBlockId = (typeof PROFILE_BLOCKS)[number]["id"];
-export type ProfileBlockWidth = "full" | "half" | "third";
+export type ProfileBlockWidth =
+  | "third"
+  | "half"
+  | "two_thirds"
+  | "five_sixths"
+  | "full";
 
 export interface ProfileBlock {
   id: ProfileBlockId;
@@ -78,9 +83,19 @@ export function parseProfileLayout(raw: string | null | undefined): ProfileBlock
   return result;
 }
 
-/** Ширина блока: треть, половина или вся ширина. */
+/** Допустимые ширины блока: от трети до всей ширины с шагом 1/6. */
+const WIDTHS: ProfileBlockWidth[] = [
+  "third",
+  "half",
+  "two_thirds",
+  "five_sixths",
+  "full",
+];
+
 function normalizeWidth(value: unknown): ProfileBlockWidth {
-  return value === "full" || value === "third" ? value : "half";
+  return WIDTHS.includes(value as ProfileBlockWidth)
+    ? (value as ProfileBlockWidth)
+    : "half";
 }
 
 /** Проверяет и нормализует раскладку из API. */

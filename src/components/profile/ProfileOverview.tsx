@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, type DragEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import {
   PROFILE_BLOCKS,
   type ProfileBlock,
@@ -10,27 +17,51 @@ import {
 
 const META = new Map(PROFILE_BLOCKS.map((block) => [block.id, block]));
 
-/** Пресеты ширины блока: треть, половина и вся ширина сетки (6 колонок). */
-const WIDTHS: Array<{
-  value: ProfileBlockWidth;
-  label: string;
-  title: string;
-  className: string;
-}> = [
-  { value: "third", label: "⅓", title: "Треть ширины", className: "lg:col-span-2" },
-  { value: "half", label: "½", title: "Половина ширины", className: "lg:col-span-3" },
-  { value: "full", label: "1", title: "Вся ширина", className: "lg:col-span-6" },
-];
+/** Сколько колонок занимает блок в сетке из шести. */
+const SPANS: Record<ProfileBlockWidth, number> = {
+  third: 2,
+  half: 3,
+  two_thirds: 4,
+  five_sixths: 5,
+  full: 6,
+};
 
 const WIDTH_CLASS: Record<ProfileBlockWidth, string> = {
   third: "lg:col-span-2",
   half: "lg:col-span-3",
+  two_thirds: "lg:col-span-4",
+  five_sixths: "lg:col-span-5",
   full: "lg:col-span-6",
 };
 
+const SPAN_TO_WIDTH: Record<number, ProfileBlockWidth> = {
+  2: "third",
+  3: "half",
+  4: "two_thirds",
+  5: "five_sixths",
+  6: "full",
+};
+
+/** Ближайший допустимый размер (шаг — 1/6 ширины сетки). */
+function widthFromSpan(value: number): ProfileBlockWidth {
+  const span = Math.max(2, Math.min(6, Math.round(value)));
+  return SPAN_TO_WIDTH[span] ?? "half";
+}
+
+interface DragInfo {
+  id: ProfileBlockId;
+  from: "grid" | "sidebar";
+}
+
+interface DropTarget {
+  id: ProfileBlockId | "end";
+  after: boolean;
+}
+
 /**
- * Обзор профиля с редактором как в osu!lazer: блоки можно таскать,
- * менять им ширину и убирать в боковую панель. Всё видно сразу.
+ * Обзор профиля с редактором как в osu!lazer: слева у края экрана панель
+ * с живыми превью блоков, блоки перетаскиваются прямо на страницу, а ширина
+ * меняется перетаскиванием правой границы.
  */
 export default function ProfileOverview({
   initialLayout,
@@ -51,13 +82,23 @@ export default function ProfileOverview({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [dragId, setDragId] = useState<ProfileBlockId | null>(null);
-  const [overId, setOverId] = useState<ProfileBlockId | null>(null);
+  const [drag, setDrag] = useState<DragInfo | null>(null);
+  const [drop, setDrop] = useState<DropTarget | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const visible = layout.filter((block) => block.visible);
   const hidden = layout.filter((block) => !block.visible);
 
-  /** Убирает ?edit из адреса, чтобы обновление страницы не открывало редактор. */
+  // Сдвигаем содержимое страницы вправо, чтобы его не закрывала панель блоков.
+  useEffect(() => {
+    if (!editing) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+    main.classList.add("profile-editing");
+    return () => main.classList.remove("profile-editing");
+  }, [editing]);
+
   function clearEditParam() {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
@@ -76,16 +117,33 @@ export default function ProfileOverview({
   function cancel() {
     setLayout(saved);
     setEditing(false);
-    setDragId(null);
-    setOverId(null);
+    setDrag(null);
+    setDrop(null);
     setError(null);
     clearEditParam();
   }
 
-  function setWidth(id: ProfileBlockId, width: ProfileBlockWidth) {
-    setLayout((prev) =>
-      prev.map((block) => (block.id === id ? { ...block, width } : block))
-    );
+  /** Ставит блок в видимую часть — на место target или в конец. */
+  function place(
+    id: ProfileBlockId,
+    targetId: ProfileBlockId | null,
+    after: boolean
+  ) {
+    setLayout((prev) => {
+      const block = prev.find((item) => item.id === id);
+      if (!block) return prev;
+      const rest = prev.filter((item) => item.id !== id);
+      const items = rest.filter((item) => item.visible);
+      const hiddenItems = rest.filter((item) => !item.visible);
+
+      let index = items.length;
+      if (targetId) {
+        const target = items.findIndex((item) => item.id === targetId);
+        if (target >= 0) index = target + (after ? 1 : 0);
+      }
+      items.splice(index, 0, { ...block, visible: true });
+      return [...items, ...hiddenItems];
+    });
   }
 
   function remove(id: ProfileBlockId) {
@@ -100,19 +158,9 @@ export default function ProfileOverview({
   }
 
   function add(id: ProfileBlockId) {
-    setLayout((prev) => {
-      const target = prev.find((block) => block.id === id);
-      if (!target) return prev;
-      const rest = prev.filter((block) => block.id !== id);
-      return [
-        ...rest.filter((block) => block.visible),
-        { ...target, visible: true },
-        ...rest.filter((block) => !block.visible),
-      ];
-    });
+    place(id, null, true);
   }
 
-  /** Сдвиг блока на одну позицию — стрелки в toolbar на телефоне. */
   function move(id: ProfileBlockId, direction: -1 | 1) {
     setLayout((prev) => {
       const items = prev.filter((block) => block.visible);
@@ -125,36 +173,84 @@ export default function ProfileOverview({
     });
   }
 
-  function reorder(fromId: ProfileBlockId, toId: ProfileBlockId) {
-    setLayout((prev) => {
-      const items = prev.filter((block) => block.visible);
-      const from = items.findIndex((block) => block.id === fromId);
-      const to = items.findIndex((block) => block.id === toId);
-      if (from < 0 || to < 0 || from === to) return prev;
-      const next = [...items];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      return [...next, ...prev.filter((block) => !block.visible)];
-    });
+  function setWidth(id: ProfileBlockId, width: ProfileBlockWidth) {
+    setLayout((prev) =>
+      prev.map((block) => (block.id === id ? { ...block, width } : block))
+    );
   }
 
-  function onDragStart(event: DragEvent<HTMLDivElement>, id: ProfileBlockId) {
-    setDragId(id);
+  /** Ресайз перетаскиванием правой границы блока. */
+  function startResize(event: ReactPointerEvent<HTMLDivElement>, id: ProfileBlockId) {
+    event.preventDefault();
+    event.stopPropagation();
+    const grid = gridRef.current;
+    const block = layout.find((item) => item.id === id);
+    if (!grid || !block) return;
+
+    const unit = grid.getBoundingClientRect().width / 6;
+    const startX = event.clientX;
+    const startSpan = SPANS[block.width];
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const width = widthFromSpan(
+        startSpan + Math.round((moveEvent.clientX - startX) / unit)
+      );
+      setWidth(id, width);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      document.body.classList.remove("select-none");
+    };
+
+    document.body.classList.add("select-none");
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function targetFor(
+    event: DragEvent<HTMLDivElement>,
+    id: ProfileBlockId
+  ): DropTarget {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { id, after: event.clientX > rect.left + rect.width / 2 };
+  }
+
+  function onBlockDragStart(event: DragEvent<HTMLDivElement>, id: ProfileBlockId) {
+    setDrag({ id, from: "grid" });
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", id);
   }
 
-  function onDragOver(event: DragEvent<HTMLDivElement>, id: ProfileBlockId) {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    if (overId !== id) setOverId(id);
+  function onSidebarDragStart(
+    event: DragEvent<HTMLDivElement>,
+    id: ProfileBlockId
+  ) {
+    setDrag({ id, from: "sidebar" });
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", id);
   }
 
-  function onDrop(event: DragEvent<HTMLDivElement>, id: ProfileBlockId) {
+  function onDropOnBlock(
+    event: DragEvent<HTMLDivElement>,
+    id: ProfileBlockId
+  ) {
     event.preventDefault();
-    if (dragId && dragId !== id) reorder(dragId, id);
-    setDragId(null);
-    setOverId(null);
+    event.stopPropagation();
+    if (drag && drag.id !== id) {
+      const after = targetFor(event, id).after;
+      place(drag.id, id, after);
+    }
+    setDrag(null);
+    setDrop(null);
+  }
+
+  function onDropAtEnd(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (drag) place(drag.id, null, true);
+    setDrag(null);
+    setDrop(null);
   }
 
   async function save() {
@@ -172,13 +268,13 @@ export default function ProfileOverview({
       setSaved(layout);
       setEditing(false);
       setMessage("Раскладка сохранена");
+      setDrag(null);
+      setDrop(null);
       clearEditParam();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Ошибка сети");
     } finally {
       setSaving(false);
-      setDragId(null);
-      setOverId(null);
     }
   }
 
@@ -209,8 +305,8 @@ export default function ProfileOverview({
         <div className="mc-panel overflow-hidden">
           <div className="mc-head">
             <span className="min-w-0 flex-1 truncate">Редактирование обзора</span>
-            <span className="hidden text-[0.58rem] text-[var(--text-muted)] sm:inline">
-              тащи за ⠿ · меняй ширину · убирай лишнее
+            <span className="hidden text-[0.58rem] text-[var(--text-muted)] md:inline">
+              перетащите блок из панели · тяните правый край для ширины
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 p-2">
@@ -230,82 +326,116 @@ export default function ProfileOverview({
             >
               Отмена
             </button>
-            {error && (
-              <span className="text-xs text-[var(--mc-red)]">{error}</span>
-            )}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="mc-btn px-3 py-1.5 text-xs lg:hidden"
+            >
+              Блоки
+            </button>
+            {error && <span className="text-xs text-[var(--mc-red)]">{error}</span>}
           </div>
         </div>
       )}
 
-      {editing ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="mc-panel h-fit overflow-hidden lg:sticky lg:top-20">
-            <div className="mc-head">
-              <span className="min-w-0 flex-1 truncate">Доступные блоки</span>
-              <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
+      {editing && (
+        <>
+          {sidebarOpen && (
+            <div
+              className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+              onClick={() => setSidebarOpen(false)}
+              aria-hidden
+            />
+          )}
+
+          <aside
+            className={`fixed bottom-0 left-0 top-0 z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] pt-[68px] transition-transform duration-200 lg:w-[300px] lg:max-w-none lg:translate-x-0 ${
+              sidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+            aria-label="Блоки профиля"
+          >
+            <div className="mc-head shrink-0">
+              <span className="min-w-0 flex-1 truncate">Блоки</span>
+              <span className="mc-chip text-[0.55rem] text-[var(--text-muted)]">
                 {hidden.length}
               </span>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="ml-1 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--text-muted)] hover:bg-[var(--hover)] lg:hidden"
+                aria-label="Скрыть панель блоков"
+              >
+                ×
+              </button>
             </div>
-            <div className="flex flex-col gap-2 p-2">
+
+            <div className="flex-1 overflow-y-auto p-2">
               {hidden.length === 0 ? (
-                <p className="px-1 py-4 text-center text-xs text-[var(--text-muted)]">
+                <p className="px-1 py-6 text-center text-xs text-[var(--text-muted)]">
                   Все блоки уже добавлены
                 </p>
               ) : (
-                hidden.map((block) => {
-                  const meta = META.get(block.id);
-                  return (
-                    <button
-                      key={block.id}
-                      type="button"
-                      onClick={() => add(block.id)}
-                      className="mc-panel-flat group flex items-start gap-2 px-2 py-1.5 text-left transition-colors hover:bg-[var(--hover)]"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[0.7rem] font-semibold">
-                          {meta?.label ?? block.id}
+                <div className="flex flex-col gap-3">
+                  {hidden.map((block) => {
+                    const meta = META.get(block.id);
+                    return (
+                      <div
+                        key={block.id}
+                        data-block-id={block.id}
+                        draggable
+                        onDragStart={(event) =>
+                          onSidebarDragStart(event, block.id)
+                        }
+                        onDragEnd={() => {
+                          setDrag(null);
+                          setDrop(null);
+                        }}
+                        className={`group cursor-grab active:cursor-grabbing ${
+                          drag?.id === block.id ? "opacity-40" : ""
+                        }`}
+                        title={`Перетащите «${meta?.label ?? block.id}» в профиль`}
+                      >
+                        <div className="mb-1 flex items-center gap-1.5">
+                          <span className="min-w-0 flex-1 truncate text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                            {meta?.label ?? block.id}
+                          </span>
+                          <span
+                            className="shrink-0 text-[var(--mc-gold)]"
+                            aria-hidden
+                          >
+                            ⠿
+                          </span>
                         </div>
-                        <div className="truncate text-[0.55rem] text-[var(--text-muted)]">
-                          {meta?.hint}
+
+                        <div className="relative max-h-[168px] overflow-hidden border-2 border-black bg-[var(--card)]">
+                          <div className="pointer-events-none select-none">
+                            {blocks[block.id]}
+                          </div>
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => add(block.id)}
+                          className="mt-1 w-full border-2 border-black bg-[var(--bg)] py-1 text-[0.6rem] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] hover:bg-[var(--hover)] hover:text-[var(--text)] lg:hidden"
+                        >
+                          + Добавить
+                        </button>
                       </div>
-                      <span className="shrink-0 font-mono text-sm text-[var(--mc-green-light)]">
-                        +
-                      </span>
-                    </button>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </aside>
 
-          <div className="min-w-0">
-            {visible.length === 0 ? (
-              <div className="mc-inset p-8 text-center text-sm text-[var(--text-muted)]">
-                Все блоки убраны. Добавьте нужные из панели слева.
-              </div>
-            ) : (
-              <BlockGrid
-                blocks={visible}
-                content={blocks}
-                editing
-                dragId={dragId}
-                overId={overId}
-                onDragStart={onDragStart}
-                onDragOver={onDragOver}
-                onDrop={onDrop}
-                onDragEnd={() => {
-                  setDragId(null);
-                  setOverId(null);
-                }}
-                onWidth={setWidth}
-                onRemove={remove}
-                onMove={move}
-              />
-            )}
-          </div>
-        </div>
-      ) : visible.length === 0 ? (
+            <p className="shrink-0 border-t-2 border-black/40 px-3 py-2 text-[0.55rem] text-[var(--text-muted)]">
+              Перетащите блок в профиль. Убранные блоки возвращаются сюда.
+            </p>
+          </aside>
+        </>
+      )}
+
+      {visible.length === 0 && !editing ? (
         <div className="mc-inset p-8 text-center text-sm text-[var(--text-muted)]">
           {isOwn ? (
             <>
@@ -323,141 +453,159 @@ export default function ProfileOverview({
           )}
         </div>
       ) : (
-        <BlockGrid blocks={visible} content={blocks} />
-      )}
-    </div>
-  );
-}
+        <div
+          ref={gridRef}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-6"
+          onDragOver={(event) => {
+            if (editing) event.preventDefault();
+          }}
+        >
+          {visible.map((block) => {
+            const meta = META.get(block.id);
+            const isDragging = drag?.id === block.id;
+            const isDropTarget = drop?.id === block.id;
 
-/** Сетка блоков: 6 колонок на десктопе, одна на телефоне. */
-function BlockGrid({
-  blocks,
-  content,
-  editing = false,
-  dragId,
-  overId,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
-  onWidth,
-  onRemove,
-  onMove,
-}: {
-  blocks: ProfileBlock[];
-  content: Record<string, ReactNode>;
-  editing?: boolean;
-  dragId?: ProfileBlockId | null;
-  overId?: ProfileBlockId | null;
-  onDragStart?: (event: DragEvent<HTMLDivElement>, id: ProfileBlockId) => void;
-  onDragOver?: (event: DragEvent<HTMLDivElement>, id: ProfileBlockId) => void;
-  onDrop?: (event: DragEvent<HTMLDivElement>, id: ProfileBlockId) => void;
-  onDragEnd?: () => void;
-  onWidth?: (id: ProfileBlockId, width: ProfileBlockWidth) => void;
-  onRemove?: (id: ProfileBlockId) => void;
-  onMove?: (id: ProfileBlockId, direction: -1 | 1) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
-      {blocks.map((block) => {
-        const meta = META.get(block.id);
-        const isDragging = dragId === block.id;
-        const isOver = overId === block.id && dragId !== block.id;
-
-        return (
-          <div
-            key={block.id}
-            draggable={editing}
-            onDragStart={
-              editing && onDragStart
-                ? (event) => onDragStart(event, block.id)
-                : undefined
-            }
-            onDragOver={
-              editing && onDragOver
-                ? (event) => onDragOver(event, block.id)
-                : undefined
-            }
-            onDrop={
-              editing && onDrop ? (event) => onDrop(event, block.id) : undefined
-            }
-            onDragEnd={editing ? onDragEnd : undefined}
-            className={`min-w-0 ${WIDTH_CLASS[block.width]} ${
-              editing
-                ? `outline outline-2 outline-dashed outline-[var(--mc-green)]/60 ${
-                    isDragging ? "opacity-40" : ""
-                  } ${isOver ? "bg-[rgba(125,187,82,0.08)]" : ""}`
-                : ""
-            }`}
-          >
-            {editing && (
-              <div className="mc-panel-flat mb-1 flex items-center gap-1 px-1.5 py-1">
-                <span
-                  className="cursor-grab select-none px-1 text-sm text-[var(--text-muted)]"
-                  aria-hidden
-                >
-                  ⠿
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[0.6rem] font-bold uppercase tracking-[0.08em]">
-                  {meta?.label ?? block.id}
-                </span>
-                <div className="hidden shrink-0 gap-0.5 lg:flex">
-                  {WIDTHS.map((width) => (
-                    <button
-                      key={width.value}
-                      type="button"
-                      title={width.title}
-                      aria-label={width.title}
-                      aria-pressed={block.width === width.value}
-                      onClick={() => onWidth?.(block.id, width.value)}
-                      className={`border-2 border-black px-1.5 py-0.5 font-mono text-[0.6rem] transition-colors ${
-                        block.width === width.value
-                          ? "bg-[var(--mc-green)] text-[#0f1a08]"
-                          : "bg-[var(--bg-alt)] text-[var(--text-muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
-                      }`}
+            return (
+              <div
+                key={block.id}
+                data-block-id={block.id}
+                draggable={editing}
+                onDragStart={
+                  editing ? (event) => onBlockDragStart(event, block.id) : undefined
+                }
+                onDragEnd={
+                  editing
+                    ? () => {
+                        setDrag(null);
+                        setDrop(null);
+                      }
+                    : undefined
+                }
+                onDragOver={
+                  editing
+                    ? (event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+                        setDrop(targetFor(event, block.id));
+                      }
+                    : undefined
+                }
+                onDrop={
+                  editing
+                    ? (event) => onDropOnBlock(event, block.id)
+                    : undefined
+                }
+                className={`relative min-w-0 ${WIDTH_CLASS[block.width]} ${
+                  isDragging ? "opacity-40" : ""
+                }`}
+              >
+                {editing && (
+                  <div className="mb-1 flex items-center gap-1 border-2 border-black bg-[var(--card-alt)] px-1.5 py-1">
+                    <span
+                      className="cursor-grab select-none px-1 text-sm text-[var(--text-muted)]"
+                      aria-hidden
                     >
-                      {width.label}
+                      ⠿
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[0.6rem] font-bold uppercase tracking-[0.08em]">
+                      {meta?.label ?? block.id}
+                    </span>
+                    <div className="flex shrink-0 gap-0.5 lg:hidden">
+                      <button
+                        type="button"
+                        title="Выше"
+                        aria-label={`Выше: ${meta?.label ?? block.id}`}
+                        onClick={() => move(block.id, -1)}
+                        className="border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.6rem] text-[var(--text-muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        title="Ниже"
+                        aria-label={`Ниже: ${meta?.label ?? block.id}`}
+                        onClick={() => move(block.id, 1)}
+                        className="border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.6rem] text-[var(--text-muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                      >
+                        ↓
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      title="Убрать блок"
+                      aria-label={`Убрать блок ${meta?.label ?? block.id}`}
+                      onClick={() => remove(block.id)}
+                      className="shrink-0 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--mc-red)] hover:bg-[var(--hover)]"
+                    >
+                      ×
                     </button>
-                  ))}
-                </div>
-                <div className="flex shrink-0 gap-0.5 lg:hidden">
-                  <button
-                    type="button"
-                    title="Выше"
-                    aria-label={`Выше: ${meta?.label ?? block.id}`}
-                    onClick={() => onMove?.(block.id, -1)}
-                    className="border-2 border-black bg-[var(--bg-alt)] px-1.5 py-0.5 font-mono text-[0.6rem] text-[var(--text-muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    title="Ниже"
-                    aria-label={`Ниже: ${meta?.label ?? block.id}`}
-                    onClick={() => onMove?.(block.id, 1)}
-                    className="border-2 border-black bg-[var(--bg-alt)] px-1.5 py-0.5 font-mono text-[0.6rem] text-[var(--text-muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
-                  >
-                    ↓
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  title="Убрать блок"
-                  aria-label={`Убрать блок ${meta?.label ?? block.id}`}
-                  onClick={() => onRemove?.(block.id)}
-                  className="shrink-0 border-2 border-black bg-[var(--bg-alt)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--mc-red)] hover:bg-[var(--hover)]"
-                >
-                  ×
-                </button>
-              </div>
-            )}
+                  </div>
+                )}
 
-            <div className={editing ? "pointer-events-none select-none" : ""}>
-              {content[block.id]}
+                <div
+                  className={`relative ${
+                    editing
+                      ? "select-none outline outline-2 outline-offset-2 outline-[var(--mc-gold)]"
+                      : ""
+                  }`}
+                >
+                  <div className={editing ? "pointer-events-none" : ""}>
+                    {blocks[block.id]}
+                  </div>
+
+                  {editing && (
+                    <>
+                      {/* Уголки выделения как в osu!lazer */}
+                      <span className="pointer-events-none absolute -left-1 -top-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
+                      <span className="pointer-events-none absolute -right-1 -top-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
+                      <span className="pointer-events-none absolute -bottom-1 -left-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
+                      <span className="pointer-events-none absolute -bottom-1 -right-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
+
+                      {/* Ручка ресайза: тянем правую границу блока */}
+                      <div
+                        onPointerDown={(event) => startResize(event, block.id)}
+                        title="Потяните, чтобы изменить ширину"
+                        className="absolute -right-1.5 top-0 hidden h-full w-3 cursor-col-resize lg:block"
+                        aria-label={`Ширина блока ${meta?.label ?? block.id}`}
+                      >
+                        <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 border-2 border-black bg-[var(--mc-gold)]" />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {editing && isDropTarget && (
+                  <span
+                    className={`pointer-events-none absolute bottom-0 top-0 z-20 w-1 bg-[var(--mc-green-light)] ${
+                      drop?.after ? "-right-1" : "-left-1"
+                    }`}
+                  />
+                )}
+              </div>
+            );
+          })}
+
+          {editing && (
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+                setDrop({ id: "end", after: true });
+              }}
+              onDrop={onDropAtEnd}
+              className={`mc-inset flex min-h-[64px] items-center justify-center border-2 border-dashed border-[var(--mc-green)]/50 px-4 py-4 text-center text-[0.65rem] text-[var(--text-muted)] lg:col-span-6 ${
+                drop?.id === "end"
+                  ? "bg-[rgba(125,187,82,0.12)] text-[var(--text)]"
+                  : ""
+              }`}
+            >
+              {drag
+                ? "Отпустите здесь, чтобы добавить блок в конец"
+                : "Перетащите блок из панели слева или наведите на место между блоками"}
             </div>
-          </div>
-        );
-      })}
+          )}
+        </div>
+      )}
     </div>
   );
 }

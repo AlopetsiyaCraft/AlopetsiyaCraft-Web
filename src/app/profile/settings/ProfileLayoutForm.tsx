@@ -94,10 +94,7 @@ export default function ProfileLayoutForm({
                 value={block.width}
                 onChange={(event) =>
                   update(block.id, {
-                    width:
-                      event.target.value === "full" || event.target.value === "third"
-                        ? event.target.value
-                        : "half",
+                    width: event.target.value as ProfileBlock["width"],
                   })
                 }
                 className="mc-input w-auto py-1 text-[0.68rem]"
@@ -105,6 +102,8 @@ export default function ProfileLayoutForm({
               >
                 <option value="third">Треть</option>
                 <option value="half">Половина</option>
+                <option value="two_thirds">Две трети</option>
+                <option value="five_sixths">Пять шестых</option>
                 <option value="full">Вся ширина</option>
               </select>
 
