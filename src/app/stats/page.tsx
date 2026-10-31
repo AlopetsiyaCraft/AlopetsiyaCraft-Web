@@ -5,15 +5,12 @@ import { playerStats, seasons, users, achievements } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import Header from "@/components/Header";
 import PlayerHead from "@/components/mc/PlayerHead";
-import StatsBars from "@/components/stats/StatsBars";
-import StatsCategoryPicker from "@/components/stats/StatsCategoryPicker";
 import StatsCompare from "@/components/stats/StatsCompare";
 import {
   STAT_CATEGORIES,
   STAT_CATEGORY_KEYS,
   PLAY_TIME_KEY,
   formatStatValue,
-  getStatCategory,
 } from "@/lib/stats";
 
 /**
@@ -30,12 +27,18 @@ const ACHIEVEMENT_COLORS: Record<string, string> = {
   challenge: "#a855f7",
 };
 
-/** Крупная цифра метрики для активной категории. */
-function metricValue(key: string, values: Map<string, number>) {
-  const category = STAT_CATEGORIES.find((c) => c.key === key);
-  if (!category) return "—";
-  return formatStatValue(category, values.get(key) ?? 0);
-}
+/** Короткие подписи столбцов таблицы (полные — в подсказке при наведении). */
+const COLUMN_LABELS: Record<string, string> = {
+  deaths: "Смертей",
+  mob_kills: "Мобов",
+  player_kills: "Игроков",
+  blocks_mined: "Блоков",
+  walk_one_cm: "Пешком",
+  damage_dealt: "Урон +",
+  damage_taken: "Урон −",
+  jumps: "Прыжков",
+  play_time: "В игре",
+};
 
 interface Row {
   nickname: string;
@@ -103,6 +106,143 @@ async function getLeaderboard(
   return { rows, total: rows.length };
 }
 
+/**
+ * Одна таблица со всеми игроками и всеми категориями сразу, как рейтинг
+ * на osu!: клик по заголовку столбца сортирует и подсвечивает его.
+ */
+function StatsTable({
+  rows,
+  sortKey,
+  tabHref,
+  viewerNickname,
+}: {
+  rows: Row[];
+  sortKey: string;
+  tabHref: (key: string) => string;
+  viewerNickname: string | null;
+}) {
+  return (
+    <section className="mc-panel overflow-hidden">
+      <div className="mc-head">
+        <span className="min-w-0 flex-1 truncate">Рейтинг игроков</span>
+        <span className="mc-chip text-[0.6rem] text-[var(--text-muted)]">
+          клик по столбцу — сортировка
+        </span>
+      </div>
+
+      <div className="no-scrollbar overflow-x-auto">
+        <table className="w-full min-w-[900px] border-collapse text-left">
+          <thead>
+            <tr className="border-b-2 border-black bg-[var(--card-alt)]">
+              <th
+                scope="col"
+                className="w-10 px-2 py-2 text-center text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+              >
+                #
+              </th>
+              <th
+                scope="col"
+                className="sticky left-0 z-20 bg-[var(--card-alt)] px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+              >
+                Игрок
+              </th>
+              {STAT_CATEGORIES.map((category) => {
+                const active = category.key === sortKey;
+                return (
+                  <th
+                    key={category.key}
+                    scope="col"
+                    title={category.hint}
+                    aria-sort={active ? "descending" : undefined}
+                    className={`px-1 py-2 text-right ${
+                      active ? "bg-[var(--mc-green)]" : ""
+                    }`}
+                  >
+                    <Link
+                      href={tabHref(category.key)}
+                      className={`block whitespace-nowrap px-1 text-[0.58rem] font-bold uppercase tracking-[0.06em] transition-colors ${
+                        active
+                          ? "text-[#0f1a08]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      {COLUMN_LABELS[category.key] ?? category.label}
+                      {active && <span className="ml-0.5">▾</span>}
+                    </Link>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody>
+            {rows.map((row, index) => {
+              const rank = index + 1;
+              const isViewer =
+                viewerNickname !== null && row.nickname.toLowerCase() === viewerNickname;
+
+              return (
+                <tr
+                  key={row.nickname}
+                  className="group border-b-2 border-black/40 last:border-b-0"
+                >
+                  <td
+                    className="px-2 py-1.5 text-center font-mono text-xs"
+                    style={
+                      rank <= 3
+                        ? { color: MEDALS[rank - 1], fontWeight: 700 }
+                        : { color: "var(--text-muted)" }
+                    }
+                  >
+                    {rank}
+                  </td>
+
+                  <td className="sticky left-0 z-10 bg-[var(--card)] px-2 py-1.5 group-hover:bg-[var(--hover)]">
+                    <Link
+                      href={`/profile/${encodeURIComponent(row.nickname)}`}
+                      className="flex items-center gap-2"
+                    >
+                      <PlayerHead
+                        skinUrl={row.skinUrl}
+                        nickname={row.nickname}
+                        size={24}
+                      />
+                      <span className="max-w-[150px] truncate text-xs font-semibold transition-colors hover:text-[var(--mc-green-light)]">
+                        {row.nickname}
+                      </span>
+                      {isViewer && (
+                        <span className="mc-chip shrink-0 text-[0.55rem] text-[var(--mc-green-light)]">
+                          ты
+                        </span>
+                      )}
+                    </Link>
+                  </td>
+
+                  {STAT_CATEGORIES.map((category) => {
+                    const active = category.key === sortKey;
+                    return (
+                      <td
+                        key={category.key}
+                        className={`whitespace-nowrap px-1.5 py-1.5 text-right font-mono text-xs ${
+                          active
+                            ? "bg-[rgba(125,187,82,0.12)] font-semibold text-[var(--text)] group-hover:bg-[rgba(125,187,82,0.18)]"
+                            : "text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {formatStatValue(category, row.values.get(category.key) ?? 0)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export default async function StatsPage({
   searchParams,
 }: {
@@ -142,7 +282,6 @@ export default async function StatsPage({
     .limit(8)
     .all();
   const viewerNickname = viewer?.name?.toLowerCase() ?? null;
-  const activeCategory = getStatCategory(sortKey);
 
   const byNick = new Map(rows.map((row) => [row.nickname.toLowerCase(), row]));
   const pickRow = (nickname?: string) =>
@@ -186,39 +325,14 @@ export default async function StatsPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Статистика</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {activeCategory?.hint ?? "Топ игроков сервера"}
+            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
+              Все игроки и вся статистика в одной таблице. Нажмите на столбец, чтобы
+              отсортировать и подсветить его.
             </p>
           </div>
           <span className="mc-chip text-[0.65rem] text-[var(--text-secondary)]">
             Игроков: {rows.length}
           </span>
-        </div>
-
-        {/* Категории-табы: на телефоне — выпадающий список, на десктопе — табы */}
-        <StatsCategoryPicker
-          categories={STAT_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))}
-          value={sortKey}
-          a={sp.a}
-          b={sp.b}
-        />
-        <div className="mc-panel-flat no-scrollbar hidden gap-1 overflow-x-auto p-1.5 sm:flex">
-          {STAT_CATEGORIES.map((c) => {
-            const active = c.key === sortKey;
-            return (
-              <Link
-                key={c.key}
-                href={tabHref(c.key)}
-                className={`shrink-0 border-2 px-3 py-1.5 text-[0.72rem] font-bold uppercase tracking-[0.08em] transition-colors ${
-                  active
-                    ? "border-black bg-[var(--mc-green)] text-[#0f1a08]"
-                    : "border-transparent text-[var(--text-muted)] hover:border-black hover:bg-[var(--hover)] hover:text-[var(--text)]"
-                }`}
-              >
-                {c.label}
-              </Link>
-            );
-          })}
         </div>
 
         {rows.length === 0 ? (
@@ -227,37 +341,7 @@ export default async function StatsPage({
           </div>
         ) : (
           <>
-            {/* Пьедестал: топ-3 по активной категории */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {rows.slice(0, 3).map((row, i) => (
-                <div
-                  key={row.nickname}
-                  className="mc-panel flex items-center gap-3 p-3"
-                  style={{ borderTop: `6px solid ${MEDALS[i]}` }}
-                >
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black font-mono text-sm font-bold text-[#1a1a1a]"
-                    style={{ backgroundColor: MEDALS[i] }}
-                  >
-                    {i + 1}
-                  </span>
-                  <PlayerHead skinUrl={row.skinUrl} nickname={row.nickname} size={36} />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/profile/${encodeURIComponent(row.nickname)}`}
-                      className="block truncate text-sm font-semibold hover:text-[var(--mc-green-light)]"
-                    >
-                      {row.nickname}
-                    </Link>
-                    <div className="truncate font-mono text-lg leading-tight text-[var(--mc-gold)]">
-                      {metricValue(sortKey, row.values)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <StatsBars rows={rows} sortKey={sortKey} />
+            <StatsTable rows={rows} sortKey={sortKey} tabHref={tabHref} viewerNickname={viewerNickname} />
 
             {compareA && compareB && (
               <StatsCompare rows={rows} a={compareA} b={compareB} sortKey={sortKey} />
@@ -307,72 +391,6 @@ export default async function StatsPage({
               </section>
             )}
 
-            {/* Полный список */}
-            <div className="mc-panel overflow-hidden">
-              <div className="mc-head">
-                <span className="min-w-0 flex-1 truncate">Рейтинг · {activeCategory?.label}</span>
-                <span className="mc-chip text-[0.6rem] text-[var(--text-muted)]">сортировка</span>
-              </div>
-              <ol>
-                {rows.map((row, index) => {
-                  const rank = index + 1;
-                  const isViewer =
-                    viewerNickname !== null && row.nickname.toLowerCase() === viewerNickname;
-                  const top = rank <= 3;
-                  return (
-                    <li key={row.nickname} className="border-b-2 border-black/40 last:border-b-0">
-                      <div
-                        className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
-                          isViewer
-                            ? "bg-[rgba(125,187,82,0.14)]"
-                            : top
-                              ? "bg-[var(--card-alt)]"
-                              : "hover:bg-[var(--hover)]"
-                        }`}
-                      >
-                        <span
-                          className={`w-7 shrink-0 text-center font-mono text-sm ${
-                            top ? "font-bold" : "text-[var(--text-muted)]"
-                          }`}
-                          style={top ? { color: MEDALS[rank - 1] } : undefined}
-                        >
-                          {rank}
-                        </span>
-
-                        <PlayerHead skinUrl={row.skinUrl} nickname={row.nickname} size={34} />
-
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/profile/${encodeURIComponent(row.nickname)}`}
-                            className="flex items-center gap-2"
-                          >
-                            <span className="truncate text-sm font-semibold">{row.nickname}</span>
-                            {isViewer && (
-                              <span className="mc-chip shrink-0 text-[0.55rem] text-[var(--mc-green-light)]">
-                                ты
-                              </span>
-                            )}
-                          </Link>
-                          <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                            <span>⏱ {metricValue(PLAY_TIME_KEY, row.values)}</span>
-                            <span className="hidden sm:inline">
-                              🗡 {metricValue("mob_kills", row.values)}
-                            </span>
-                            <span className="hidden md:inline">
-                              ⛏ {metricValue("blocks_mined", row.values)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0 text-right font-mono text-base text-[var(--text)] sm:text-lg">
-                          {metricValue(sortKey, row.values)}
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
           </>
         )}
       </main>
