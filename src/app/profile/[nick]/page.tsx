@@ -13,11 +13,7 @@ import {
 import PlayerHead from "@/components/mc/PlayerHead";
 import ProfileRadar from "@/components/profile/ProfileRadar";
 import ProfileOverview from "@/components/profile/ProfileOverview";
-import {
-  STAT_CATEGORIES,
-  formatStatValue,
-  getStatCategory,
-} from "@/lib/stats";
+import { formatStatValue, getStatCategory } from "@/lib/stats";
 import {
   countAudio,
   countFriends,
@@ -471,10 +467,6 @@ export default async function ProfileOverviewPage({
         blocks={renderedBlocks}
         startEditing={isOwn && sp.edit === "1"}
       />
-
-      <p className="text-right text-[0.58rem] text-[var(--text-muted)]">
-        Всего категорий в статистике: {STAT_CATEGORIES.length}
-      </p>
     </div>
   );
 }

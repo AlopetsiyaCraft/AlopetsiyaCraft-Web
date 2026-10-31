@@ -90,7 +90,7 @@ export default function ProfileOverview({
   const visible = layout.filter((block) => block.visible);
   const hidden = layout.filter((block) => !block.visible);
 
-  // Сдвигаем содержимое страницы вправо, чтобы его не закрывала панель блоков.
+  // На широких экранах сдвигаем страницу вправо от панели, не меняя её ширину.
   useEffect(() => {
     if (!editing) return;
     const main = document.querySelector("main");
@@ -281,10 +281,7 @@ export default function ProfileOverview({
   return (
     <div className="flex flex-col gap-4">
       {isOwn && !editing && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-[var(--text-muted)]">
-            Это твой обзор. Блоки можно таскать, растягивать и убирать.
-          </p>
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={startEdit}
@@ -305,9 +302,6 @@ export default function ProfileOverview({
         <div className="mc-panel overflow-hidden">
           <div className="mc-head">
             <span className="min-w-0 flex-1 truncate">Редактирование обзора</span>
-            <span className="hidden text-[0.58rem] text-[var(--text-muted)] md:inline">
-              перетащите блок из панели · тяните правый край для ширины
-            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 p-2">
             <button
@@ -329,7 +323,7 @@ export default function ProfileOverview({
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="mc-btn px-3 py-1.5 text-xs lg:hidden"
+              className="mc-btn px-3 py-1.5 text-xs min-[1380px]:hidden"
             >
               Блоки
             </button>
@@ -342,14 +336,14 @@ export default function ProfileOverview({
         <>
           {sidebarOpen && (
             <div
-              className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+              className="fixed inset-0 z-30 bg-black/60 min-[1380px]:hidden"
               onClick={() => setSidebarOpen(false)}
               aria-hidden
             />
           )}
 
           <aside
-            className={`fixed bottom-0 left-0 top-0 z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] pt-[68px] transition-transform duration-200 lg:w-[300px] lg:max-w-none lg:translate-x-0 ${
+            className={`fixed bottom-0 left-0 top-[72px] z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] transition-transform duration-200 lg:w-[300px] lg:max-w-none min-[1380px]:translate-x-0 ${
               sidebarOpen ? "translate-x-0" : "-translate-x-full"
             }`}
             aria-label="Блоки профиля"
@@ -362,7 +356,7 @@ export default function ProfileOverview({
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="ml-1 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--text-muted)] hover:bg-[var(--hover)] lg:hidden"
+                className="ml-1 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--text-muted)] hover:bg-[var(--hover)] min-[1380px]:hidden"
                 aria-label="Скрыть панель блоков"
               >
                 ×
@@ -407,12 +401,7 @@ export default function ProfileOverview({
                           </span>
                         </div>
 
-                        <div className="relative max-h-[168px] overflow-hidden border-2 border-black bg-[var(--card)]">
-                          <div className="pointer-events-none select-none">
-                            {blocks[block.id]}
-                          </div>
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
-                        </div>
+                        <BlockPreview>{blocks[block.id]}</BlockPreview>
 
                         <button
                           type="button"
@@ -427,10 +416,6 @@ export default function ProfileOverview({
                 </div>
               )}
             </div>
-
-            <p className="shrink-0 border-t-2 border-black/40 px-3 py-2 text-[0.55rem] text-[var(--text-muted)]">
-              Перетащите блок в профиль. Убранные блоки возвращаются сюда.
-            </p>
           </aside>
         </>
       )}
@@ -439,13 +424,13 @@ export default function ProfileOverview({
         <div className="mc-inset p-8 text-center text-sm text-[var(--text-muted)]">
           {isOwn ? (
             <>
-              Все блоки убраны.{" "}
+              Все блоки скрыты.{" "}
               <button
                 type="button"
                 onClick={startEdit}
                 className="text-[var(--mc-green-light)] underline"
               >
-                Вернуть блоки
+                Настроить отображение
               </button>
             </>
           ) : (
@@ -585,7 +570,7 @@ export default function ProfileOverview({
             );
           })}
 
-          {editing && (
+          {editing && (drag || visible.length === 0) && (
             <div
               onDragOver={(event) => {
                 event.preventDefault();
@@ -599,13 +584,63 @@ export default function ProfileOverview({
                   : ""
               }`}
             >
-              {drag
-                ? "Отпустите здесь, чтобы добавить блок в конец"
-                : "Перетащите блок из панели слева или наведите на место между блоками"}
+              {drag ? "Отпустите здесь" : " "}
             </div>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Мини-превью блока: рендерим его в ширине десктопного виджета (480 px)
+ * и масштабируем так, чтобы в панель поместился весь периметр.
+ */
+function BlockPreview({ children }: { children: ReactNode }) {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.6);
+
+  useEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+
+    const update = () => {
+      const width = 480;
+      const height = inner.scrollHeight || 1;
+      const next = Math.min(
+        1,
+        outer.clientWidth / width,
+        outer.clientHeight / height
+      );
+      setScale(next > 0 ? next : 0.5);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={outerRef}
+      className="relative h-[168px] overflow-hidden border-2 border-black bg-[var(--card)]"
+    >
+      <div
+        ref={innerRef}
+        className="pointer-events-none select-none"
+        style={{
+          width: 480,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
