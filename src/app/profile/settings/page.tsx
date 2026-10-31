@@ -140,11 +140,11 @@ export default async function SettingsPage({
             <div className="mc-head">Блоки профиля</div>
             <div className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="max-w-lg text-sm text-[var(--text-secondary)]">
-                Порядок, ширина и видимость блоков на вкладке «Обзор»: статистика,
-                радар, топы, достижения и остальное.
+                Порядок, ширина и видимость блоков на вкладке «Обзор». Открывается
+                прямо в профиле — блоки можно таскать и растягивать.
               </p>
               <Link
-                href="/profile/settings/layout"
+                href={`/profile/${encodeURIComponent(user.nickname)}?edit=1`}
                 className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
               >
                 Настроить блоки

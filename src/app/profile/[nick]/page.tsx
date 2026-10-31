@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/db/schema";
 import PlayerHead from "@/components/mc/PlayerHead";
 import ProfileRadar from "@/components/profile/ProfileRadar";
+import ProfileOverview from "@/components/profile/ProfileOverview";
 import {
   STAT_CATEGORIES,
   formatStatValue,
@@ -65,15 +67,13 @@ function Block({
   title,
   action,
   children,
-  full,
 }: {
   title: string;
   action?: { href: string; label: string };
   children: React.ReactNode;
-  full: boolean;
 }) {
   return (
-    <section className={`mc-panel overflow-hidden ${full ? "lg:col-span-2" : ""}`}>
+    <section className="mc-panel overflow-hidden h-full">
       <div className="mc-head">
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {action && (
@@ -96,14 +96,18 @@ function Empty({ text }: { text: string }) {
 
 /**
  * Вкладка «Обзор» — osu!-стиль: статистика, радар, топы, достижения и другие
- * блоки. Порядок, ширину и видимость игрок настраивает в /profile/settings/layout.
+ * блоки. Порядок, ширину и видимость игрок настраивает прямо на странице:
+ * в редакторе с боковой панелью доступных блоков.
  */
 export default async function ProfileOverviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ nick: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
   const { nick } = await params;
+  const sp = await searchParams;
   const session = await auth();
   const viewerId = session?.user?.id ? parseInt(session.user.id, 10) : null;
 
@@ -207,7 +211,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Статистика"
-            full={block.width === "full"}
             action={{ href: "/stats", label: "Вся статистика" }}
           >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -228,7 +231,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Форма игрока"
-            full={block.width === "full"}
             action={{ href: "/stats", label: "Сравнить" }}
           >
             {statRows.length === 0 ? (
@@ -244,7 +246,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Топы сервера"
-            full={block.width === "full"}
             action={{ href: "/stats", label: "Рейтинги" }}
           >
             {topRanks.length === 0 ? (
@@ -281,7 +282,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Достижения"
-            full={block.width === "full"}
             action={{ href: `${baseHref}/appearance`, label: "Витрина" }}
           >
             {featured.length === 0 ? (
@@ -319,7 +319,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Сезон"
-            full={block.width === "full"}
             action={{ href: "/seasons", label: "Все сезоны" }}
           >
             {activeSeason ? (
@@ -353,7 +352,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Друзья"
-            full={block.width === "full"}
             action={{ href: `${baseHref}/friends`, label: `Все (${friendTotal})` }}
           >
             {friends.length === 0 ? (
@@ -385,7 +383,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Фото"
-            full={block.width === "full"}
             action={{ href: `${baseHref}/foto`, label: `Все (${photoTotal})` }}
           >
             {photos.length === 0 ? (
@@ -417,7 +414,6 @@ export default async function ProfileOverviewPage({
           <Block
             key={block.id}
             title="Аудио"
-            full={block.width === "full"}
             action={{ href: `${baseHref}/music`, label: `Все (${audioTotal})` }}
           >
             {tracks.length === 0 ? (
@@ -460,38 +456,21 @@ export default async function ProfileOverviewPage({
     }
   }
 
-  const visibleBlocks = layout.filter((block) => block.visible);
+  // Готовим панели всех блоков: видимые сразу показываем, скрытые отдаём
+  // редактору, чтобы их можно было вернуть без перезагрузки.
+  const renderedBlocks: Record<string, ReactNode> = {};
+  for (const block of layout) {
+    renderedBlocks[block.id] = renderBlock(block);
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      {isOwn && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-[var(--text-muted)]">
-            Это твой обзор. Блоки можно менять местами и скрывать.
-          </p>
-          <Link
-            href="/profile/settings/layout"
-            className="mc-btn px-3 py-1.5 text-xs"
-          >
-            ⚙ Настроить блоки
-          </Link>
-        </div>
-      )}
-
-      {visibleBlocks.length === 0 ? (
-        <div className="mc-inset p-8 text-center text-sm text-[var(--text-muted)]">
-          Все блоки скрыты.{" "}
-          {isOwn && (
-            <Link href="/profile/settings/layout" className="text-[var(--mc-green-light)] underline">
-              Включить обратно
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {visibleBlocks.map(renderBlock)}
-        </div>
-      )}
+      <ProfileOverview
+        isOwn={isOwn}
+        initialLayout={layout}
+        blocks={renderedBlocks}
+        startEditing={isOwn && sp.edit === "1"}
+      />
 
       <p className="text-right text-[0.58rem] text-[var(--text-muted)]">
         Всего категорий в статистике: {STAT_CATEGORIES.length}

@@ -18,7 +18,7 @@ export const PROFILE_BLOCKS = [
 ] as const;
 
 export type ProfileBlockId = (typeof PROFILE_BLOCKS)[number]["id"];
-export type ProfileBlockWidth = "full" | "half";
+export type ProfileBlockWidth = "full" | "half" | "third";
 
 export interface ProfileBlock {
   id: ProfileBlockId;
@@ -68,7 +68,7 @@ export function parseProfileLayout(raw: string | null | undefined): ProfileBlock
     result.push({
       id: block.id,
       visible: block.visible !== false,
-      width: block.width === "full" ? "full" : "half",
+      width: normalizeWidth(block.width),
     });
   }
 
@@ -76,6 +76,11 @@ export function parseProfileLayout(raw: string | null | undefined): ProfileBlock
     if (!seen.has(fallback.id)) result.push({ ...fallback });
   }
   return result;
+}
+
+/** Ширина блока: треть, половина или вся ширина. */
+function normalizeWidth(value: unknown): ProfileBlockWidth {
+  return value === "full" || value === "third" ? value : "half";
 }
 
 /** Проверяет и нормализует раскладку из API. */
@@ -91,7 +96,7 @@ export function normalizeProfileLayout(input: unknown): ProfileBlock[] | null {
     result.push({
       id: block.id,
       visible: block.visible !== false,
-      width: block.width === "full" ? "full" : "half",
+      width: normalizeWidth(block.width),
     });
   }
   for (const fallback of DEFAULT_PROFILE_LAYOUT) {

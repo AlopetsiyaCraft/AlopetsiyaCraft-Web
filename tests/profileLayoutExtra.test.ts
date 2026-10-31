@@ -74,3 +74,16 @@ test("normalizeProfileLayout схлопывает дубликаты и доба
   assert.equal(layout.length, DEFAULT_PROFILE_LAYOUT.length);
   assert.deepEqual(layout[0], { id: "audio", visible: false, width: "full" });
 });
+
+test("ширина «треть» сохраняется, а неизвестная сводится к половине", () => {
+  const layout = normalizeProfileLayout([
+    { id: "photos", width: "third" },
+    { id: "audio", width: "giant" },
+  ]);
+  assert.ok(layout);
+  assert.equal(layout[0].width, "third");
+  assert.equal(layout[1].width, "half");
+
+  const parsed = parseProfileLayout(JSON.stringify([{ id: "friends", width: "third" }]));
+  assert.equal(parsed[0].width, "third");
+});
