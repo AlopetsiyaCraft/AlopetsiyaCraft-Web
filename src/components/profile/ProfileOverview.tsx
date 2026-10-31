@@ -90,15 +90,6 @@ export default function ProfileOverview({
   const visible = layout.filter((block) => block.visible);
   const hidden = layout.filter((block) => !block.visible);
 
-  // На широких экранах сдвигаем страницу вправо от панели, не меняя её ширину.
-  useEffect(() => {
-    if (!editing) return;
-    const main = document.querySelector("main");
-    if (!main) return;
-    main.classList.add("profile-editing");
-    return () => main.classList.remove("profile-editing");
-  }, [editing]);
-
   function clearEditParam() {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
@@ -298,52 +289,28 @@ export default function ProfileOverview({
         </p>
       )}
 
-      {editing && (
-        <div className="mc-panel overflow-hidden">
-          <div className="mc-head">
-            <span className="min-w-0 flex-1 truncate">Редактирование обзора</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 p-2">
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
-            >
-              {saving ? "Сохраняем…" : "Готово"}
-            </button>
-            <button
-              type="button"
-              onClick={cancel}
-              disabled={saving}
-              className="mc-btn px-3 py-1.5 text-xs"
-            >
-              Отмена
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="mc-btn px-3 py-1.5 text-xs min-[1380px]:hidden"
-            >
-              Блоки
-            </button>
-            {error && <span className="text-xs text-[var(--mc-red)]">{error}</span>}
-          </div>
-        </div>
+      {editing && !sidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="mc-btn mc-btn-primary fixed bottom-20 left-4 z-30 px-3 py-1.5 text-xs min-[1440px]:hidden"
+        >
+          Блоки
+        </button>
       )}
 
       {editing && (
         <>
           {sidebarOpen && (
             <div
-              className="fixed inset-0 z-30 bg-black/60 min-[1380px]:hidden"
+              className="fixed inset-0 z-30 bg-black/60 min-[1440px]:hidden"
               onClick={() => setSidebarOpen(false)}
               aria-hidden
             />
           )}
 
           <aside
-            className={`fixed bottom-0 left-0 top-[72px] z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] transition-transform duration-200 lg:w-[300px] lg:max-w-none min-[1380px]:translate-x-0 ${
+            className={`fixed bottom-0 left-0 top-[72px] z-40 flex w-[86vw] max-w-[320px] flex-col border-r-2 border-black bg-[var(--bg-alt)] transition-transform duration-200 lg:w-[clamp(200px,calc((100vw_-_1024px)/2_-_8px),300px)] lg:max-w-none min-[1440px]:translate-x-0 ${
               sidebarOpen ? "translate-x-0" : "-translate-x-full"
             }`}
             aria-label="Блоки профиля"
@@ -356,7 +323,7 @@ export default function ProfileOverview({
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="ml-1 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--text-muted)] hover:bg-[var(--hover)] min-[1380px]:hidden"
+                className="ml-1 border-2 border-black bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--text-muted)] hover:bg-[var(--hover)] min-[1440px]:hidden"
                 aria-label="Скрыть панель блоков"
               >
                 ×
@@ -416,6 +383,30 @@ export default function ProfileOverview({
                 </div>
               )}
             </div>
+
+            <div className="shrink-0 border-t-2 border-black bg-[var(--bg-alt)] p-2">
+              {error && (
+                <p className="mb-2 text-[0.6rem] text-[var(--mc-red)]">{error}</p>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={saving}
+                  className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
+                >
+                  {saving ? "Сохраняем…" : "Готово"}
+                </button>
+                <button
+                  type="button"
+                  onClick={cancel}
+                  disabled={saving}
+                  className="mc-btn px-3 py-1.5 text-xs"
+                >
+                  Отмена
+                </button>
+              </div>
+            </div>
           </aside>
         </>
       )}
@@ -440,9 +431,22 @@ export default function ProfileOverview({
       ) : (
         <div
           ref={gridRef}
-          className="grid grid-cols-1 gap-4 lg:grid-cols-6"
+          data-profile-grid
+          className={`grid grid-cols-1 gap-4 lg:grid-cols-6 ${
+            editing ? "min-h-[280px]" : ""
+          }`}
           onDragOver={(event) => {
-            if (editing) event.preventDefault();
+            if (!editing) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+            setDrop({ id: "end", after: true });
+          }}
+          onDrop={(event) => {
+            if (!editing) return;
+            event.preventDefault();
+            if (drag) place(drag.id, null, true);
+            setDrag(null);
+            setDrop(null);
           }}
         >
           {visible.map((block) => {
@@ -470,6 +474,7 @@ export default function ProfileOverview({
                   editing
                     ? (event) => {
                         event.preventDefault();
+                        event.stopPropagation();
                         event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
                         setDrop(targetFor(event, block.id));
                       }
@@ -598,48 +603,55 @@ export default function ProfileOverview({
  * и масштабируем так, чтобы в панель поместился весь периметр.
  */
 function BlockPreview({ children }: { children: ReactNode }) {
-  const outerRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.6);
+  const [size, setSize] = useState({ scale: 0.5, height: 120 });
 
   useEffect(() => {
-    const outer = outerRef.current;
+    const box = boxRef.current;
     const inner = innerRef.current;
-    if (!outer || !inner) return;
+    if (!box || !inner) return;
 
     const update = () => {
-      const width = 480;
-      const height = inner.scrollHeight || 1;
-      const next = Math.min(
+      const naturalWidth = Math.max(420, inner.scrollWidth || 420);
+      const naturalHeight = inner.scrollHeight || 1;
+      const available = box.clientWidth || 1;
+      const scale = Math.min(
         1,
-        outer.clientWidth / width,
-        outer.clientHeight / height
+        available / naturalWidth,
+        168 / naturalHeight
       );
-      setScale(next > 0 ? next : 0.5);
+      const next = scale > 0 ? scale : 0.4;
+      setSize({ scale: next, height: Math.round(naturalHeight * next) });
     };
 
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(outer);
+    observer.observe(box);
     observer.observe(inner);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div
-      ref={outerRef}
-      className="relative h-[168px] overflow-hidden border-2 border-black bg-[var(--card)]"
-    >
+    <div ref={boxRef} className="flex w-full justify-center">
       <div
-        ref={innerRef}
-        className="pointer-events-none select-none"
+        className="overflow-hidden border-2 border-black bg-[var(--card)]"
         style={{
-          width: 480,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
+          width: Math.round(420 * size.scale),
+          height: size.height,
         }}
       >
-        {children}
+        <div
+          ref={innerRef}
+          className="pointer-events-none select-none"
+          style={{
+            width: 420,
+            transform: `scale(${size.scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
