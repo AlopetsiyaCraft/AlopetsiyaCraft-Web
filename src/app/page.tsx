@@ -168,7 +168,7 @@ export default async function Home() {
             </div>
             <div className="flex flex-col gap-6">
               <PlayersOnline />
-              <AchievementsPanel lanes={4} />
+              <AchievementsPanel lanes={2} />
             </div>
           </div>
         </section>
