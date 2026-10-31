@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import PlayerHead from "@/components/mc/PlayerHead";
-import { Panel, PanelHead } from "@/components/mc/Panel";
 
-interface Achievement {
+export interface Achievement {
   id: number;
   nickname: string;
   advancementId: string;
@@ -61,7 +60,13 @@ function AchievementIcon({ icon }: { icon: string }) {
   );
 }
 
-function AchievementCard({ achievement }: { achievement: Achievement }) {
+function AchievementCard({
+  achievement,
+  showIcon,
+}: {
+  achievement: Achievement;
+  showIcon: boolean;
+}) {
   const color = FRAME_COLORS[achievement.frame];
   return (
     <div
@@ -82,9 +87,11 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
           {achievement.title}
         </div>
       </div>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-black bg-[var(--bg)]">
-        <AchievementIcon icon={achievement.icon} />
-      </span>
+      {showIcon && (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-black bg-[var(--bg)]">
+          <AchievementIcon icon={achievement.icon} />
+        </span>
+      )}
     </div>
   );
 }
@@ -99,18 +106,19 @@ function fillLane(items: Achievement[]): Achievement[] {
 }
 
 /**
- * Лента достижений как «атака» в Undertale: две дорожки карточек едут
- * навстречу друг другу. Наведение/фокус ставят прокрутку на паузу,
- * при prefers-reduced-motion лента просто прокручивается вручную.
+ * Одна дорожка карточек. direction задаёт сторону движения,
+ * duration — скорость (секунды на полный круг).
  */
 function Lane({
   items,
   direction,
   duration,
+  showIcons,
 }: {
   items: Achievement[];
   direction: "left" | "right";
   duration: number;
+  showIcons: boolean;
 }) {
   if (items.length === 0) return null;
   const half = fillLane(items);
@@ -129,6 +137,7 @@ function Lane({
               <AchievementCard
                 key={`${copy}-${achievement.id}-${index}`}
                 achievement={achievement}
+                showIcon={showIcons}
               />
             ))}
           </div>
@@ -138,95 +147,43 @@ function Lane({
   );
 }
 
-export default function AchievementsFeed() {
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [loading, setLoading] = useState(true);
-  /** Скелетон только если загрузка затянулась — на быстром localhost не мигает. */
-  const [showSkeleton, setShowSkeleton] = useState(false);
+/**
+ * Лента достижений как «атака» в Undertale: несколько дорожек карточек
+ * едут навстречу друг другу. Наведение/фокус ставят прокрутку на паузу,
+ * при prefers-reduced-motion лента прокручивается вручную.
+ */
+export default function AchievementTicker({
+  achievements,
+  lanes = 2,
+  showIcons = true,
+}: {
+  achievements: Achievement[];
+  /** Сколько дорожек: 2, 3 или 4. */
+  lanes?: number;
+  /** Показывать иконки предметов справа. */
+  showIcons?: boolean;
+}) {
+  const laneCount = Math.min(Math.max(Math.round(lanes), 1), 4);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const res = await fetch("/api/achievements/latest?limit=24");
-        if (res.ok && !cancelled) {
-          setAchievements((await res.json()) as Achievement[]);
-        }
-      } catch (error) {
-        console.error("Failed to fetch achievements:", error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    void load();
-    const interval = window.setInterval(() => void load(), 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!loading) {
-      const reset = window.setTimeout(() => setShowSkeleton(false), 0);
-      return () => window.clearTimeout(reset);
-    }
-    const timer = window.setTimeout(() => setShowSkeleton(true), 200);
-    return () => window.clearTimeout(timer);
-  }, [loading]);
-
-  // Дорожки чередуют достижения, чтобы в обеих были свежие и разные.
-  const [laneA, laneB] = useMemo(() => {
-    const a: Achievement[] = [];
-    const b: Achievement[] = [];
+  const laneItems = useMemo(() => {
+    const buckets: Achievement[][] = Array.from({ length: laneCount }, () => []);
     achievements.forEach((achievement, index) => {
-      (index % 2 === 0 ? a : b).push(achievement);
+      buckets[index % laneCount].push(achievement);
     });
-    return [a, b];
-  }, [achievements]);
+    return buckets;
+  }, [achievements, laneCount]);
 
   return (
-    <Panel className="overflow-hidden">
-      <PanelHead
-        title="Достижения"
-        icon={
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-            <path strokeLinecap="square" d="M8 21h8m-4-4v4M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />
-          </svg>
-        }
-        right={<span className="mc-chip text-[0.6rem]">live</span>}
-      />
-
-      <div className="min-h-[128px]">
-        {loading ? (
-          showSkeleton ? (
-            <div className="flex flex-col gap-1.5 py-2" aria-busy="true" aria-label="Загрузка достижений">
-              {[0, 1].map((lane) => (
-                <div key={lane} className="overflow-hidden px-2">
-                  <div className="flex gap-2">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="mc-skeleton h-[46px] w-[252px] shrink-0" />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="min-h-[128px]" />
-          )
-        ) : achievements.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-            Пока нет достижений
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5 py-2">
-            <Lane items={laneA} direction="left" duration={58} />
-            <Lane items={laneB} direction="right" duration={66} />
-          </div>
-        )}
-      </div>
-    </Panel>
+    <div className="flex flex-col gap-1.5 py-2">
+      {laneItems.map((items, index) => (
+        <Lane
+          key={index}
+          items={items}
+          direction={index % 2 === 0 ? "left" : "right"}
+          duration={54 + index * 6}
+          showIcons={showIcons}
+        />
+      ))}
+    </div>
   );
 }

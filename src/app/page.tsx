@@ -9,7 +9,7 @@ import Hero from "@/components/Hero";
 import ServerIp from "@/components/mc/ServerIp";
 import DockedChat from "@/components/DockedChat";
 import PlayersOnline from "@/components/PlayersOnline";
-import AchievementsFeed from "@/components/AchievementsFeed";
+import AchievementsPanel from "@/components/achievements/AchievementsPanel";
 import BlueMapSection from "@/components/BlueMapSection";
 import BlueMapSkeleton from "@/components/BlueMapSkeleton";
 
@@ -168,7 +168,7 @@ export default async function Home() {
             </div>
             <div className="flex flex-col gap-6">
               <PlayersOnline />
-              <AchievementsFeed />
+              <AchievementsPanel />
             </div>
           </div>
         </section>

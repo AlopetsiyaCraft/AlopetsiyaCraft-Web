@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { achievements, users } from "@/lib/db/schema";
+import { localizeAdvancement } from "@/lib/advancementLang";
 
 /**
  * Последние достижения игроков — публичный эндпоинт для блока
@@ -33,5 +34,17 @@ export async function GET(request: NextRequest) {
     .limit(limit)
     .all();
 
-  return NextResponse.json(rows.map((r) => ({ ...r, createdAt: r.createdAt.getTime() })));
+  return NextResponse.json(
+    rows.map((r) => {
+      // Название и описание — из официальной русской локализации; если
+      // достижение модовое и перевода нет, остаётся английский вариант.
+      const localized = localizeAdvancement(r.advancementId, r.title, r.description);
+      return {
+        ...r,
+        title: localized.title,
+        description: localized.description,
+        createdAt: r.createdAt.getTime(),
+      };
+    })
+  );
 }
