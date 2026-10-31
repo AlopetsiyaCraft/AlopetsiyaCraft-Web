@@ -8,9 +8,12 @@ import {
   marketListings,
   pageViews,
   seasons,
+  serverEvents,
   shopOrders,
   users,
 } from "@/lib/db/schema";
+import { listBackups } from "@/lib/backups";
+import { createBackupAction } from "./actions";
 import Header from "@/components/Header";
 
 function formatUptime(seconds: number): string {
@@ -36,8 +39,16 @@ export default async function AdminSystemPage() {
     dbOk = false;
   }
 
-  const [allSeasons, me, userCount, pendingOrders, activeListings, viewsToday] =
-    await Promise.all([
+  const [
+    allSeasons,
+    me,
+    userCount,
+    pendingOrders,
+    activeListings,
+    viewsToday,
+    recentErrors,
+    recentSlow,
+  ] = await Promise.all([
       db.select().from(seasons).orderBy(desc(seasons.number)).all(),
       db
         .select({ name: users.nickname, skinUrl: users.skinUrl, bld: users.bld })
@@ -60,7 +71,23 @@ export default async function AdminSystemPage() {
         .from(pageViews)
         .where(sql`${pageViews.createdAt} >= unixepoch() - 86400`)
         .get(),
+      db
+        .select()
+        .from(serverEvents)
+        .where(eq(serverEvents.level, "error"))
+        .orderBy(desc(serverEvents.createdAt))
+        .limit(10)
+        .all(),
+      db
+        .select()
+        .from(serverEvents)
+        .where(eq(serverEvents.level, "slow"))
+        .orderBy(desc(serverEvents.createdAt))
+        .limit(10)
+        .all(),
     ]);
+
+  const backups = listBackups();
 
   const dbUrl = process.env.DATABASE_URL ?? "file:./data/database.db";
   let dbSize = "—";
@@ -137,13 +164,110 @@ export default async function AdminSystemPage() {
           </dl>
         </section>
 
+        <section className="mc-panel mt-4 overflow-hidden">
+          <div className="mc-head justify-between">
+            <span>Резервные копии</span>
+            <span className="text-[0.6rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+              хранится 14 последних
+            </span>
+          </div>
+          <div className="p-3">
+            <form action={createBackupAction} className="mb-3">
+              <button type="submit" className="mc-btn mc-btn-primary text-sm">
+                Создать бэкап
+              </button>
+            </form>
+            {backups.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Копий пока нет.</p>
+            ) : (
+              <ul className="divide-y-2 divide-black/30">
+                {backups.map((backup) => (
+                  <li key={backup.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs">
+                    <a
+                      href={`/api/admin/backups/${encodeURIComponent(backup.name)}`}
+                      className="break-all font-mono text-[var(--mc-green-light)] underline"
+                    >
+                      {backup.name}
+                    </a>
+                    <span className="text-[var(--text-muted)]">{formatBytes(backup.size)}</span>
+                    <span className="ml-auto font-mono text-[var(--text-muted)]">
+                      {new Date(backup.createdAt).toLocaleString("ru-RU")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="mc-panel mt-4 overflow-hidden">
+          <div className="mc-head">Ошибки сервера</div>
+          <div className="p-3">
+            {recentErrors.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Ошибок нет.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {recentErrors.map((event) => (
+                  <li key={event.id} className="border-b-2 border-black/30 pb-2 text-xs last:border-b-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-mono text-[var(--text-muted)]">
+                        {event.createdAt.toLocaleString("ru-RU")}
+                      </span>
+                      <span className="text-[var(--mc-red)]">{event.kind}</span>
+                      <span className="text-[var(--text-secondary)]">
+                        {event.method ?? ""} {event.path ?? ""}
+                      </span>
+                    </div>
+                    <p className="mt-1 break-words text-[var(--text)]">{event.message}</p>
+                    {event.details && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-[var(--text-muted)]">Подробности</summary>
+                        <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[0.62rem] text-[var(--text-muted)]">
+                          {event.details}
+                        </pre>
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="mc-panel mt-4 overflow-hidden">
+          <div className="mc-head">Медленные запросы к базе</div>
+          <div className="p-3">
+            {recentSlow.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Запросов дольше 250 мс не было.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {recentSlow.map((event) => (
+                  <li key={event.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-black/30 pb-2 text-xs last:border-b-0">
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {event.createdAt.toLocaleString("ru-RU")}
+                    </span>
+                    <span className="text-[var(--mc-gold)]">{event.kind}</span>
+                    <span className="text-[var(--text-secondary)]">{event.message}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
         <p className="mt-4 text-xs text-[var(--text-muted)]">
           Для мониторинга подключи `/api/health` к UptimeRobot или cron-скрипту
           `npm run healthcheck`. Если база не отвечает, endpoint вернёт 503.
+          Бэкап можно запускать вручную из админки или через `npm run db:backup`.
         </p>
       </main>
     </div>
   );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+  return `${Math.max(1, Math.round(bytes / 1024))} КБ`;
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {

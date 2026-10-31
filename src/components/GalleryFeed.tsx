@@ -1,14 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PhotoLightbox from "./PhotoLightbox";
 import type { SeasonOption } from "./PhotoUploader";
 import type { PhotoItem } from "@/lib/profile";
+
+/** Размер страницы ленты — столько же по умолчанию отдаёт GET /api/photos. */
+const PAGE_SIZE = 24;
+/**
+ * Если открываем фото из ссылки (/gallery?photo=ID), догружаем страницы,
+ * пока не найдём его. Потолок — прежние 200 фото за один «проход».
+ */
+const OPEN_PHOTO_SCAN_LIMIT = 200;
+/** Крупная страница для поиска фото из ссылки — меньше лишних запросов. */
+const OPEN_PHOTO_PAGE_SIZE = 48;
+
+type SeasonParam = number | "all";
+
+/** URL страницы фото: фильтр сезона + limit/offset. */
+function photosUrl(season: SeasonParam, offset: number, limit: number): string {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (season !== "all") params.set("seasonId", String(season));
+  return `/api/photos?${params.toString()}`;
+}
+
+async function fetchPhotos(season: SeasonParam, offset: number, limit: number): Promise<PhotoItem[]> {
+  const res = await fetch(photosUrl(season, offset, limit));
+  if (!res.ok) throw new Error("Ошибка загрузки");
+  return (await res.json()) as PhotoItem[];
+}
 
 /**
  * Галерея фото с фильтром по сезонам. Публичная: анонимы видят только public-фото,
  * комментарии скрыты. Загрузка доступна только со страницы своего профиля.
  * Сетка — чистые миниатюры без подписей; инфо — в полноэкранном просмотре.
+ * Подгрузка бесконечная: первые 24 фото сразу, дальше — при прокрутке до низа.
  */
 export default function GalleryFeed({
   seasons,
@@ -32,42 +58,138 @@ export default function GalleryFeed({
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [seasonFilter, setSeasonFilter] = useState<number | "all">(initialSeasonId ?? fixedSeasonId ?? "all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [openedPhoto, setOpenedPhoto] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moreError, setMoreError] = useState(false);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      // По ссылке на конкретное фото грузим все фото (без фильтра сезона), чтобы его найти.
-      const season = openPhotoId != null ? "all" : fixedSeasonId ?? seasonFilter;
-      const query = season === "all" ? "" : `?seasonId=${season}`;
-      const res = await fetch(`/api/photos${query}`);
-      if (!res.ok) throw new Error("Ошибка загрузки");
-      const list = (await res.json()) as PhotoItem[];
-      setPhotos(list);
-      setError(null);
-      // Автооткрываем лайтбокс по ссылке (только один раз на этот ID).
-      if (openPhotoId != null && openedPhoto !== openPhotoId) {
-        const idx = list.findIndex((p) => p.id === openPhotoId);
-        if (idx >= 0) {
-          setLightboxIndex(idx);
-          setOpenedPhoto(openPhotoId);
-        }
-      }
-    } catch {
-      setError("Не удалось загрузить фото");
-    } finally {
-      setLoading(false);
-    }
-  }, [seasonFilter, fixedSeasonId, openPhotoId, openedPhoto]);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  /** Сколько фото уже пришло — это offset для следующей страницы. */
+  const offsetRef = useRef(0);
+  const hasMoreRef = useRef(true);
+  const loadingMoreRef = useRef(false);
+  /** Поколение запроса: ответы старых сезонов не должны попадать в новую ленту. */
+  const generationRef = useRef(0);
+  /** Ссылка на фото уже обработана — повторно лайтбокс не открываем. */
+  const openedPhotoRef = useRef<number | null>(null);
 
+  // По ссылке на конкретное фото грузим без фильтра сезона, чтобы его найти.
+  const seasonParam: SeasonParam = openPhotoId != null ? "all" : (fixedSeasonId ?? seasonFilter);
+
+  // Первая страница (или поиск фото из ссылки). Перезапускается при смене сезона.
   useEffect(() => {
-    // setState внутри refresh нельзя вызывать прямо в теле эффекта:
-    // откладываем загрузку на следующий такт.
-    const timer = window.setTimeout(() => void refresh(), 0);
+    const gen = ++generationRef.current;
+    // setState нельзя вызывать прямо в теле эффекта (каскадные рендеры) —
+    // откладываем сброс и загрузку на следующий такт.
+    const timer = window.setTimeout(() => {
+      offsetRef.current = 0;
+      hasMoreRef.current = true;
+      loadingMoreRef.current = false;
+      setPhotos([]);
+      setLoading(true);
+      setLoadingMore(false);
+      setHasMore(true);
+      setMoreError(false);
+      setError(null);
+
+      void (async () => {
+        try {
+          let list: PhotoItem[];
+          let lastFull: boolean;
+
+          if (openPhotoId != null) {
+            // Ищем фото по ссылке: страница за страницей, пока не найдём
+            // (или пока сервер не отдаст неполную страницу / не упрёмся в потолок).
+            list = [];
+            lastFull = false;
+            let offset = 0;
+            while (offset < OPEN_PHOTO_SCAN_LIMIT) {
+              const limit = Math.min(OPEN_PHOTO_PAGE_SIZE, OPEN_PHOTO_SCAN_LIMIT - offset);
+              const page = await fetchPhotos(seasonParam, offset, limit);
+              if (gen !== generationRef.current) return;
+              list = list.concat(page);
+              offset += page.length;
+              lastFull = page.length === limit;
+              if (list.some((p) => p.id === openPhotoId) || !lastFull) break;
+            }
+          } else {
+            list = await fetchPhotos(seasonParam, 0, PAGE_SIZE);
+            if (gen !== generationRef.current) return;
+            lastFull = list.length === PAGE_SIZE;
+          }
+
+          offsetRef.current = list.length;
+          hasMoreRef.current = lastFull;
+          setHasMore(lastFull);
+          setPhotos(list);
+        } catch {
+          if (gen === generationRef.current) setError("Не удалось загрузить фото");
+        } finally {
+          if (gen === generationRef.current) setLoading(false);
+        }
+      })();
+    }, 0);
+
     return () => window.clearTimeout(timer);
-  }, [refresh]);
+  }, [seasonParam, openPhotoId]);
+
+  // Автооткрытие лайтбокса по ссылке: ждём, пока нужное фото появится в ленте.
+  useEffect(() => {
+    if (openPhotoId == null || openedPhotoRef.current === openPhotoId) return;
+    const idx = photos.findIndex((p) => p.id === openPhotoId);
+    if (idx < 0) return;
+    const timer = window.setTimeout(() => {
+      openedPhotoRef.current = openPhotoId;
+      setLightboxIndex(idx);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [photos, openPhotoId]);
+
+  /** Следующая страница по offset. Параллельные вызовы отсекаются флагом. */
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMoreRef.current) return;
+    const gen = generationRef.current;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const page = await fetchPhotos(seasonParam, offsetRef.current, PAGE_SIZE);
+      if (gen !== generationRef.current) return;
+      offsetRef.current += page.length;
+      if (page.length < PAGE_SIZE) {
+        hasMoreRef.current = false;
+        setHasMore(false);
+      }
+      setMoreError(false);
+      setPhotos((prev) => {
+        // Страховка от дублей, если лента между запросами успела сдвинуться.
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...page.filter((p) => !seen.has(p.id))];
+      });
+    } catch {
+      if (gen === generationRef.current) setMoreError(true);
+    } finally {
+      if (gen === generationRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, [seasonParam]);
+
+  // Sentinel внизу сетки: как только он попал в зону видимости — грузим ещё.
+  useEffect(() => {
+    if (loading || error || !hasMore || photos.length === 0) return;
+    const node = sentinelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) void loadMore();
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, error, hasMore, photos.length, loadMore]);
 
   const fixed = !!fixedSeasonId;
 
@@ -108,31 +230,47 @@ export default function GalleryFeed({
           {fixed ? "В этом сезоне пока нет фото." : "Фото пока нет."}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-          {photos.map((p, i) => (
-            <button
-              key={p.id}
-              onClick={() => setLightboxIndex(i)}
-              className="group relative aspect-square cursor-pointer overflow-hidden border-2 border-black bg-[var(--bg)] shadow-[3px_3px_0_rgba(0,0,0,.55)] transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mc-green)]"
-              title={p.originalName}
-            >
-              <img
-                src={p.url}
-                alt=""
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-              />
-              <span className="pointer-events-none absolute inset-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/80 via-black/0 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
-                <span className="truncate text-[0.65rem] font-semibold uppercase tracking-wider text-white">
-                  {p.caption || p.albumName || "Скриншот"}
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {photos.map((p, i) => (
+              <button
+                key={p.id}
+                onClick={() => setLightboxIndex(i)}
+                aria-label={p.caption || "Открыть фото"}
+                className="group block w-full cursor-pointer rounded-[6px] border-2 border-black bg-[var(--card-alt)] p-1.5 text-left shadow-[4px_4px_0_rgba(0,0,0,.55)] focus:outline-none focus-visible:border-[var(--mc-green-light)]"
+              >
+                {/* «Отпечаток»: паспарту + чёрная рамка вокруг самого снимка */}
+                <span className="block overflow-hidden rounded-[3px] border-2 border-black bg-black">
+                  <img
+                    src={p.thumbUrl || p.url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      // У старых фото миниатюры может не быть на диске — фолбэк на оригинал.
+                      const img = e.currentTarget;
+                      if (img.dataset.fallback === "1") return;
+                      img.dataset.fallback = "1";
+                      if (p.url) img.src = p.url;
+                    }}
+                    className="block aspect-video w-full object-cover"
+                  />
                 </span>
-                <svg className="h-4 w-4 shrink-0 text-[var(--mc-green-light)]" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                  <path strokeLinecap="square" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-                </svg>
-              </span>
-            </button>
-          ))}
-        </div>
+              </button>
+            ))}
+          </div>
+
+          {hasMore && <div ref={sentinelRef} aria-hidden className="h-1" />}
+
+          {loadingMore && (
+            <div className="py-1 text-center text-xs text-[var(--text-muted)]">Загрузка…</div>
+          )}
+          {moreError && (
+            <div className="py-1 text-center text-xs text-[var(--mc-red)]">
+              Не удалось загрузить ещё фото
+            </div>
+          )}
+        </>
       )}
 
       {lightboxIndex != null && photos.length > 0 && (
@@ -142,11 +280,25 @@ export default function GalleryFeed({
           isLoggedIn={isLoggedIn}
           viewerId={viewerId}
           viewerNickname={viewerNickname ?? null}
-          onClose={() => setLightboxIndex(null)}
+          onClose={() => {
+            setLightboxIndex(null);
+            // Снимаем фокус с миниатюры: иначе после закрытия (Escape) на ней
+            // остаётся рамка фокуса и выглядит как «выбранное» фото.
+            window.requestAnimationFrame(() => {
+              const active = document.activeElement;
+              if (active instanceof HTMLElement) active.blur();
+            });
+          }}
           onChanged={(updated) => {
             setPhotos((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
           }}
-          onDeleted={() => refresh()}
+          onDeleted={(photoId) => {
+            // Фото удалено: убираем его из ленты и сдвигаем offset,
+            // иначе серверная выборка «съест» одно фото на следующей странице.
+            setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+            offsetRef.current = Math.max(0, offsetRef.current - 1);
+            setLightboxIndex(null);
+          }}
         />
       )}
     </div>

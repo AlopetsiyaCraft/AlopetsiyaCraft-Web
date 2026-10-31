@@ -5,6 +5,7 @@ import { eq, desc, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getActiveSeasonId } from "@/lib/bridge";
 import { notifyDiscord } from "@/lib/discord";
+import { publishChatEvent } from "@/lib/chatEvents";
 
 export async function GET(request: NextRequest) {
   try {
@@ -160,6 +161,32 @@ export async function POST(request: NextRequest) {
       nickname: session.user.name || "Unknown",
       message: message.trim(),
     });
+
+    // И сразу — в живой поток SSE для открытых вкладок (см. /api/chat/stream).
+    // Публикация не должна ломать ответ API, поэтому ошибки только логируем.
+    try {
+      const profile = await db
+        .select({
+          skinUrl: users.skinUrl,
+          nickColor: users.nickColor,
+          frame: users.profileFrame,
+        })
+        .from(users)
+        .where(eq(users.nickname, result.nickname))
+        .get();
+
+      publishChatEvent({
+        id: result.id,
+        nickname: result.nickname,
+        message: result.message,
+        createdAt: result.createdAt.toISOString(),
+        skinUrl: profile?.skinUrl ?? null,
+        nickColor: profile?.nickColor ?? null,
+        frame: profile?.frame ?? null,
+      });
+    } catch (error) {
+      console.error("Chat event publish error:", error);
+    }
 
     return NextResponse.json({ message: "Отправлено", id: result.id }, { status: 201 });
   } catch (error) {

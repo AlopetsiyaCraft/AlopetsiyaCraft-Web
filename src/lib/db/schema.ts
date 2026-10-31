@@ -550,6 +550,27 @@ export const adminAudit = sqliteTable(
   })
 );
 
+/** Журнал серверных ошибок и медленных запросов (только для админки). */
+export const serverEvents = sqliteTable(
+  "server_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    level: text("level").notNull().default("error"),
+    kind: text("kind").notNull().default(""),
+    path: text("path"),
+    method: text("method"),
+    message: text("message").notNull(),
+    details: text("details"),
+    durationMs: integer("duration_ms"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => ({
+    created: index("idx_server_events_created").on(t.createdAt),
+  })
+);
+
 export const usersRelations = relations(users, ({ many }) => ({  screenshots: many(screenshots),
   comments: many(comments),
   audioTracks: many(audioTracks),

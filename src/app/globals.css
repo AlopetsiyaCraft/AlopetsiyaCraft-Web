@@ -22,7 +22,7 @@
   --hover: #3a3a3a;
   --text: #f4f4f4;
   --text-secondary: #c4c4c4;
-  --text-muted: #8d8d8d;
+  --text-muted: #a0a0a0;
   --checker-a: #2b2b2b;
   --checker-b: #232323;
 
@@ -85,6 +85,11 @@
   --tg-safe-left: 0px;
   --tg-safe-right: 0px;
   --tg-viewport-height: 100dvh;
+  /*
+   * Высота нижнего навбара на телефоне (сейчас — вкладки профиля).
+   * 0, когда нижнего навбара нет: плавающие окна прижимаются к низу экрана.
+   */
+  --mc-bottom-bar: 0px;
 }
 
 /* Светлая тема — «пергамент/дерево», тоже пиксельная */
@@ -99,7 +104,7 @@
   --hover: #e3d8c8;
   --text: #2b2118;
   --text-secondary: #4d3f31;
-  --text-muted: #7a6650;
+  --text-muted: #5f4e3c;
   --checker-a: #f0e9dd;
   --checker-b: #e3d8c8;
   --pixel-hi: rgba(255, 255, 255, 0.7);
@@ -161,6 +166,25 @@
 
   html[data-telegram] .mc-site-header {
     padding-top: var(--tg-safe-top);
+  }
+
+  /* Телефон + страница с нижним навбаром: плавающие окна поднимаются над ним */
+  @media (max-width: 639px) {
+    body.mc-has-tabbar {
+      --mc-bottom-bar: 4.75rem;
+    }
+  }
+
+  /*
+   * iOS Safari сам приближает страницу при фокусе на поле со шрифтом меньше 16px,
+   * после чего сайт можно листать влево-вправо. Держим 16px на телефоне.
+   */
+  @media (max-width: 767px) {
+    input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
 
   ::selection {
@@ -559,7 +583,7 @@
   --hover: #3a3a3a;
   --text: #f4f4f4;
   --text-secondary: #c4c4c4;
-  --text-muted: #8d8d8d;
+  --text-muted: #a0a0a0;
   --input: #1b1b1b;
   --pixel-hi: rgba(255, 255, 255, 0.13);
   --pixel-sh: rgba(0, 0, 0, 0.5);
@@ -640,4 +664,31 @@
   --border: #000000;
   --input: #1b1b1b;
   --ring: #7dbb52;
+}
+
+/* ============================================================
+   Скелетоны загрузки
+   ============================================================ */
+@keyframes mc-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.mc-skeleton {
+  background-color: var(--card-alt);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 var(--pixel-hi), inset -2px -2px 0 var(--pixel-sh);
+  animation: mc-skeleton-pulse 1.2s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-skeleton {
+    animation: none;
+    opacity: 0.6;
+  }
 }

@@ -29,9 +29,16 @@ async function makePhotoThumb(bytes: Buffer, max: number, quality: number): Prom
     .toBuffer();
 }
 
+/** Размер страницы ленты по умолчанию (первая порция фото). */
+const DEFAULT_PHOTOS_LIMIT = 24;
+/** Максимум фото за один запрос: страховка от тяжёлых выборок. */
+const MAX_PHOTOS_LIMIT = 200;
+
 /**
  * GET /api/photos — список фото.
- * Параметры: userId (профиль), seasonId (галерея по сезону), albumId.
+ * Параметры: userId (профиль), seasonId (галерея по сезону), albumId,
+ * limit (1..200, по умолчанию 24), offset (>= 0).
+ * Ответ — прежний массив PhotoItem (формат не менялся).
  * Анонимам (без сессии) отдаются только фото с visibility='public'.
  */
 export async function GET(request: NextRequest) {
@@ -40,6 +47,14 @@ export async function GET(request: NextRequest) {
   const userId = sp.get("userId");
   const seasonId = sp.get("seasonId");
   const albumId = sp.get("albumId");
+
+  const limitRaw = parseInt(sp.get("limit") ?? "", 10);
+  const offsetRaw = parseInt(sp.get("offset") ?? "", 10);
+  const limit =
+    Number.isFinite(limitRaw) && limitRaw > 0
+      ? Math.min(limitRaw, MAX_PHOTOS_LIMIT)
+      : DEFAULT_PHOTOS_LIMIT;
+  const offset = Number.isFinite(offsetRaw) && offsetRaw > 0 ? offsetRaw : 0;
 
   const where = and(
     userId ? eq(photos.userId, parseInt(userId, 10)) : undefined,
@@ -69,8 +84,11 @@ export async function GET(request: NextRequest) {
     .leftJoin(photoAlbums, eq(photos.albumId, photoAlbums.id))
     .leftJoin(seasons, eq(photos.seasonId, seasons.id))
     .where(where)
-    .orderBy(desc(photos.createdAt))
-    .limit(200)
+    // id — тай-брейкер: при равном createdAt порядок стабилен, иначе
+    // limit/offset могли бы дублировать или терять фото между страницами.
+    .orderBy(desc(photos.createdAt), desc(photos.id))
+    .limit(limit)
+    .offset(offset)
     .all();
 
   const ids = rows.map((r) => r.id);

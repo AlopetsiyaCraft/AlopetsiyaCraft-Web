@@ -70,13 +70,18 @@ export const PROFILE_FRAMES = [
 export type ProfileFrameId = (typeof PROFILE_FRAMES)[number]["id"];
 
 /** Стиль рамки вокруг аватара. */
-export function profileFrameStyle(value: string | null | undefined): {
+/** Стиль рамки вокруг аватара. `thickness` — толщина обводки в px (для мелких аватаров меньше). */
+export function profileFrameStyle(
+  value: string | null | undefined,
+  thickness = 4
+): {
   boxShadow?: string;
 } {
   const frame = PROFILE_FRAMES.find((f) => f.id === value);
   if (!frame || !frame.color) return {};
+  const ring = Math.max(1, Math.round(thickness));
   return {
-    boxShadow: `0 0 0 4px ${frame.color}, 4px 4px 0 rgba(0,0,0,0.55)`,
+    boxShadow: `0 0 0 ${ring}px ${frame.color}, ${ring}px ${ring}px 0 rgba(0,0,0,0.55)`,
   };
 }
 

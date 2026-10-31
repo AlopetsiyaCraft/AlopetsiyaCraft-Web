@@ -38,7 +38,7 @@ export default async function GalleryPage({
         isLoggedIn={!!session}
       />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Галерея</h1>

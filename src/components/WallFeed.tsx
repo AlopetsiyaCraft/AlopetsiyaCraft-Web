@@ -44,7 +44,7 @@ export default function WallFeed({
 
   useEffect(() => {
     if (isOwn) {
-      fetch("/api/photos?userId=" + ownerUserId)
+      fetch("/api/photos?limit=200&userId=" + ownerUserId)
         .then((r) => r.json())
         .then((data: PhotoItem[]) => setOwnPhotos(data))
         .catch(() => setOwnPhotos([]));
@@ -223,7 +223,7 @@ export default function WallFeed({
         posts.map((post) => (
           <div key={post.id} className="mc-panel p-4">
             <div className="flex items-center gap-3 mb-3">
-              <span className="inline-flex shrink-0" style={profileFrameStyle(post.authorFrame)}>
+              <span className="inline-flex shrink-0" style={profileFrameStyle(post.authorFrame, 2)}>
                 <PlayerHead skinUrl={post.authorSkinUrl} nickname={post.authorNickname} size={36} />
               </span>
               <div className="flex-1 min-w-0">

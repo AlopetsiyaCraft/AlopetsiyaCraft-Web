@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
@@ -18,6 +19,37 @@ import {
   profileFrameStyle,
   socialHref,
 } from "@/lib/profileCustomization";
+
+/** Безопасно декодирует ник из URL (например, %D0%90 → А). */
+function safeDecodeNick(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/** Метаданные для превью ссылки в Telegram/Discord. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ nick: string }>;
+}): Promise<Metadata> {
+  const { nick } = await params;
+  const decoded = safeDecodeNick(nick);
+  const title = `Профиль ${decoded}`;
+  const description = `Профиль игрока ${decoded} на Minecraft-сервере АлопецияКрафт`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "АлопецияКрафт" }],
+    },
+  };
+}
 
 /**
  * Профиль игрока (VK-стиль, osu-адреса): /profile/<ник> или /profile/<id>.
@@ -103,7 +135,7 @@ export default async function ProfileLayout({
         isLoggedIn={!!session}
       />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-8 pb-[calc(7rem+var(--tg-safe-bottom,0px))] sm:p-8">
         <ProfileHeaderGate baseHref={`/profile/${encodeURIComponent(target.nickname)}`}>
         <div className="mc-panel overflow-hidden">
           {/* Пиксельный баннер */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoCommentItem, PostCommentItem } from "@/lib/profile";
 import PlayerHead from "@/components/mc/PlayerHead";
 import { nickColorValue, profileFrameStyle } from "@/lib/profileCustomization";
@@ -38,8 +38,8 @@ function CommentAvatar({
         e.preventDefault();
         window.location.href = `/profile/${encodeURIComponent(nickname)}`;
       }}
-      className="inline-flex shrink-0"
-      style={profileFrameStyle(frame)}
+      className="inline-flex shrink-0 self-start"
+      style={profileFrameStyle(frame, 2)}
       title={nickname}
     >
       <PlayerHead skinUrl={url} nickname={nickname} size={32} />
@@ -186,6 +186,17 @@ export default function CommentTree({
   const [replyingTo, setReplyingTo] = useState<AnyComment | null>(null);
   const [sending, setSending] = useState(false);
   const [focused, setFocused] = useState(false);
+  /** На телефоне комментарий пишется в отдельном окне поверх лайтбокса. */
+  const [composerOpen, setComposerOpen] = useState(false);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Открыли композер — сразу ставим курсор (клавиатура откроется над нижней частью экрана,
+  // а поле ввода остаётся наверху и всегда видно).
+  useEffect(() => {
+    if (!composerOpen) return;
+    const id = window.setTimeout(() => composerRef.current?.focus(), 50);
+    return () => window.clearTimeout(id);
+  }, [composerOpen]);
 
   const tree = useMemo(() => buildTree(comments), [comments]);
 
@@ -208,6 +219,21 @@ export default function CommentTree({
     setText("");
     setReplyingTo(null);
     setFocused(false);
+    setComposerOpen(false);
+  }
+
+  /** Отправка из мобильного композера: при успехе закрываем окно. */
+  async function sendFromComposer() {
+    const t = text.trim();
+    if (!t || sending) return;
+    setSending(true);
+    const ok = await onAddComment(t, replyingTo?.id ?? null);
+    setSending(false);
+    if (ok) {
+      setText("");
+      setReplyingTo(null);
+      setComposerOpen(false);
+    }
   }
 
   function renderNode(node: Node, depth: number) {
@@ -288,7 +314,7 @@ export default function CommentTree({
       )}
 
       {/* Список (в панели — отдельная скроллируемая область без видимого скроллбара) */}
-      <div className={panel ? "flex-1 min-h-0 overflow-y-auto no-scrollbar px-5" : "space-y-3"}>
+      <div className={panel ? "flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 py-2" : "space-y-3"}>
         {tree.length === 0 ? (
           status === "loading" ? (
             <p className="text-[var(--text-muted)] text-sm">Загрузка…</p>
@@ -332,8 +358,16 @@ export default function CommentTree({
                 </button>
               </div>
             )}
-            {/* Полоса ввода: высота ровно как у нижнего блока под фото, черта — на одном уровне с ним */}
-            <form className="shrink-0 h-14 border-t-2 border-black flex items-center gap-2 px-5" onSubmit={submit}>
+            {/* Десктоп: поле ввода внизу панели; снизу — отступ под домашний
+                индикатор/панель браузера */}
+            <form
+              className="shrink-0 hidden md:flex border-t-2 border-black items-center gap-2 px-5 py-2"
+              style={{
+                paddingBottom:
+                  "calc(0.5rem + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)))",
+              }}
+              onSubmit={submit}
+            >
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -361,6 +395,96 @@ export default function CommentTree({
                 </>
               )}
             </form>
+
+            {/* Телефон: вместо поля — кнопка. Комментарий пишется в отдельном окне
+                сверху экрана, поэтому клавиатура не перекрывает ввод и лайтбокс
+                не прыгает при её открытии. */}
+            <div
+              className="shrink-0 md:hidden border-t-2 border-black px-5 py-2"
+              style={{
+                paddingBottom:
+                  "calc(0.5rem + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)))",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="mc-input flex w-full items-center text-left text-sm text-[var(--text-muted)]"
+              >
+                {replyingTo ? `Ответить ${replyingTo.authorNickname}…` : "Написать комментарий…"}
+              </button>
+            </div>
+
+            {composerOpen && (
+              <div
+                className="fixed inset-0 z-[90] md:hidden"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Новый комментарий"
+              >
+                <button
+                  type="button"
+                  className="absolute inset-0 w-full cursor-default bg-black/85"
+                  aria-label="Закрыть"
+                  onClick={() => setComposerOpen(false)}
+                />
+                <div
+                  className="absolute inset-x-0 top-0 border-b-2 border-black bg-[var(--bg-alt)] shadow-[0_4px_0_rgba(0,0,0,0.5)]"
+                  style={{
+                    paddingTop:
+                      "max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px))",
+                  }}
+                >
+                  <div className="mc-head">
+                    <span className="min-w-0 flex-1 truncate">
+                      {replyingTo ? `Ответ ${replyingTo.authorNickname}` : "Новый комментарий"}
+                    </span>
+                    <span className="shrink-0 text-[0.62rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+                      {text.length}/500
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setComposerOpen(false)}
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border-2 border-black bg-[var(--card)] text-[var(--text-secondary)]"
+                      aria-label="Закрыть"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="square" d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="p-3">
+                    <textarea
+                      ref={composerRef}
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      maxLength={500}
+                      rows={3}
+                      placeholder={replyingTo ? `Ответить ${replyingTo.authorNickname}…` : "Написать комментарий…"}
+                      className="mc-input w-full resize-none"
+                    />
+                    <div className="mt-2 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={cancelComment}
+                        className="mc-btn text-sm"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        onClick={sendFromComposer}
+                        disabled={!text.trim() || sending}
+                        className="mc-btn mc-btn-primary text-sm"
+                      >
+                        {sending ? "…" : "Отправить"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <form className="mt-0.5 flex flex-col gap-2" onSubmit={submit}>

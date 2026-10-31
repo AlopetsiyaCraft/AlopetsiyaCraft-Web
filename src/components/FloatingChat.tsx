@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import LiveChat, { type HeaderDragProps } from "./LiveChat";
 import { useChatDock } from "@/lib/chat-dock";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 const POSITION_KEY = "floatingChatPos";
 
@@ -39,6 +40,7 @@ function clamp(value: number, limit: number) {
  */
 export default function FloatingChat() {
   const { pinned } = useChatDock();
+  const isMobile = useIsMobile();
   const { data: session } = useSession();
 
   const windowRef = useRef<HTMLDivElement>(null);
@@ -126,7 +128,9 @@ export default function FloatingChat() {
     }
   }, []);
 
-  if (pinned) return null;
+  // На телефоне плавающего чата нет: он всегда встроен в главную страницу,
+  // даже если на компьютере пользователь его открепил.
+  if (pinned || isMobile) return null;
 
   const headerDragProps: HeaderDragProps = {
     onPointerDown: onHeaderPointerDown,
@@ -142,10 +146,10 @@ export default function FloatingChat() {
       style={
         pos
           ? { left: pos.x, top: pos.y }
-          : { right: "1rem", bottom: "calc(1rem + var(--tg-safe-bottom, 0px))" }
+          : { right: "1rem", bottom: "calc(1rem + var(--mc-bottom-bar, 0px) + var(--tg-safe-bottom, 0px))" }
       }
     >
-      <div className="mc-panel overflow-hidden">
+      <div className="overflow-hidden">
         <LiveChat isLoggedIn={!!session?.user} headerDragProps={headerDragProps} />
       </div>
     </div>

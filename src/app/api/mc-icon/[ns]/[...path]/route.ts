@@ -60,7 +60,9 @@ export async function GET(
   try {
     bytes = await renderItemIcon(`${ns}:${itemPath}`, { name: stackName ?? undefined });
   } catch {
-    return new Response("Render failed", { status: 500 });
+    // Нет текстуры/не удалось отрисовать — это не ошибка сервера:
+    // UI нарисует заглушку-букву, а лог/аналитика останутся чистыми.
+    return new Response(null, { status: 404 });
   }
 
   if (!bytes || bytes.length === 0) {

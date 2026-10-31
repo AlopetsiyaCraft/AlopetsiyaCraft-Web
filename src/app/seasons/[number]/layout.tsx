@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { seasons, users } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -5,6 +6,37 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import Header from "@/components/Header";
 import SeasonTabs from "@/components/SeasonTabs";
+
+/** Безопасно декодирует сегмент URL, не падая на битых %-последовательностях. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/** Метаданные для превью ссылки в Telegram/Discord. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ number: string }>;
+}): Promise<Metadata> {
+  const { number } = await params;
+  const seasonNumber = safeDecode(number);
+  const title = `Сезон ${seasonNumber}`;
+  const description = `Сезон ${seasonNumber} Minecraft-сервера АлопецияКрафт: итоги, скриншоты, карта и чат.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "АлопецияКрафт" }],
+    },
+  };
+}
 
 export default async function SeasonLayout({
   children,

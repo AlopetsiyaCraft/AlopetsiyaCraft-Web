@@ -15,12 +15,6 @@ export interface HeaderDragProps {
   dragging: boolean;
 }
 
-interface ChatReaction {
-  emoji: string;
-  count: number;
-  mine: boolean;
-}
-
 interface ChatMessage {
   id: number;
   nickname: string;
@@ -29,11 +23,7 @@ interface ChatMessage {
   skinUrl: string | null;
   nickColor: string | null;
   frame: string | null;
-  replyTo: { id: number; nickname: string; message: string } | null;
-  reactions: ChatReaction[];
 }
-
-const QUICK_REACTIONS = ["👍", "❤️", "🔥", "😂"] as const;
 
 export default function LiveChat({
   isLoggedIn,
@@ -48,7 +38,6 @@ export default function LiveChat({
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
 
@@ -76,41 +65,69 @@ export default function LiveChat({
     });
   }, []);
 
-  async function fetchMessages() {
+  /** Добавляет/обновляет сообщения по id, сохраняя порядок по id. */
+  const mergeMessages = useCallback((incoming: ChatMessage[]) => {
+    if (incoming.length === 0) return;
+    setMessages((prev) => {
+      const byId = new Map(prev.map((msg) => [msg.id, msg]));
+      for (const msg of incoming) {
+        const existing = byId.get(msg.id);
+        byId.set(msg.id, existing ? { ...existing, ...msg } : msg);
+      }
+      return [...byId.values()].sort((a, b) => a.id - b.id);
+    });
+  }, []);
+
+  /** История с сервера; мёржим по id, чтобы не потерять пришедшие по SSE события. */
+  const fetchMessages = useCallback(async () => {
     try {
       const res = await fetch("/api/chat?limit=50");
       if (res.ok) {
-        setMessages(await res.json());
+        const data = (await res.json()) as ChatMessage[];
+        mergeMessages(data);
       }
     } catch (error) {
       console.error("Failed to fetch chat:", error);
     } finally {
       setLoading(false);
     }
-  }
+  }, [mergeMessages]);
 
   useEffect(() => {
     let cancelled = false;
-    async function load() {
-      try {
-        const res = await fetch("/api/chat?limit=50");
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setMessages(data);
+    let source: EventSource | null = null;
+
+    async function start() {
+      // 1. Один раз загружаем историю…
+      await fetchMessages();
+      if (cancelled) return;
+
+      // 2. …и открываем живой поток новых сообщений.
+      source = new EventSource("/api/chat/stream");
+      source.onopen = () => {
+        // Между первым запросом и подпиской могли появиться сообщения —
+        // дозаливаем историю и мёржим по id.
+        void fetchMessages();
+      };
+      source.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data) as ChatMessage;
+          if (typeof msg?.id === "number") mergeMessages([msg]);
+        } catch (error) {
+          console.error("Failed to parse chat event:", error);
         }
-      } catch (error) {
-        console.error("Failed to fetch chat:", error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      };
+      // onerror не обрабатываем: EventSource переподключается сам,
+      // а историю после реконнекта дозагрузит onopen.
     }
-    load();
-    const interval = setInterval(load, 500);
+
+    void start();
+
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      source?.close();
     };
-  }, []);
+  }, [fetchMessages, mergeMessages]);
 
   useEffect(() => {
     if (shouldAutoScroll.current) {
@@ -126,15 +143,11 @@ export default function LiveChat({
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: input.trim(),
-          replyToId: replyTo?.id ?? null,
-        }),
+        body: JSON.stringify({ message: input.trim() }),
       });
 
       if (res.ok) {
         setInput("");
-        setReplyTo(null);
         shouldAutoScroll.current = true;
         await fetchMessages();
         scrollToBottom();
@@ -143,27 +156,6 @@ export default function LiveChat({
       console.error("Failed to send message:", error);
     } finally {
       setSending(false);
-    }
-  }
-
-  async function toggleReaction(messageId: number, emoji: string) {
-    if (!isLoggedIn) return;
-    try {
-      const res = await fetch(`/api/chat/${messageId}/reactions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emoji }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { reactions: ChatReaction[] };
-        setMessages((prev) =>
-          prev.map((message) =>
-            message.id === messageId ? { ...message, reactions: data.reactions } : message
-          )
-        );
-      }
-    } catch (error) {
-      console.error("Failed to toggle reaction:", error);
     }
   }
 
@@ -180,7 +172,7 @@ export default function LiveChat({
   }
 
   return (
-    <div className="mc-panel mb-6 flex flex-col overflow-hidden">
+    <div className="mc-panel flex flex-col overflow-hidden">
       <div
         className={`mc-head${headerDragProps ? " select-none" : ""}`}
         {...(headerDragProps
@@ -212,7 +204,7 @@ export default function LiveChat({
           onClick={() => setPinned(!pinned)}
           title={pinned ? "Открепить чат (в плавающее окно)" : "Закрепить чат на главной"}
           aria-label={pinned ? "Открепить чат" : "Закрепить чат"}
-          className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center border-2 border-black bg-[var(--card)] text-[var(--text-muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          className="ml-1 hidden h-7 w-7 cursor-pointer items-center justify-center border-2 border-black bg-[var(--card)] text-[var(--text-muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)] sm:flex"
         >
           {pinned ? (
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -245,7 +237,7 @@ export default function LiveChat({
             const isSystem = msg.nickname === SYSTEM_NICKNAME;
             return (
               <div key={msg.id} className="flex items-start gap-2.5">
-                <div className="mt-0.5" style={profileFrameStyle(msg.frame)}>
+                <div className="mt-0.5" style={profileFrameStyle(msg.frame, 2)}>
                   {isSystem ? (
                     <PlayerHead skinUrl={msg.skinUrl} nickname={msg.nickname} size={30} />
                   ) : (
@@ -281,50 +273,7 @@ export default function LiveChat({
                         : "bg-[var(--bubble)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    {msg.replyTo && (
-                      <span className="mb-1.5 block border-l-4 border-[var(--mc-green-dark)] bg-black/20 px-2 py-1 text-[0.62rem] leading-snug text-[var(--text-muted)]">
-                        <span className="font-semibold text-[var(--mc-green-light)]">
-                          {msg.replyTo.nickname}
-                        </span>{" "}
-                        {msg.replyTo.message}
-                      </span>
-                    )}
                     {msg.message}
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-1">
-                    {QUICK_REACTIONS.map((emoji) => {
-                      const reaction = msg.reactions.find((item) => item.emoji === emoji);
-                      return (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => void toggleReaction(msg.id, emoji)}
-                          disabled={!isLoggedIn}
-                          aria-label={`Реакция ${emoji}`}
-                          aria-pressed={reaction?.mine ?? false}
-                          className={`flex items-center gap-1 border-2 px-1 py-0.5 text-[0.62rem] leading-none transition-colors disabled:cursor-default disabled:opacity-50 ${
-                            reaction?.mine
-                              ? "border-[var(--mc-green-light)] bg-[rgba(125,187,82,0.18)] text-[var(--mc-green-light)]"
-                              : "border-black bg-[var(--bg)] text-[var(--text-muted)] hover:bg-[var(--hover)]"
-                          }`}
-                        >
-                          <span>{emoji}</span>
-                          {reaction && reaction.count > 0 && (
-                            <span className="font-mono">{reaction.count}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                    {isLoggedIn && (
-                      <button
-                        type="button"
-                        onClick={() => setReplyTo(msg)}
-                        className="border-2 border-transparent px-1 py-0.5 text-[0.62rem] uppercase tracking-[0.06em] text-[var(--text-muted)] hover:border-black hover:bg-[var(--hover)] hover:text-[var(--text)]"
-                      >
-                        ↩ ответ
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -336,24 +285,6 @@ export default function LiveChat({
       <div className="border-t-2 border-black bg-[var(--card-alt)] p-3">
         {isLoggedIn ? (
           <>
-            {replyTo && (
-              <div className="mb-2 flex items-start gap-2 border-2 border-black bg-[var(--bg)] px-2 py-1.5 text-[0.65rem]">
-                <div className="min-w-0 flex-1">
-                  <span className="font-semibold text-[var(--mc-green-light)]">
-                    Ответ {replyTo.nickname}
-                  </span>
-                  <span className="block truncate text-[var(--text-muted)]">{replyTo.message}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReplyTo(null)}
-                  className="shrink-0 px-1 text-[var(--text-muted)] hover:text-[var(--mc-red)]"
-                  aria-label="Отменить ответ"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
             <div className="flex gap-2">
               <input
                 type="text"

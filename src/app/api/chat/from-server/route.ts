@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { chatLogs, users } from "@/lib/db/schema";
 import { checkBridgeKey, getActiveSeasonId } from "@/lib/bridge";
 import { notifyDiscord } from "@/lib/discord";
+import { publishChatEvent } from "@/lib/chatEvents";
 
 const MAX_NICKNAME = 32;
 const MAX_MESSAGE = 500;
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
 
   const seasonId = await getActiveSeasonId();
 
-  await db
+  const inserted = await db
     .insert(chatLogs)
     .values({
       seasonId,
@@ -74,7 +75,34 @@ export async function POST(request: NextRequest) {
       message,
       source,
     })
-    .run();
+    .returning()
+    .get();
+
+  // Сразу отдаём сообщение в живой поток сайта (SSE, /api/chat/stream).
+  // Публикация не критична: её ошибка не должна ломать ответ моду/боту.
+  try {
+    const profile = await db
+      .select({
+        skinUrl: users.skinUrl,
+        nickColor: users.nickColor,
+        frame: users.profileFrame,
+      })
+      .from(users)
+      .where(eq(users.nickname, storedNickname))
+      .get();
+
+    publishChatEvent({
+      id: inserted.id,
+      nickname: inserted.nickname,
+      message: inserted.message,
+      createdAt: inserted.createdAt.toISOString(),
+      skinUrl: profile?.skinUrl ?? null,
+      nickColor: profile?.nickColor ?? null,
+      frame: profile?.frame ?? null,
+    });
+  } catch (error) {
+    console.error("Chat event publish error:", error);
+  }
 
   // Уведомляем Discord (только не для сообщений, пришедших из Discord — иначе эхо).
   if (source !== "discord") {

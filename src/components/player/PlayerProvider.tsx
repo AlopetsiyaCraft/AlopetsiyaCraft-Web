@@ -155,6 +155,14 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [error, setError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  /** Актуальные действия плеера для Media Session (шторка/экран блокировки). */
+  const mediaActionsRef = useRef({
+    next: () => {},
+    prev: () => {},
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    seek: (_seconds: number) => {},
+  });
+
   /** Позиция, которую нужно применить после загрузки метаданных восстановленного трека. */
   const restoreSeekRef = useRef<number | null>(null);
   const restoredRef = useRef(false);
@@ -440,6 +448,108 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     }
   }
 
+  // Медиа-сессия: на телефоне плавающего плеера нет, поэтому название трека,
+  // обложка и кнопки живут в шторке уведомлений и на экране блокировки.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+      [
+        "play",
+        () => {
+          audioRef.current?.play().catch(() => setError("Не удалось включить трек"));
+        },
+      ],
+      ["pause", () => audioRef.current?.pause()],
+      ["nexttrack", () => mediaActionsRef.current.next()],
+      ["previoustrack", () => mediaActionsRef.current.prev()],
+      [
+        "seekbackward",
+        (details) => {
+          const audio = audioRef.current;
+          if (audio) mediaActionsRef.current.seek(audio.currentTime - (details.seekOffset ?? 10));
+        },
+      ],
+      [
+        "seekforward",
+        (details) => {
+          const audio = audioRef.current;
+          if (audio) mediaActionsRef.current.seek(audio.currentTime + (details.seekOffset ?? 10));
+        },
+      ],
+      [
+        "seekto",
+        (details) => {
+          if (details.seekTime != null) mediaActionsRef.current.seek(details.seekTime);
+        },
+      ],
+    ];
+    for (const [action, handler] of handlers) {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        // Действие не поддерживается браузером — пропускаем.
+      }
+    }
+    return () => {
+      for (const [action] of handlers) {
+        try {
+          session.setActionHandler(action, null);
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    mediaActionsRef.current = { next: nextTrack, prev, seek };
+  });
+
+  // Метаданные трека для шторки/экрана блокировки.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (!track) {
+      navigator.mediaSession.metadata = null;
+      return;
+    }
+    const artwork = track.coverUrl
+      ? [{ src: new URL(track.coverUrl, window.location.href).href, type: "image/png" }]
+      : [];
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artist || "АлопецияКрафт",
+        album: "АлопецияКрафт",
+        artwork,
+      });
+    } catch {
+      // MediaMetadata не поддерживается — метаданные просто не покажутся.
+    }
+  }, [track]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  }, [playing]);
+
+  // Позиция для полосы прогресса в шторке.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    if (typeof session.setPositionState !== "function") return;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    try {
+      session.setPositionState({
+        duration,
+        playbackRate: 1,
+        position: Math.min(Math.max(currentTime, 0), duration),
+      });
+    } catch {
+      // Некорректное состояние — пропускаем обновление.
+    }
+  }, [currentTime, duration]);
+
   const value: PlayerApi = {
     queue,
     index,
@@ -460,9 +570,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     toggleRepeat,
     toggleShuffle,
     close,
-  };
-
-  return (
+  };  return (
     <PlayerContext.Provider value={value}>
       {children}
       <MiniPlayer />

@@ -328,7 +328,7 @@ export default function ProfileCustomizationForm({
                 >
                   <span
                     className="h-4 w-4 border-2 border-black bg-[var(--card-alt)]"
-                    style={frame.id === "none" ? undefined : profileFrameStyle(frame.id)}
+                    style={frame.id === "none" ? undefined : profileFrameStyle(frame.id, 1)}
                   />
                   {frame.label}
                 </button>

@@ -315,8 +315,8 @@ export default function MiniPlayer() {
   return (
     <div
       ref={wrapRef}
-      className="fixed z-40 w-[350px] max-w-[calc(100vw-1.5rem)]"
-      style={pos ? { left: pos.x, top: pos.y } : { left: "0.75rem", bottom: "0.75rem" }}
+      className="fixed z-40 hidden w-[350px] max-w-[calc(100vw-1.5rem)] sm:block"
+      style={pos ? { left: pos.x, top: pos.y } : { left: "0.75rem", bottom: "calc(0.75rem + var(--mc-bottom-bar, 0px) + var(--tg-safe-bottom, 0px))" }}
     >
       <div className="mc-panel overflow-hidden">
         <div

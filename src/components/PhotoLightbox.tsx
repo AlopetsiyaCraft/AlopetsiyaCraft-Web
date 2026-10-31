@@ -240,21 +240,41 @@ export default function PhotoLightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center overflow-hidden cursor-default"
+      className="fixed inset-0 z-[70] bg-black/70 flex flex-col items-stretch justify-center overflow-hidden cursor-default md:flex-row md:items-center md:justify-center"
       onClick={onClose}
     >
-      <div className="mc-panel relative flex shrink-0" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="mc-panel relative flex min-h-0 w-full flex-1 flex-col md:w-auto md:flex-none md:flex-row md:shrink-0"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* ---- Левая колонка: фото + нижний блок под ним ---- */}
-        <div ref={colRef} className="flex flex-col">
+        <div ref={colRef} className="flex min-h-0 flex-col md:flex-none">
           {/* Фото: чистая картинка, стрелки и счётчик прямо на ней */}
-          <div className="relative group cursor-pointer" onClick={handleImageClick}>
+          <div
+            className="group relative flex min-h-0 cursor-pointer items-center justify-center bg-black md:block"
+            onClick={handleImageClick}
+          >
             <img
               key={photo.id}
               src={photo.url}
               alt={photo.caption || "Фото"}
-              className="max-h-[calc(100vh-64px)] max-w-[calc(100vw-412px)] object-contain select-none block"
+              className="block max-h-[55dvh] max-w-full object-contain select-none md:max-h-[calc(100vh-64px)] md:max-w-[calc(100vw-412px)]"
               draggable={false}
             />
+
+            {/* Закрыть: на телефоне кнопка поверх фото, на десктопе — в панели справа */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }}
+              aria-label="Закрыть"
+              className="mc-btn absolute right-2 top-2 z-10 h-9 w-9 p-0 md:hidden"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="square" d="M7 7l10 10M17 7L7 17" />
+              </svg>
+            </button>
 
             {photos.length > 1 && (
               <>
@@ -265,7 +285,7 @@ export default function PhotoLightbox({
                     go(-1);
                   }}
                   aria-label="Предыдущее фото"
-                  className="mc-panel-flat absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 text-white flex items-center justify-center opacity-0 group-hover:opacity-90 transition-opacity cursor-pointer"
+                  className="mc-panel-flat absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 text-white flex items-center justify-center opacity-90 transition-opacity cursor-pointer md:opacity-0 md:group-hover:opacity-90"
                 >
                   <Chevron dir="left" className="w-7 h-7" />
                 </button>
@@ -275,7 +295,7 @@ export default function PhotoLightbox({
                     go(1);
                   }}
                   aria-label="Следующее фото"
-                  className="mc-panel-flat absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 text-white flex items-center justify-center opacity-0 group-hover:opacity-90 transition-opacity cursor-pointer"
+                  className="mc-panel-flat absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 text-white flex items-center justify-center opacity-90 transition-opacity cursor-pointer md:opacity-0 md:group-hover:opacity-90"
                 >
                   <Chevron dir="right" className="w-7 h-7" />
                 </button>
@@ -296,7 +316,8 @@ export default function PhotoLightbox({
                   href={`/gallery?season=${photo.seasonId}`}
                   className="hover:text-[var(--mc-green)] transition-colors"
                 >
-                  Фотографии сезона {photo.seasonNumber}
+                  <span className="md:hidden">Сезон {photo.seasonNumber}</span>
+                  <span className="hidden md:inline">Фотографии сезона {photo.seasonNumber}</span>
                 </Link>
               ) : (
                 "Фотографии"
@@ -323,8 +344,8 @@ export default function PhotoLightbox({
 
         {/* ---- Панель информации: высота = фото + нижний блок, комментарии скроллятся отдельно ---- */}
         <aside
-          className="w-[400px] max-w-[46vw] shrink-0 bg-[var(--card)] border-l-2 border-black flex flex-col overflow-hidden"
-          style={{ height: panelH ?? "auto" }}
+          className="w-full shrink-0 bg-[var(--card)] border-t-2 md:border-t-0 md:border-l-2 border-black flex min-h-0 flex-1 flex-col overflow-hidden md:flex-none md:h-[var(--panel-h)] md:w-[400px] md:max-w-[46vw]"
+          style={{ "--panel-h": panelH ? `${panelH}px` : "auto" } as React.CSSProperties}
         >
           <div className="px-5 py-4 border-b-2 border-black shrink-0">
             <div className="flex items-center gap-3">
@@ -342,11 +363,12 @@ export default function PhotoLightbox({
               </div>
               <button
                 onClick={onClose}
-                className="mc-panel-flat h-9 w-9 p-0 text-[var(--text-muted)] hover:text-[var(--text)]"
+                className="mc-btn h-9 w-9 p-0 text-[var(--text-muted)] hover:text-[var(--text)] hidden md:inline-flex"
                 title="Закрыть"
+                aria-label="Закрыть"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden>
+                  <path strokeLinecap="square" d="M7 7l10 10M17 7L7 17" />
                 </svg>
               </button>
             </div>
@@ -354,8 +376,12 @@ export default function PhotoLightbox({
 
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Основной блок (мета, подпись) — не участвует в скролле комментариев */}
-            <div className="shrink overflow-y-auto no-scrollbar min-h-0 px-5 pt-4 pb-4 space-y-4">
-              <div className="text-sm space-y-1.5">
+            <div
+              className={`shrink overflow-y-auto no-scrollbar min-h-0 px-5 pt-4 pb-4 space-y-4 ${
+                photo.caption ? "" : "hidden md:block"
+              }`}
+            >
+              <div className="hidden text-sm space-y-1.5 md:block">
                 <div className="flex gap-2">
                   <span className="text-[var(--text-muted)] shrink-0 w-32">Автор</span>
                   <Link
@@ -406,7 +432,7 @@ export default function PhotoLightbox({
                   onToggleLike={(commentId) => toggleLike(commentId)}
                 />
               ) : (
-                <h3 className="text-sm font-semibold text-[var(--text-muted)] px-5 pt-3">
+                <h3 className="text-sm font-semibold text-[var(--text-muted)] px-5 pt-3 pb-3">
                   Комментарии видны только зарегистрированным.
                 </h3>
               )}

@@ -260,7 +260,10 @@ export default function MyAudio({
             const isActive = player.track?.id === track.id;
             const dState = disc[track.id];
             return (
-              <div key={track.id} className="flex items-center gap-3 px-4 py-3">
+              <div
+                key={track.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4"
+              >
                 <span className="w-5 text-right text-[var(--text-muted)] text-xs">{i + 1}</span>
 
                 <button
@@ -287,10 +290,14 @@ export default function MyAudio({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                {/* На телефоне действия уходят на отдельную строку, чтобы не сжимать название трека */}
+                <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap sm:shrink-0">
                   {isOwn && discButton(track)}
                   {isOwn && dState?.state === "failed" && (
-                    <span className="text-[var(--mc-red)] text-xs max-w-[220px] truncate" title={dState.error}>
+                    <span
+                      className="max-w-full truncate text-[var(--mc-red)] text-xs sm:max-w-[220px]"
+                      title={dState.error}
+                    >
                       {dState.error || "Не вышло"}
                     </span>
                   )}

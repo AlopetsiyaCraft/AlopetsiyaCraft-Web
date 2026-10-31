@@ -36,7 +36,7 @@ export default function PhotoTab({
     setLoading(true);
     try {
       const [p, a] = await Promise.all([
-        fetch(`/api/photos?userId=${ownerUserId}`).then((r) => r.json()),
+        fetch(`/api/photos?limit=200&userId=${ownerUserId}`).then((r) => r.json()),
         fetch(`/api/albums?userId=${ownerUserId}`).then((r) => r.json()),
       ]);
       setPhotos(p as PhotoItem[]);

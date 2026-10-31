@@ -90,7 +90,7 @@ function Tooltip({ stack }: { stack: PreparedStack }) {
           : "text-[var(--mc-red)]";
 
   return (
-    <div className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-50 w-max max-w-[280px] opacity-0 transition-opacity duration-100 group-hover:opacity-100">
+    <div className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-50 hidden w-max max-w-[280px] opacity-0 transition-opacity duration-100 group-hover:opacity-100 md:block">
       <div className="mc-panel px-3 py-2.5">
         <div className="text-sm font-semibold text-white">{stack.name}</div>
         {stack.count > 1 && <div className="text-xs text-[var(--text-secondary)]">Кол-во: {stack.count}</div>}
@@ -149,15 +149,22 @@ function roman(n: number): string {
   return s;
 }
 
-function Slot({ stack, size = 44 }: { stack: PreparedStack | null; size?: number }) {
+function Slot({
+  stack,
+  size = 44,
+  fluid = false,
+}: {
+  stack: PreparedStack | null;
+  size?: number;
+  fluid?: boolean;
+}) {
+  const boxClass = fluid ? "mc-inset relative aspect-square w-full" : "mc-inset relative";
+  const boxStyle = fluid ? undefined : { width: size, height: size };
   if (!stack) {
-    return <div className="mc-inset relative" style={{ width: size, height: size }} />;
+    return <div className={boxClass} style={boxStyle} />;
   }
   return (
-    <div
-      className="mc-inset group relative transition-transform"
-      style={{ width: size, height: size }}
-    >
+    <div className={`${boxClass} group transition-transform`} style={boxStyle}>
       <div className="absolute inset-[2px] flex items-center justify-center p-0.5">
         <ItemImage stack={stack} />
       </div>
@@ -172,9 +179,9 @@ function GridRow({ stacks, cols }: { stacks: (PreparedStack | null)[]; cols: num
   const padded = [...stacks];
   while (padded.length < cols) padded.push(null);
   return (
-    <div className="flex gap-[3px]">
+    <div className="grid w-full grid-cols-9 gap-[3px]">
       {padded.slice(0, cols).map((s, i) => (
-        <Slot key={i} stack={s} />
+        <Slot key={i} stack={s} fluid />
       ))}
     </div>
   );
@@ -202,7 +209,7 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
       <ContainerBlock
         title="Инвентарь (36)"
         item={
-          <div className="flex flex-col gap-[3px] w-fit">
+          <div className="flex w-full max-w-[420px] flex-col gap-[3px]">
             {mainRows.map((row, i) => (
               <GridRow key={i} stacks={row} cols={9} />
             ))}
@@ -228,7 +235,7 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
         <ContainerBlock
           title="Эндер-сундук (27)"
           item={
-            <div className="flex flex-col gap-[3px] w-fit">
+            <div className="flex w-full max-w-[420px] flex-col gap-[3px]">
               {[0, 1, 2].map((r) => (
                 <GridRow key={r} stacks={containers.enderChest.slice(r * 9, r * 9 + 9)} cols={9} />
               ))}

@@ -483,6 +483,20 @@ export const bootstrapSql = `
     created_at INTEGER NOT NULL DEFAULT (unixepoch())
   );
   CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit(created_at);
+
+  -- Журнал ошибок и медленных запросов (админка → Система → Диагностика).
+  CREATE TABLE IF NOT EXISTS server_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    level TEXT NOT NULL DEFAULT 'error',
+    kind TEXT NOT NULL DEFAULT '',
+    path TEXT,
+    method TEXT,
+    message TEXT NOT NULL,
+    details TEXT,
+    duration_ms INTEGER,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE INDEX IF NOT EXISTS idx_server_events_created ON server_events(created_at);
 `;
 
 /** Creates the schema if missing (+ legacy ALTERs). Run at db:init / seed / prestart. */

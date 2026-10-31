@@ -22,13 +22,39 @@ const monocraft = localFont({
   fallback: ["Courier New", "monospace"],
 });
 
+const SITE_TITLE = "АлопецияКрафт — Minecraft-сервер";
+const SITE_DESCRIPTION =
+  "Официальный сайт Minecraft-сервера АлопецияКрафт: карта мира, статистика, галерея, достижения и чат.";
+const OG_IMAGE = {
+  url: "/og.png",
+  width: 1200,
+  height: 630,
+  alt: "АлопецияКрафт",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.WEBSITE_URL || "http://localhost:3000"),
   title: {
-    default: "АлопецияКрафт — Minecraft-сервер",
+    default: SITE_TITLE,
     template: "%s · АлопецияКрафт",
   },
-  description:
-    "Официальный сайт Minecraft-сервера АлопецияКрафт: карта мира, статистика, галерея, достижения и чат.",
+  description: SITE_DESCRIPTION,
+  // Приватный сайт: не индексируем, но OG-превью для мессенджеров оставляем.
+  robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: "ru_RU",
+    siteName: "АлопецияКрафт",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og.png"],
+  },
 };
 
 export const viewport: Viewport = {
@@ -53,6 +79,9 @@ export default function RootLayout({
         {/* Синхронный скрипт темы намеренный: класс ставится до отрисовки (анти-FOUC). Вынесен в файл, т.к. инлайн-скрипты в дереве React дают warning в консоли. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/theme-init.js" />
+        {/* Диагностика: показывает причину, если JS не загрузился и кнопки мертвы. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/diag.js" />
         {/* Официальный SDK Telegram Mini App. Вне Telegram ничего не меняет. */}
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
