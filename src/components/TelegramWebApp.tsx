@@ -52,7 +52,7 @@ export default function TelegramWebApp() {
   useEffect(() => {
     let disposed = false;
     let cleanupSdk: (() => void) | undefined;
-    let cleanupWaiter: (() => void) | undefined;
+    let sdkScript: HTMLScriptElement | null = null;
 
     function start(app: TelegramWebApp) {
       if (disposed) return;
@@ -99,35 +99,41 @@ export default function TelegramWebApp() {
     }
 
     if (tryStart()) {
-      // SDK уже загрузился (обычный случай в Telegram).
-    } else {
-      // SDK грузится асинхронно: ждём его появления. Вне Telegram он
-      // не появится — через 15 секунд просто перестаём ждать.
-      let attempts = 0;
-      const onLoad = () => {
-        if (tryStart()) cleanupWaiter?.();
-      };
-      const script = [...document.querySelectorAll<HTMLScriptElement>("script[src]")].find((item) =>
-        item.src.includes("telegram-web-app")
-      );
-      script?.addEventListener("load", onLoad);
-      window.addEventListener("load", onLoad);
-      const timer = window.setInterval(() => {
-        attempts += 1;
-        onLoad();
-        if (attempts >= 60) cleanupWaiter?.();
-      }, 250);
-
-      cleanupWaiter = () => {
-        script?.removeEventListener("load", onLoad);
-        window.removeEventListener("load", onLoad);
-        window.clearInterval(timer);
+      return () => {
+        disposed = true;
+        cleanupSdk?.();
       };
     }
 
+    // Вне Telegram SDK не нужен. Раньше telegram-web-app.js грузился на
+    // каждой странице и в обычном браузере висел несколько секунд, задерживая
+    // гидратацию. Теперь запрашиваем его только внутри Telegram.
+    const inTelegram =
+      /Telegram/i.test(navigator.userAgent) ||
+      Boolean((window as Window & { TelegramWebviewProxy?: unknown }).TelegramWebviewProxy);
+    if (!inTelegram) return;
+
+    sdkScript = document.createElement("script");
+    sdkScript.src = "https://telegram.org/js/telegram-web-app.js";
+    sdkScript.async = true;
+    const onLoad = () => {
+      if (!disposed) tryStart();
+    };
+    sdkScript.addEventListener("load", onLoad);
+    document.head.appendChild(sdkScript);
+
+    // Страховка: иногда скрипт уже вставлен клиентом Telegram.
+    const timer = window.setInterval(() => {
+      if (tryStart()) window.clearInterval(timer);
+    }, 250);
+    const stopTimer = window.setTimeout(() => window.clearInterval(timer), 15000);
+
     return () => {
       disposed = true;
-      cleanupWaiter?.();
+      window.clearInterval(timer);
+      window.clearTimeout(stopTimer);
+      sdkScript?.removeEventListener("load", onLoad);
+      sdkScript?.remove();
       cleanupSdk?.();
     };
   }, []);

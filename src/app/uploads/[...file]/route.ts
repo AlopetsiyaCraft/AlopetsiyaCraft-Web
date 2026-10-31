@@ -31,12 +31,16 @@ export async function GET(
   try {
     const data = await readFile(filepath);
     const ext = file[file.length - 1]?.split(".").pop()?.toLowerCase() ?? "";
+    // Фото получают уникальные имена (UUID) и никогда не перезаписываются —
+    // их можно кэшировать на год (immutable). Скины/плащи перезаписываются
+    // по тому же URL, поэтому для них оставляем обязательную перепроверку.
+    const immutable = file[0] === "photos";
     return new NextResponse(new Uint8Array(data), {
       headers: {
         "Content-Type": MIME[ext] ?? "application/octet-stream",
-        // Нет immutable: скины перезаписываются по тому же URL (skin-<id>.png)
-        // и браузер должен каждый раз перепроверять.
-        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Cache-Control": immutable
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=0, must-revalidate",
       },
     });
   } catch {

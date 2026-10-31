@@ -18,7 +18,8 @@
     "prebuild": "npm run db:init",
     "prestart": "npm run db:init",
     "tunnel": "bash scripts/tunnel.sh",
-    "db:backup": "tsx scripts/db-backup.ts"
+    "db:backup": "tsx scripts/db-backup.ts",
+    "backup": "tsx scripts/site-backup.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

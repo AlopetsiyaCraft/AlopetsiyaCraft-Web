@@ -220,8 +220,15 @@ export default function GalleryFeed({
       )}
 
       {loading ? (
-        <div className="mc-panel-flat py-10 text-center text-sm text-[var(--text-muted)]">
-          Загрузка…
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Загрузка фотографий">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="rounded-[6px] border-2 border-black bg-[var(--card-alt)] p-1.5 shadow-[4px_4px_0_rgba(0,0,0,.55)]"
+            >
+              <div className="mc-skeleton aspect-video w-full rounded-[3px]" />
+            </div>
+          ))}
         </div>
       ) : error ? (
         <div className="mc-panel-flat py-10 text-center text-sm text-[var(--mc-red)]">{error}</div>

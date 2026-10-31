@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import Script from "next/script";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import Providers from "@/components/Providers";
 import TelegramWebApp from "@/components/TelegramWebApp";
@@ -82,11 +81,9 @@ export default function RootLayout({
         {/* Диагностика: показывает причину, если JS не загрузился и кнопки мертвы. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/diag.js" />
-        {/* Официальный SDK Telegram Mini App. Вне Telegram ничего не меняет. */}
-        <Script
-          src="https://telegram.org/js/telegram-web-app.js"
-          strategy="beforeInteractive"
-        />
+        {/* SDK Telegram Mini App грузится только внутри Telegram — см.
+            components/TelegramWebApp.tsx. На обычных страницах внешний
+            скрипт не запрашивается и не тормозит загрузку. */}
       </head>
       <body className="min-h-full flex flex-col">
         <TelegramWebApp />
