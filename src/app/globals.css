@@ -692,3 +692,84 @@
     opacity: 0.6;
   }
 }
+
+/* ============================================================
+   Лента достижений: две дорожки едут навстречу друг другу
+   ============================================================ */
+.mc-marquee {
+  position: relative;
+  overflow: hidden;
+}
+
+.mc-marquee::before,
+.mc-marquee::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mc-marquee::before {
+  left: 0;
+  background: linear-gradient(to right, var(--card), transparent);
+}
+
+.mc-marquee::after {
+  right: 0;
+  background: linear-gradient(to left, var(--card), transparent);
+}
+
+.mc-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.mc-marquee-group {
+  display: flex;
+  gap: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.mc-marquee-left {
+  animation: mc-marquee-left 58s linear infinite;
+}
+
+.mc-marquee-right {
+  animation: mc-marquee-right 66s linear infinite;
+}
+
+.mc-marquee:hover .mc-marquee-track,
+.mc-marquee:focus-within .mc-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes mc-marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes mc-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-marquee-track {
+    animation: none !important;
+  }
+  .mc-marquee {
+    overflow-x: auto;
+  }
+}
