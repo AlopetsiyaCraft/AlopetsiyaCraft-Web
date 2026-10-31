@@ -10,7 +10,7 @@ import ServerIp from "@/components/mc/ServerIp";
 import DockedChat from "@/components/DockedChat";
 import PlayersOnline from "@/components/PlayersOnline";
 import AchievementsPanel from "@/components/achievements/AchievementsPanel";
-import HomeScreenshots from "@/components/HomeScreenshots";
+import HomeTopPlayers from "@/components/HomeTopPlayers";
 import BlueMapSection from "@/components/BlueMapSection";
 import BlueMapSkeleton from "@/components/BlueMapSkeleton";
 
@@ -170,7 +170,7 @@ export default async function Home() {
             <div className="flex flex-col gap-6">
               <PlayersOnline />
               <AchievementsPanel lanes={3} />
-              <HomeScreenshots />
+              <HomeTopPlayers />
             </div>
           </div>
         </section>

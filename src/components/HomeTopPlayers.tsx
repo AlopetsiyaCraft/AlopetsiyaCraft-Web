@@ -60,14 +60,14 @@ async function getTopPlayers(limit: number): Promise<TopPlayer[]> {
     }));
 }
 
-/** Панель «Топ игроков» — время в игре, с головами и медалями за места. */
+/** Панель «Больше всех в игре» — время в игре, с головами и медалями за места. */
 export default async function HomeTopPlayers({ limit = 5 }: { limit?: number }) {
   const players = await getTopPlayers(limit);
 
   return (
     <Panel className="overflow-hidden">
       <PanelHead
-        title="Топ игроков"
+        title="Больше всех в игре"
         icon={HEAD_ICON}
         right={
           <Link
