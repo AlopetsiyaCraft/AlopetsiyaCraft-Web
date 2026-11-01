@@ -11,7 +11,7 @@ export default function Linkify({ text }: { text: string }) {
             href={part.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-[var(--mc-green-light)] underline underline-offset-2 hover:text-[var(--mc-green)]"
+            className="break-all text-inherit underline underline-offset-2 hover:text-[var(--mc-green-light)]"
           >
             {part.text}
           </a>
