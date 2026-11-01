@@ -31,7 +31,6 @@ export default function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         <div className="mc-grass-line" />
         <div className="mc-head justify-between">
           <span>Вход в аккаунт</span>
-          <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">auth</span>
         </div>
 
         <div className="p-6 sm:p-7">

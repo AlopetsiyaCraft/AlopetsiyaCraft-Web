@@ -123,7 +123,12 @@ function StatsTable({
         <span className="min-w-0 flex-1 truncate">Рейтинг игроков</span>
       </div>
 
-      <div className="no-scrollbar overflow-x-auto">
+      <div
+        className="custom-scrollbar overflow-x-auto overscroll-contain"
+        tabIndex={0}
+        role="region"
+        aria-label="Таблица рейтинга игроков"
+      >
         <table className="w-full min-w-[900px] border-collapse text-left">
           <thead>
             <tr className="border-b-2 border-black bg-[var(--card-alt)]">
@@ -135,7 +140,7 @@ function StatsTable({
               </th>
               <th
                 scope="col"
-                className="px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+                className="sticky left-0 z-20 bg-[var(--card-alt)] px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] shadow-[4px_0_6px_-2px_rgba(0,0,0,0.55)]"
               >
                 Игрок
               </th>
@@ -176,7 +181,7 @@ function StatsTable({
               return (
                 <tr
                   key={row.nickname}
-                  className="border-b-2 border-black/40 transition-colors last:border-b-0 hover:bg-[var(--hover)]"
+                  className="group border-b-2 border-black/40 transition-colors last:border-b-0 hover:bg-[var(--hover)]"
                 >
                   <td
                     className="px-2 py-1.5 text-center font-mono text-xs"
@@ -189,7 +194,7 @@ function StatsTable({
                     {rank}
                   </td>
 
-                  <td className="px-2 py-1.5">
+                  <td className="sticky left-0 z-10 bg-[var(--card)] px-2 py-1.5 shadow-[4px_0_6px_-2px_rgba(0,0,0,0.55)] group-hover:bg-[var(--hover)]">
                     <Link
                       href={`/profile/${encodeURIComponent(row.nickname)}`}
                       className="flex items-center gap-2"
