@@ -19,7 +19,7 @@ export default function Hero({
   return (
     <section className="mc-hero-bg force-dark relative overflow-hidden border-b-2 border-black">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] xl:grid-cols-[1.1fr_0.7fr_0.55fr]">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] xl:grid-cols-[minmax(0,1fr)_480px_200px] xl:gap-6">
           <div className="min-w-0">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="mc-chip text-[0.65rem] text-[var(--mc-green-light)]">
@@ -36,7 +36,7 @@ export default function Hero({
               </span>
             </div>
 
-            <h1 className="mc-title text-[clamp(1.9rem,8vw,4rem)] text-[var(--text)]">
+            <h1 className="mc-title text-[clamp(1.9rem,8vw,4rem)] text-[var(--text)] xl:text-[3.45rem]">
               Алопеция<span className="text-[var(--mc-green-light)]">Крафт</span>
             </h1>
 
