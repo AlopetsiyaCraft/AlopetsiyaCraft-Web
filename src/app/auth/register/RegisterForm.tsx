@@ -49,7 +49,7 @@ export default function RegisterForm() {
                 name="nickname"
                 required
                 className="mc-input"
-                placeholder="AlexMilash"
+                placeholder="Ник в игре"
                 autoComplete="username"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">

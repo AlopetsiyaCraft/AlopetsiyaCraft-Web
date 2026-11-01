@@ -54,7 +54,7 @@ export default function LoginForm({ callbackUrl }: { callbackUrl: string }) {
                 name="nickname"
                 required
                 className="mc-input"
-                placeholder="AlexMilash"
+                placeholder="Ник в игре"
                 autoComplete="username"
               />
             </div>
@@ -72,7 +72,6 @@ export default function LoginForm({ callbackUrl }: { callbackUrl: string }) {
                 name="password"
                 required
                 className="mc-input"
-                placeholder="••••••••"
                 autoComplete="current-password"
               />
             </div>
