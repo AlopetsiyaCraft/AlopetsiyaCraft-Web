@@ -195,24 +195,30 @@ function StatsTable({
                   </td>
 
                   <td className="sticky left-0 z-10 bg-[var(--card)] px-2 py-1.5 group-hover:bg-[var(--hover)]">
-                    <Link
-                      href={`/profile/${encodeURIComponent(row.nickname)}`}
-                      className="flex items-center gap-2"
-                    >
-                      <PlayerHead
-                        skinUrl={row.skinUrl}
-                        nickname={row.nickname}
-                        size={24}
-                      />
-                      <span className="max-w-[150px] truncate text-xs font-semibold transition-colors hover:text-[var(--mc-green-light)]">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Link
+                        href={`/profile/${encodeURIComponent(row.nickname)}`}
+                        className="shrink-0"
+                        aria-label={`Профиль ${row.nickname}`}
+                      >
+                        <PlayerHead
+                          skinUrl={row.skinUrl}
+                          nickname={row.nickname}
+                          size={24}
+                        />
+                      </Link>
+                      <Link
+                        href={`/profile/${encodeURIComponent(row.nickname)}`}
+                        className="inline-block min-w-0 max-w-[150px] truncate text-xs font-semibold transition-colors hover:text-[var(--mc-green-light)]"
+                      >
                         {row.nickname}
-                      </span>
+                      </Link>
                       {isViewer && (
                         <span className="mc-chip shrink-0 text-[0.55rem] text-[var(--mc-green-light)]">
                           ты
                         </span>
                       )}
-                    </Link>
+                    </div>
                   </td>
 
                   {STAT_CATEGORIES.map((category) => {
