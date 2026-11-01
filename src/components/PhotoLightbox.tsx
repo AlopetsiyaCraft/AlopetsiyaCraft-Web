@@ -419,7 +419,7 @@ export default function PhotoLightbox({
             {/* Комментарии: линия сверху, поле ввода наверху, список скроллится без видимого скроллбара */}
             <div className="border-t-2 border-black min-h-0 flex-1 flex flex-col overflow-hidden">
               {message && <p className="text-xs text-[var(--mc-red)] shrink-0 px-5 pt-2">{message}</p>}
-              {isLoggedIn ? (
+              {isLoggedIn && (
                 <CommentTree
                   key={photo.id}
                   panel
@@ -431,10 +431,6 @@ export default function PhotoLightbox({
                   onAddComment={addComment}
                   onToggleLike={(commentId) => toggleLike(commentId)}
                 />
-              ) : (
-                <h3 className="text-sm font-semibold text-[var(--text-muted)] px-5 pt-3 pb-3">
-                  Комментарии видны только зарегистрированным.
-                </h3>
               )}
             </div>
           </div>
