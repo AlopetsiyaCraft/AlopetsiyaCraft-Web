@@ -13,6 +13,7 @@ import {
 import PlayerHead from "@/components/mc/PlayerHead";
 import ProfileRadar from "@/components/profile/ProfileRadar";
 import ProfileOverview from "@/components/profile/ProfileOverview";
+import ProfileAudioTracks from "@/components/profile/ProfileAudioTracks";
 import { formatStatValue, getStatCategory } from "@/lib/stats";
 import {
   countAudio,
@@ -415,34 +416,7 @@ export default async function ProfileOverviewPage({
             {tracks.length === 0 ? (
               <Empty text="Треков пока нет." />
             ) : (
-              <ul className="flex flex-col divide-y-2 divide-black/30">
-                {tracks.map((track) => (
-                  <li key={track.id} className="flex items-center gap-2 py-1.5">
-                    <span className="mc-inset flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden text-sm">
-                      {track.coverThumbUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={track.coverThumbUrl}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        "♪"
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs">{track.title}</div>
-                      {track.artist && (
-                        <div className="truncate text-[0.6rem] text-[var(--text-muted)]">
-                          {track.artist}
-                        </div>
-                      )}
-                    </div>
-                    <audio controls preload="none" src={track.url} className="h-8 w-40" />
-                  </li>
-                ))}
-              </ul>
+              <ProfileAudioTracks tracks={tracks} />
             )}
           </Block>
         );

@@ -367,7 +367,7 @@ export default function ProfileOverview({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2">
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-2">
               {hidden.length === 0 ? (
                 <p className="px-1 py-6 text-center text-xs text-[var(--text-muted)]">
                   Все блоки уже добавлены
