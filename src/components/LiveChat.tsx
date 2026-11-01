@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useChatDock } from "@/lib/chat-dock";
 import { SYSTEM_NICKNAME } from "@/lib/chatSystem";
 import PlayerHead from "@/components/mc/PlayerHead";
+import Linkify from "@/components/mc/Linkify";
 import { nickColorValue, profileFrameStyle } from "@/lib/profileCustomization";
 
 /** Обработчики для шапки чата в режиме «перетаскиваемого окна» (передаёт FloatingChat). */
@@ -273,7 +274,7 @@ export default function LiveChat({
                         : "bg-[var(--bubble)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    {msg.message}
+                    <Linkify text={msg.message} />
                   </div>
                 </div>
               </div>
