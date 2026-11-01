@@ -42,9 +42,6 @@ export default async function GalleryPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Галерея</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Скриншоты и лучшие моменты сезонов. Комментарии — для зарегистрированных.
-            </p>
           </div>
         </div>
 

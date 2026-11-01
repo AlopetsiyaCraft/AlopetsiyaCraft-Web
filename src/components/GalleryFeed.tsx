@@ -226,12 +226,6 @@ export default function GalleryFeed({
         </div>
       )}
 
-      {!isLoggedIn && (
-        <p className="mc-inset px-3 py-2 text-xs text-[var(--text-muted)]">
-          Вы смотрите галерею как гость: видны только фото «для всех», комментарии скрыты.
-        </p>
-      )}
-
       {loading ? (
         showSkeleton ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Загрузка фотографий">
