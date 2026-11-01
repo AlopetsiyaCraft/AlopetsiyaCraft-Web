@@ -140,7 +140,7 @@ function StatsTable({
               </th>
               <th
                 scope="col"
-                className="sticky left-0 z-20 border-r-2 border-black bg-[var(--card-alt)] px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+                className="sticky left-0 z-20 bg-[var(--card-alt)] px-2 py-2 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
               >
                 Игрок
               </th>
@@ -194,7 +194,7 @@ function StatsTable({
                     {rank}
                   </td>
 
-                  <td className="sticky left-0 z-10 border-r-2 border-black bg-[var(--card)] px-2 py-1.5 group-hover:bg-[var(--hover)]">
+                  <td className="sticky left-0 z-10 bg-[var(--card)] px-2 py-1.5 group-hover:bg-[var(--hover)]">
                     <Link
                       href={`/profile/${encodeURIComponent(row.nickname)}`}
                       className="flex items-center gap-2"
