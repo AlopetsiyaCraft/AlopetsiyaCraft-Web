@@ -112,7 +112,6 @@ export default function FriendsTab({ viewerNickname }: { viewerNickname: string 
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="mc-title text-2xl">Друзья</h1>
-        <p className="text-[var(--text-muted)] text-sm mt-1">Приглашайте игроков по нику — как во VK.</p>
       </div>
 
       <div className="mc-panel p-4">

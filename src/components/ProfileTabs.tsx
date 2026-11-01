@@ -26,7 +26,14 @@ const TABS = [
  * приложениях). Меню сайта открывается кнопкой с головой в шапке.
  * На десктопе — панель вкладок в контенте.
  */
-export default function ProfileTabs({ baseHref }: { baseHref: string }) {
+export default function ProfileTabs({
+  baseHref,
+  settingsHref,
+}: {
+  baseHref: string;
+  /** Шестерёнка «Настроить блоки» (только для своего профиля). */
+  settingsHref?: string;
+}) {
   const pathname = usePathname();
 
   // Плавающие окна (плеер, чат) поднимаются над нижним навбаром на телефоне.
@@ -75,6 +82,22 @@ export default function ProfileTabs({ baseHref }: { baseHref: string }) {
               </Link>
             );
           })}
+
+          {/* Обычная ссылка: смена только query через Link не перерисовывает
+              серверный компонент обзора, поэтому нужен полный переход. */}
+          {settingsHref && (
+            <a
+              href={settingsHref}
+              title="Настроить блоки"
+              aria-label="Настроить блоки"
+              className="flex w-11 shrink-0 items-center justify-center border-2 border-transparent text-[var(--text-muted)] transition-colors active:bg-[var(--hover)]"
+            >
+              <svg className="h-[1.1rem] w-[1.1rem]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                <circle cx="12" cy="12" r="3" />
+                <path strokeLinecap="square" d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1.11 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z" />
+              </svg>
+            </a>
+          )}
         </div>
       </nav>
 
@@ -109,6 +132,20 @@ export default function ProfileTabs({ baseHref }: { baseHref: string }) {
             </Link>
           );
         })}
+
+        {settingsHref && (
+          <a
+            href={settingsHref}
+            title="Настроить блоки"
+            aria-label="Настроить блоки"
+            className="ml-auto flex shrink-0 items-center border-2 border-transparent px-2 text-[var(--text-muted)] transition-colors hover:border-black hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path strokeLinecap="square" d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1.11 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z" />
+            </svg>
+          </a>
+        )}
       </nav>
     </>
   );

@@ -227,7 +227,12 @@ export default async function ProfileLayout({
         </div>
         </ProfileHeaderGate>
 
-        <ProfileTabs baseHref={`/profile/${encodeURIComponent(target.nickname)}`} />
+        <ProfileTabs
+          baseHref={`/profile/${encodeURIComponent(target.nickname)}`}
+          settingsHref={
+            isOwn ? `/profile/${encodeURIComponent(target.nickname)}?edit=1` : undefined
+          }
+        />
 
         {children}
       </main>

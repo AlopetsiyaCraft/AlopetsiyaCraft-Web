@@ -11,14 +11,12 @@ import type { AlbumsListItem, PhotoItem } from "@/lib/profile";
 export default function PhotoTab({
   isOwn,
   ownerUserId,
-  ownerNickname,
   viewerId,
   viewerNickname,
   seasons,
 }: {
   isOwn: boolean;
   ownerUserId: number;
-  ownerNickname: string;
   viewerId: number | null;
   viewerNickname?: string | null;
   seasons: SeasonOption[];
@@ -50,6 +48,8 @@ export default function PhotoTab({
   }, [ownerUserId]);
 
   useEffect(() => {
+    // Загрузка при открытии вкладки — синхронный setLoading здесь ожидаем.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
   }, [refresh]);
 
@@ -154,15 +154,6 @@ export default function PhotoTab({
               Альбом не обязателен — главное, чтобы фото было привязано к сезону (тогда оно появится в галерее).
             </p>
           </div>
-        </div>
-      )}
-
-      {!isOwn && (
-        <div>
-          <h1 className="mc-title text-2xl">
-            Фото: <span className="text-[var(--mc-green-light)]">{ownerNickname}</span>
-            <span className="text-[var(--text-muted)] text-sm font-normal ml-2">({photos.length})</span>
-          </h1>
         </div>
       )}
 

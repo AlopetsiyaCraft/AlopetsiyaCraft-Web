@@ -81,13 +81,13 @@ function PhotoBlock({
 function FriendAvatar({
   skinUrl,
   nickname,
-  size = 48,
+  size = 36,
 }: {
   skinUrl: string | null;
   nickname: string;
   size?: number;
 }) {
-  return <PlayerHead skinUrl={skinUrl} nickname={nickname} size={size} fill />;
+  return <PlayerHead skinUrl={skinUrl} nickname={nickname} size={size} />;
 }
 
 /** Блок «Друзья»: сетка аватарок с никами. */
@@ -110,9 +110,7 @@ function FriendsBlock({
             href={`/profile/${encodeURIComponent(f.nickname)}`}
             className="flex flex-col items-center gap-1.5 min-w-0"
           >
-            <div className="w-full">
-              <FriendAvatar skinUrl={f.skinUrl} nickname={f.nickname} />
-            </div>
+            <FriendAvatar skinUrl={f.skinUrl} nickname={f.nickname} size={36} />
             <span className="text-xs text-[var(--text-muted)] truncate w-full text-center">{f.nickname}</span>
           </Link>
         ))}

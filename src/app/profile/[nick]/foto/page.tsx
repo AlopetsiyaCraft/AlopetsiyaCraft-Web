@@ -32,7 +32,6 @@ export default async function ProfileFotoPage({
     <PhotoTab
       isOwn={viewerId === target.id}
       ownerUserId={target.id}
-      ownerNickname={target.nickname}
       viewerId={viewerId}
       viewerNickname={viewerName}
       seasons={seasonRows}

@@ -316,18 +316,6 @@ export default function ProfileOverview({
 
   return (
     <div className="flex flex-col gap-4">
-      {isOwn && !editing && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={startEdit}
-            className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
-          >
-            ⚙ Настроить блоки
-          </button>
-        </div>
-      )}
-
       {message && !editing && (
         <p className="border-2 border-black bg-[rgba(93,156,60,0.16)] px-3 py-2 text-sm text-[var(--mc-green-light)]">
           {message}

@@ -202,14 +202,12 @@ export default function MyAudio({
           {isOwn ? "Мои аудио" : <>Аудио: <span className="text-[var(--mc-green)]">{targetNickname}</span></>}
           <span className="text-[var(--text-muted)] text-sm font-normal ml-2">({tracks.length})</span>
         </h1>
-        {isOwn ? (
+        {isOwn && (
           <p className="text-[var(--text-muted)] text-sm mt-1">
             Нажимай «Загрузить песню» — внутри выбери песню (.mp3) и фото обложки:
             обложка кадрируется в квадрате 1:1 (на сайте — обычная фотка), а на
             пластинке в игре станет пиксельной (16×16).
           </p>
-        ) : (
-          <p className="text-[var(--text-muted)] text-sm mt-1">Публичная библиотека игрока.</p>
         )}
       </div>
 
