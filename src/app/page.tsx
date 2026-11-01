@@ -13,32 +13,7 @@ import HomeCurrentSeason from "@/components/HomeCurrentSeason";
 import BlueMapSection from "@/components/BlueMapSection";
 import BlueMapSkeleton from "@/components/BlueMapSkeleton";
 
-const POSSIBILITIES = [
-  {
-    tag: "Create",
-    title: "Техника и транспорт",
-    text: "Поезда, самолёты, механизмы и пушки — Create, Aeronautics и Big Cannons.",
-    icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1.11 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z",
-  },
-  {
-    tag: "Voice",
-    title: "Голосовой чат",
-    text: "Simple Voice Chat: общайся с теми, кто рядом, прямо в игре.",
-    icon: "M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3zM19 11a7 7 0 01-14 0M12 18v4m-4 0h8",
-  },
-  {
-    tag: "Музыка",
-    title: "Свои пластинки",
-    text: "Загрузи трек на сайт — и слушай его в игре с кастомной пластинки.",
-    icon: "M9 18V5l10-2v12M9 18a3 3 0 11-3-3M19 15a3 3 0 11-3-3",
-  },
-  {
-    tag: "Данжи",
-    title: "Приключения",
-    text: "YUNG's данжи и крепости, Lootr-сундуки и новые структуры для исследования.",
-    icon: "M3 20l9-16 9 16H3zm9-6v3m0-7h.01",
-  },
-];
+
 
 export default async function Home() {
   const session = await auth();
@@ -76,48 +51,8 @@ export default async function Home() {
           online={onlineRows?.total ?? 0}
         />
 
-        {/* Возможности сервера */}
-        <section className="mx-auto max-w-7xl px-4 py-10">
-          <div className="mc-panel overflow-hidden">
-            <div className="mc-head">
-              <span className="flex shrink-0 items-center text-[var(--mc-green-light)]">
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-                  <path strokeLinecap="square" d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.6-4.9-2.7-4.9 2.7 1-5.6L4 8.9l5.6-.7z" />
-                </svg>
-              </span>
-              <span className="min-w-0 flex-1 truncate">Возможности сервера</span>
-              <span className="mc-chip text-[0.55rem] text-[var(--text-muted)]">
-                моды · общение · музыка
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-px bg-black/40 sm:grid-cols-2 lg:grid-cols-4">
-              {POSSIBILITIES.map((item) => (
-                <div key={item.title} className="flex flex-col gap-2 bg-[var(--card)] p-4">
-                  <div className="flex items-center gap-2">
-                    <span className="mc-panel-flat flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--mc-green-dark)]">
-                      <svg className="h-4 w-4 text-white" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-                        <path strokeLinecap="square" d={item.icon} />
-                      </svg>
-                    </span>
-                    <span className="mc-chip text-[0.52rem] uppercase text-[var(--text-muted)]">
-                      {item.tag}
-                    </span>
-                  </div>
-                  <div className="text-sm font-bold uppercase tracking-[0.08em]">
-                    {item.title}
-                  </div>
-                  <p className="text-sm leading-snug text-[var(--text-secondary)]">
-                    {item.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* Как зайти */}
-        <section className="mx-auto max-w-7xl px-4 pb-12">
+        <section className="mx-auto max-w-7xl px-4 pt-10 pb-12">
           <div className="mc-panel overflow-hidden">
             <div className="mc-head">
               <span className="flex shrink-0 items-center text-[var(--mc-green-light)]">
