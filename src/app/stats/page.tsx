@@ -124,7 +124,7 @@ function StatsTable({
       </div>
 
       <div
-        className="custom-scrollbar overflow-x-auto overscroll-contain"
+        className="stats-scroll"
         tabIndex={0}
         role="region"
         aria-label="Таблица рейтинга игроков"

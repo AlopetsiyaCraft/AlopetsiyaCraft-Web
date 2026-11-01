@@ -774,3 +774,23 @@
     overflow-x: auto;
   }
 }
+
+/* Горизонтальная прокрутка таблицы статистики: постоянный видимый скроллбар */
+.stats-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.stats-scroll::-webkit-scrollbar {
+  height: 12px;
+}
+.stats-scroll::-webkit-scrollbar-track {
+  background: var(--input);
+  border-top: 2px solid #000;
+}
+.stats-scroll::-webkit-scrollbar-thumb {
+  background: var(--mc-stone);
+  border: 2px solid #000;
+}
+.stats-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--mc-green);
+}
