@@ -19,7 +19,7 @@ export default function Hero({
   return (
     <section className="mc-hero-bg force-dark relative overflow-hidden border-b-2 border-black">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] xl:grid-cols-[1.1fr_0.7fr_0.55fr]">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="min-w-0">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="mc-chip text-[0.65rem] text-[var(--mc-green-light)]">
@@ -85,18 +85,6 @@ export default function Hero({
                 Сервер принимает игроков
               </div>
             </div>
-          </div>
-
-          {/* Персонаж справа от «Сводки сервера» */}
-          <div className="relative hidden min-w-0 self-end justify-center xl:flex">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/hero-steve.png"
-              alt="Стив с факелом"
-              width={469}
-              height={677}
-              className="-mb-16 h-auto w-full max-w-[300px] select-none object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.55)]"
-            />
           </div>
         </div>
       </div>
