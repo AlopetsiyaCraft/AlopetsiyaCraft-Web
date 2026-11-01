@@ -333,7 +333,7 @@
 
   &::placeholder {
     color: var(--text-muted);
-    opacity: 0.6;
+    opacity: 0.45;
   }
   &:focus {
     box-shadow:
