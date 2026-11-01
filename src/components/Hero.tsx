@@ -17,9 +17,9 @@ export default function Hero({
   online: number;
 }) {
   return (
-    <section className="mc-hero-bg force-dark relative overflow-hidden border-b-2 border-black pb-10 lg:pb-12">
-      <div className="mx-auto max-w-7xl px-4 pt-12 pb-6 sm:pt-16 lg:pt-20">
-        <div className="grid items-start gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+    <section className="mc-hero-bg force-dark relative overflow-hidden border-b-2 border-black">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-20">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="min-w-0">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="mc-chip text-[0.65rem] text-[var(--mc-green-light)]">
@@ -56,9 +56,8 @@ export default function Hero({
             </div>
           </div>
 
-          {/* Правая колонка: сводка и арт под ней */}
-          <div className="flex min-w-0 flex-col items-end gap-4">
-          <div className="mc-panel w-full min-w-0 p-4 sm:p-5">
+          {/* Правая панель со статистикой */}
+          <div className="mc-panel min-w-0 p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between border-b-2 border-black/50 pb-2">
               <span className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
                 Сводка сервера
@@ -86,17 +85,6 @@ export default function Hero({
                 Сервер принимает игроков
               </div>
             </div>
-          </div>
-
-          {/* Арт под сводкой сервера */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/hero-steve.png"
-            alt="Стив с факелом"
-            width={469}
-            height={677}
-            className="h-auto w-[200px] select-none object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.55)]"
-          />
           </div>
         </div>
       </div>
