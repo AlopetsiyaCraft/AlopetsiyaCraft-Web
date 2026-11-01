@@ -5,7 +5,9 @@ import { playerStats, seasons, users, achievements } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import Header from "@/components/Header";
 import PlayerHead from "@/components/mc/PlayerHead";
+import AchievementIcon from "@/components/achievements/AchievementIcon";
 import StatsCompare from "@/components/stats/StatsCompare";
+import { localizeAdvancement } from "@/lib/advancementLang";
 import {
   STAT_CATEGORIES,
   STAT_CATEGORY_KEYS,
@@ -20,12 +22,6 @@ import {
  */
 
 const MEDALS = ["#f2c94c", "#c9c9c9", "#c98b4b"];
-
-const ACHIEVEMENT_COLORS: Record<string, string> = {
-  task: "var(--mc-green-light)",
-  goal: "var(--mc-gold)",
-  challenge: "#a855f7",
-};
 
 /** Короткие подписи столбцов таблицы (полные — в подсказке при наведении). */
 const COLUMN_LABELS: Record<string, string> = {
@@ -270,10 +266,14 @@ export default async function StatsPage({
       nickname: achievements.nickname,
       title: achievements.title,
       description: achievements.description,
+      advancementId: achievements.advancementId,
+      icon: achievements.icon,
       frame: achievements.frame,
       createdAt: achievements.createdAt,
+      skinUrl: users.skinUrl,
     })
     .from(achievements)
+    .leftJoin(users, eq(achievements.nickname, users.nickname))
     .orderBy(desc(achievements.createdAt))
     .limit(8)
     .all();
@@ -348,37 +348,41 @@ export default async function StatsPage({
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-px bg-black/40 sm:grid-cols-2">
-                  {recentAchievements.map((achievement) => (
-                    <div key={achievement.id} className="flex gap-2 bg-[var(--card)] p-2.5">
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black text-sm"
-                        style={{
-                          color:
-                            ACHIEVEMENT_COLORS[achievement.frame] ??
-                            "var(--mc-green-light)",
-                        }}
-                        aria-hidden
-                      >
-                        ★
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold">
-                          {achievement.title}
+                  {recentAchievements.map((achievement) => {
+                    const localized = localizeAdvancement(
+                      achievement.advancementId,
+                      achievement.title,
+                      achievement.description
+                    );
+                    return (
+                      <div key={achievement.id} className="flex gap-2 bg-[var(--card)] p-2.5">
+                        <PlayerHead
+                          skinUrl={achievement.skinUrl}
+                          nickname={achievement.nickname}
+                          size={30}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-semibold">
+                            {localized.title}
+                          </div>
+                          <Link
+                            href={`/profile/${encodeURIComponent(achievement.nickname)}`}
+                            className="text-[0.6rem] text-[var(--mc-green-light)] hover:underline"
+                          >
+                            {achievement.nickname}
+                          </Link>
+                          {localized.description && (
+                            <p className="line-clamp-1 text-[0.58rem] text-[var(--text-muted)]">
+                              {localized.description}
+                            </p>
+                          )}
                         </div>
-                        <Link
-                          href={`/profile/${encodeURIComponent(achievement.nickname)}`}
-                          className="text-[0.6rem] text-[var(--mc-green-light)] hover:underline"
-                        >
-                          {achievement.nickname}
-                        </Link>
-                        {achievement.description && (
-                          <p className="line-clamp-1 text-[0.58rem] text-[var(--text-muted)]">
-                            {achievement.description}
-                          </p>
-                        )}
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-black bg-[var(--bg)]">
+                          <AchievementIcon icon={achievement.icon} className="h-5 w-5" />
+                        </span>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}

@@ -14,6 +14,8 @@ import PlayerHead from "@/components/mc/PlayerHead";
 import ProfileRadar from "@/components/profile/ProfileRadar";
 import ProfileOverview from "@/components/profile/ProfileOverview";
 import ProfileAudioTracks from "@/components/profile/ProfileAudioTracks";
+import AchievementIcon from "@/components/achievements/AchievementIcon";
+import { localizeAdvancement } from "@/lib/advancementLang";
 import { formatStatValue, getStatCategory } from "@/lib/stats";
 import {
   countAudio,
@@ -170,6 +172,8 @@ export default async function ProfileOverviewPage({
     id: achievements.id,
     title: achievements.title,
     description: achievements.description,
+    advancementId: achievements.advancementId,
+    icon: achievements.icon,
     frame: achievements.frame,
     createdAt: achievements.createdAt,
   };
@@ -285,27 +289,34 @@ export default async function ProfileOverviewPage({
               <Empty text="Достижений пока нет." />
             ) : (
               <div className="grid grid-cols-1 gap-px bg-black/40 sm:grid-cols-2">
-                {featured.map((achievement) => (
-                  <div key={achievement.id} className="flex gap-2 bg-[var(--card)] p-2">
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black text-sm"
-                      style={{
-                        color: FRAME_COLORS[achievement.frame] ?? "var(--mc-green-light)",
-                      }}
-                      aria-hidden
-                    >
-                      ★
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold">{achievement.title}</div>
-                      {achievement.description && (
-                        <p className="line-clamp-2 text-[0.62rem] leading-snug text-[var(--text-muted)]">
-                          {achievement.description}
-                        </p>
-                      )}
+                {featured.map((achievement) => {
+                  const localized = localizeAdvancement(
+                    achievement.advancementId,
+                    achievement.title,
+                    achievement.description
+                  );
+                  return (
+                    <div key={achievement.id} className="flex gap-2 bg-[var(--card)] p-2">
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black bg-[var(--bg)]"
+                        style={{
+                          borderColor:
+                            FRAME_COLORS[achievement.frame] ?? "var(--mc-green-light)",
+                        }}
+                      >
+                        <AchievementIcon icon={achievement.icon} className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold">{localized.title}</div>
+                        {localized.description && (
+                          <p className="line-clamp-2 text-[0.62rem] leading-snug text-[var(--text-muted)]">
+                            {localized.description}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Block>

@@ -15,11 +15,13 @@ import {
   type SocialKey,
 } from "@/lib/profileCustomization";
 import ProfileBannerCropModal from "./ProfileBannerCropModal";
+import AchievementIcon from "@/components/achievements/AchievementIcon";
 
 export interface AchievementOption {
   id: number;
   title: string;
   description: string | null;
+  icon: string | null;
   frame: string;
   createdAt: number;
 }
@@ -399,12 +401,13 @@ export default function ProfileCustomizationForm({
                     }`}
                   >
                     <span
-                      className="mt-1 h-2.5 w-2.5 shrink-0"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black bg-[var(--bg)]"
                       style={{
-                        backgroundColor: FRAME_COLORS[achievement.frame] ?? "var(--mc-green-light)",
+                        borderColor: FRAME_COLORS[achievement.frame] ?? "var(--mc-green-light)",
                       }}
-                      aria-hidden
-                    />
+                    >
+                      <AchievementIcon icon={achievement.icon} className="h-5 w-5" />
+                    </span>
                     <span className="min-w-0">
                       <span className="block font-semibold">{achievement.title}</span>
                       {achievement.description && (

@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import { db as dbAll } from "@/lib/db";
 import { seasons } from "@/lib/db/schema";
 import { parseFeaturedAchievements, parseSocials } from "@/lib/profileCustomization";
+import { localizeAdvancement } from "@/lib/advancementLang";
 import SettingsForm from "./SettingsForm";
 import ProfileCustomizationForm from "./ProfileCustomizationForm";
 import DiscordLinkCard from "./DiscordLinkCard";
@@ -41,6 +42,8 @@ export default async function SettingsPage({
       id: achievements.id,
       title: achievements.title,
       description: achievements.description,
+      advancementId: achievements.advancementId,
+      icon: achievements.icon,
       frame: achievements.frame,
       createdAt: achievements.createdAt,
     })
@@ -125,13 +128,21 @@ export default async function SettingsPage({
             unlockedFrames={unlockedFrameIds}
             initialSocials={parseSocials(user.socials)}
             initialFeatured={parseFeaturedAchievements(user.featuredAchievements)}
-            achievements={myAchievements.map((a) => ({
-              id: a.id,
-              title: a.title,
-              description: a.description,
-              frame: a.frame,
-              createdAt: a.createdAt.getTime(),
-            }))}
+            achievements={myAchievements.map((a) => {
+              const localized = localizeAdvancement(
+                a.advancementId,
+                a.title,
+                a.description
+              );
+              return {
+                id: a.id,
+                title: localized.title,
+                description: localized.description,
+                icon: a.icon,
+                frame: a.frame,
+                createdAt: a.createdAt.getTime(),
+              };
+            })}
           />
         </div>
 
