@@ -181,7 +181,7 @@ function StatsTable({
               return (
                 <tr
                   key={row.nickname}
-                  className="group border-b-2 border-black/40 last:border-b-0 hover:bg-[var(--hover)]"
+                  className="group border-b-2 border-black/40 last:border-b-2 hover:bg-[var(--hover)]"
                 >
                   <td
                     className="px-2 py-1.5 text-center font-mono text-xs"
