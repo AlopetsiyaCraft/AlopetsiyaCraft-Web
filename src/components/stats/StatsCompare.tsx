@@ -66,9 +66,6 @@ export default function StatsCompare({
     <section className="mc-panel overflow-hidden">
       <div className="mc-head">
         <span className="min-w-0 flex-1 truncate">Сравнение игроков</span>
-        <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-          сырые значения
-        </span>
       </div>
 
       <form

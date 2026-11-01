@@ -333,9 +333,6 @@ export default async function StatsPage({
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Статистика</h1>
           </div>
-          <span className="mc-chip text-[0.65rem] text-[var(--text-secondary)]">
-            Игроков: {rows.length}
-          </span>
         </div>
 
         {rows.length === 0 ? (
@@ -354,9 +351,6 @@ export default async function StatsPage({
               <section className="mc-panel overflow-hidden">
                 <div className="mc-head">
                   <span className="min-w-0 flex-1 truncate">Последние достижения</span>
-                  <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-                    {recentAchievements.length}
-                  </span>
                 </div>
                 <div className="grid grid-cols-1 gap-px bg-black/40 sm:grid-cols-2">
                   {recentAchievements.map((achievement) => {
