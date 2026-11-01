@@ -91,3 +91,23 @@ test("ширины 1/6-сетки сохраняются, а неизвестн�
   const parsed = parseProfileLayout(JSON.stringify([{ id: "friends", width: "third" }]));
   assert.equal(parsed[0].width, "third");
 });
+
+test("высота блока сохраняется и ограничивается разумными пределами", () => {
+  const layout = normalizeProfileLayout([
+    { id: "photos", width: "half", height: 420 },
+    { id: "audio", height: 5 },
+    { id: "top", height: 99999 },
+    { id: "friends" },
+  ]);
+  assert.ok(layout);
+  assert.equal(layout[0].height, 420);
+  assert.equal(layout[1].height, 80);
+  assert.equal(layout[2].height, 2000);
+  assert.equal(layout[3].height, undefined);
+
+  const parsed = parseProfileLayout(
+    JSON.stringify([{ id: "friends", height: 360 }])
+  );
+  assert.equal(parsed[0].height, 360);
+  assert.ok(!("height" in parseProfileLayout("[]")[1]));
+});

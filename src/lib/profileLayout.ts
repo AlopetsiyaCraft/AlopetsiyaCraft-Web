@@ -29,6 +29,8 @@ export interface ProfileBlock {
   id: ProfileBlockId;
   visible: boolean;
   width: ProfileBlockWidth;
+  /** Высота в пикселях; не задана — блок подстраивается под содержимое. */
+  height?: number;
 }
 
 export const PROFILE_BLOCK_IDS = PROFILE_BLOCKS.map((block) => block.id);
@@ -70,11 +72,14 @@ export function parseProfileLayout(raw: string | null | undefined): ProfileBlock
     const block = item as Record<string, unknown>;
     if (!isBlockId(block.id) || seen.has(block.id)) continue;
     seen.add(block.id);
-    result.push({
-      id: block.id,
-      visible: block.visible !== false,
-      width: normalizeWidth(block.width),
-    });
+    result.push(
+      makeBlock(
+        block.id,
+        block.visible !== false,
+        normalizeWidth(block.width),
+        normalizeHeight(block.height)
+      )
+    );
   }
 
   for (const fallback of DEFAULT_PROFILE_LAYOUT) {
@@ -98,6 +103,27 @@ function normalizeWidth(value: unknown): ProfileBlockWidth {
     : "half";
 }
 
+const MIN_HEIGHT = 80;
+const MAX_HEIGHT = 2000;
+
+/** Высота блока в пикселях: целое число в разумных пределах. */
+function normalizeHeight(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Math.round(value)));
+}
+
+/** Собирает блок, не добавляя лишних ключей (height только при наличии). */
+function makeBlock(
+  id: ProfileBlockId,
+  visible: boolean,
+  width: ProfileBlockWidth,
+  height?: number
+): ProfileBlock {
+  const block: ProfileBlock = { id, visible, width };
+  if (height !== undefined) block.height = height;
+  return block;
+}
+
 /** Проверяет и нормализует раскладку из API. */
 export function normalizeProfileLayout(input: unknown): ProfileBlock[] | null {
   if (!Array.isArray(input)) return null;
@@ -108,11 +134,14 @@ export function normalizeProfileLayout(input: unknown): ProfileBlock[] | null {
     const block = item as Record<string, unknown>;
     if (!isBlockId(block.id) || seen.has(block.id)) continue;
     seen.add(block.id);
-    result.push({
-      id: block.id,
-      visible: block.visible !== false,
-      width: normalizeWidth(block.width),
-    });
+    result.push(
+      makeBlock(
+        block.id,
+        block.visible !== false,
+        normalizeWidth(block.width),
+        normalizeHeight(block.height)
+      )
+    );
   }
   for (const fallback of DEFAULT_PROFILE_LAYOUT) {
     if (!seen.has(fallback.id)) result.push({ ...fallback });

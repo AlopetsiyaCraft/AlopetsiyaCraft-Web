@@ -171,23 +171,46 @@ export default function ProfileOverview({
     );
   }
 
-  /** Ресайз перетаскиванием правой границы блока. */
-  function startResize(event: ReactPointerEvent<HTMLDivElement>, id: ProfileBlockId) {
+  function setHeight(id: ProfileBlockId, height: number) {
+    setLayout((prev) =>
+      prev.map((block) => (block.id === id ? { ...block, height } : block))
+    );
+  }
+
+  /**
+   * Ресайз перетаскиванием границы: right — только ширина,
+   * both — ширина и высота (диагональ за угол).
+   */
+  function startResize(
+    event: ReactPointerEvent<HTMLDivElement>,
+    id: ProfileBlockId,
+    mode: "width" | "both" = "width"
+  ) {
     event.preventDefault();
     event.stopPropagation();
     const grid = gridRef.current;
     const block = layout.find((item) => item.id === id);
-    if (!grid || !block) return;
+    const content = event.currentTarget.parentElement;
+    if (!grid || !block || !content) return;
 
     const unit = grid.getBoundingClientRect().width / 6;
     const startX = event.clientX;
+    const startY = event.clientY;
     const startSpan = SPANS[block.width];
+    const startHeight = content.getBoundingClientRect().height;
 
     const onMove = (moveEvent: PointerEvent) => {
       const width = widthFromSpan(
         startSpan + Math.round((moveEvent.clientX - startX) / unit)
       );
       setWidth(id, width);
+      if (mode === "both") {
+        const height = Math.max(
+          80,
+          Math.min(2000, Math.round(startHeight + moveEvent.clientY - startY))
+        );
+        setHeight(id, height);
+      }
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -562,7 +585,10 @@ export default function ProfileOverview({
                 )}
 
                 <div
+                  style={block.height ? { height: block.height } : undefined}
                   className={`relative ${
+                    block.height ? "overflow-hidden" : ""
+                  } ${
                     editing
                       ? "select-none outline outline-2 outline-offset-2 outline-[var(--mc-gold)]"
                       : ""
@@ -578,8 +604,6 @@ export default function ProfileOverview({
                       <span className="pointer-events-none absolute -left-1 -top-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
                       <span className="pointer-events-none absolute -right-1 -top-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
                       <span className="pointer-events-none absolute -bottom-1 -left-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
-                      <span className="pointer-events-none absolute -bottom-1 -right-1 hidden h-2.5 w-2.5 border-2 border-black bg-[var(--mc-gold)] lg:block" />
-
                       {/* Ручка ресайза: тянем правую границу блока */}
                       <div
                         onPointerDown={(event) => startResize(event, block.id)}
@@ -589,6 +613,16 @@ export default function ProfileOverview({
                       >
                         <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 border-2 border-black bg-[var(--mc-gold)]" />
                       </div>
+
+                      {/* Угол: тянем по диагонали — ширина и высота */}
+                      <div
+                        onPointerDown={(event) =>
+                          startResize(event, block.id, "both")
+                        }
+                        title="Потяните по диагонали"
+                        aria-label={`Ширина и высота блока ${meta?.label ?? block.id}`}
+                        className="absolute -bottom-1.5 -right-1.5 hidden h-4 w-4 cursor-nwse-resize border-2 border-black bg-[var(--mc-gold)] lg:block"
+                      />
                     </>
                   )}
                 </div>
