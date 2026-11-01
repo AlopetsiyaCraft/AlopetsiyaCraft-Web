@@ -83,6 +83,7 @@ export default function ProfileOverview({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragInfo | null>(null);
+  const dragRef = useRef<DragInfo | null>(null);
   const [drop, setDrop] = useState<DropTarget | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -208,6 +209,7 @@ export default function ProfileOverview({
   }
 
   function onBlockDragStart(event: DragEvent<HTMLDivElement>, id: ProfileBlockId) {
+    dragRef.current = { id, from: "grid" };
     setDrag({ id, from: "grid" });
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", id);
@@ -217,8 +219,10 @@ export default function ProfileOverview({
     event: DragEvent<HTMLDivElement>,
     id: ProfileBlockId
   ) {
+    dragRef.current = { id, from: "sidebar" };
     setDrag({ id, from: "sidebar" });
-    event.dataTransfer.effectAllowed = "move";
+    // copyMove: браузер разрешает dropEffect=copy при добавлении из панели.
+    event.dataTransfer.effectAllowed = "copyMove";
     event.dataTransfer.setData("text/plain", id);
   }
 
@@ -228,10 +232,12 @@ export default function ProfileOverview({
   ) {
     event.preventDefault();
     event.stopPropagation();
-    if (drag && drag.id !== id) {
+    const current = dragRef.current;
+    if (current && current.id !== id) {
       const after = targetFor(event, id).after;
-      place(drag.id, id, after);
+      place(current.id, id, after);
     }
+    dragRef.current = null;
     setDrag(null);
     setDrop(null);
   }
@@ -239,10 +245,48 @@ export default function ProfileOverview({
   function onDropAtEnd(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     event.stopPropagation();
-    if (drag) place(drag.id, null, true);
+    const current = dragRef.current;
+    if (current) place(current.id, null, true);
+    dragRef.current = null;
     setDrag(null);
     setDrop(null);
   }
+
+  // Запасной приём: бросить блок можно в любое место страницы, даже мимо
+  // сетки. Обработанные сеткой/блоком броски сюда не доходят (stopPropagation).
+  useEffect(() => {
+    if (!editing) return;
+
+    const inSidebar = (target: EventTarget | null) =>
+      target instanceof Element &&
+      !!target.closest('aside[aria-label="Блоки профиля"]');
+
+    const onDragOver = (event: globalThis.DragEvent) => {
+      if (!dragRef.current || inSidebar(event.target)) return;
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect =
+          dragRef.current.from === "sidebar" ? "copy" : "move";
+      }
+    };
+
+    const onDrop = (event: globalThis.DragEvent) => {
+      const current = dragRef.current;
+      if (!current || inSidebar(event.target)) return;
+      event.preventDefault();
+      place(current.id, null, true);
+      dragRef.current = null;
+      setDrag(null);
+      setDrop(null);
+    };
+
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, [editing]);
 
   async function save() {
     setSaving(true);
@@ -259,6 +303,7 @@ export default function ProfileOverview({
       setSaved(layout);
       setEditing(false);
       setMessage("Раскладка сохранена");
+      dragRef.current = null;
       setDrag(null);
       setDrop(null);
       clearEditParam();
@@ -335,10 +380,13 @@ export default function ProfileOverview({
                         key={block.id}
                         data-block-id={block.id}
                         draggable
+                        role="button"
+                        aria-label={`Перетащить блок ${block.id}`}
                         onDragStart={(event) =>
                           onSidebarDragStart(event, block.id)
                         }
                         onDragEnd={() => {
+                          dragRef.current = null;
                           setDrag(null);
                           setDrop(null);
                         }}
@@ -416,7 +464,7 @@ export default function ProfileOverview({
           onDragOver={(event) => {
             if (!editing) return;
             event.preventDefault();
-            event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+            event.dataTransfer.dropEffect = dragRef.current?.from === "sidebar" ? "copy" : "move";
             setDrop({ id: "end", after: true });
           }}
           onDrop={(event) => {
@@ -436,6 +484,8 @@ export default function ProfileOverview({
               <div
                 key={block.id}
                 data-block-id={block.id}
+                role="group"
+                aria-label={`Блок ${meta?.label ?? block.id}`}
                 draggable={editing}
                 onDragStart={
                   editing ? (event) => onBlockDragStart(event, block.id) : undefined
@@ -443,6 +493,7 @@ export default function ProfileOverview({
                 onDragEnd={
                   editing
                     ? () => {
+                        dragRef.current = null;
                         setDrag(null);
                         setDrop(null);
                       }
@@ -453,7 +504,7 @@ export default function ProfileOverview({
                     ? (event) => {
                         event.preventDefault();
                         event.stopPropagation();
-                        event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+                        event.dataTransfer.dropEffect = dragRef.current?.from === "sidebar" ? "copy" : "move";
                         setDrop(targetFor(event, block.id));
                       }
                     : undefined
@@ -557,7 +608,7 @@ export default function ProfileOverview({
             <div
               onDragOver={(event) => {
                 event.preventDefault();
-                event.dataTransfer.dropEffect = drag?.from === "sidebar" ? "copy" : "move";
+                event.dataTransfer.dropEffect = dragRef.current?.from === "sidebar" ? "copy" : "move";
                 setDrop({ id: "end", after: true });
               }}
               onDrop={onDropAtEnd}
