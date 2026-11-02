@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { achievements, playerStats, playersOnline, seasons, users } from "@/lib/db/schema";
 import { localizeAdvancement } from "@/lib/advancementLang";
@@ -18,7 +18,7 @@ const STAT_KEYS = ["play_time", "blocks_mined", "deaths"] as const;
 
 export async function GET() {
   try {
-    const [activeSeason, onlineRows, userRows, statRows, latestAchievements] =
+    const [activeSeason, onlineRows, userRows, statRows, latestAchievements, achievementCount] =
       await Promise.all([
         db.select().from(seasons).orderBy(desc(seasons.number)).limit(1).all(),
         db.select({ nickname: playersOnline.nickname }).from(playersOnline).all(),
@@ -47,6 +47,7 @@ export async function GET() {
           .orderBy(desc(achievements.createdAt))
           .limit(ACHIEVEMENTS_LIMIT)
           .all(),
+        db.select({ total: count() }).from(achievements).get(),
       ]);
 
     const skinByNick = new Map<string, string | null>();
@@ -86,6 +87,7 @@ export async function GET() {
       season: activeSeason[0]?.number ?? null,
       online: onlineRows.length,
       totalPlayers: userRows.length,
+      totalAchievements: achievementCount?.total ?? 0,
       serverAddress:
         process.env.NEXT_PUBLIC_MC_ADDRESS || "192.168.0.187:25565",
       players,

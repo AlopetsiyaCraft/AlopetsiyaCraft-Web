@@ -142,6 +142,19 @@ object Api {
             }
         }
 
+    /** skinUrl игрока из публичного /api/chat/head (JSON, не картинка). */
+    suspend fun skinUrl(context: Context, nickname: String): String? = withContext(Dispatchers.IO) {
+        val root = base(context) ?: return@withContext null
+        val encoded = java.net.URLEncoder.encode(nickname, "UTF-8")
+        val req = request("$root/api/chat/head?nickname=$encoded", null).get().build()
+        client.newCall(req).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            runCatching {
+                json.decodeFromString(SkinInfo.serializer(), response.body?.string().orEmpty()).skinUrl
+            }.getOrNull()
+        }
+    }
+
     suspend fun chat(context: Context, seasonId: Int?, limit: Int = 50): List<ChatMessage> =
         withContext(Dispatchers.IO) {
             val root = base(context) ?: error("Не задан адрес сервера")

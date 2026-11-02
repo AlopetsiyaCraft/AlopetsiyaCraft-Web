@@ -8,6 +8,7 @@ data class Summary(
     val season: Int? = null,
     val online: Int = 0,
     val totalPlayers: Int = 0,
+    val totalAchievements: Int = 0,
     val serverAddress: String = "",
     val players: List<PlayerRow> = emptyList(),
     val achievements: List<AchievementRow> = emptyList(),
@@ -53,6 +54,11 @@ data class ChatMessage(
     val message: String = "",
     val source: String? = null,
     val createdAt: String? = null,
+    val skinUrl: String? = null,
+)
+
+@Serializable
+data class SkinInfo(
     val skinUrl: String? = null,
 )
 
