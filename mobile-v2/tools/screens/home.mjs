@@ -1,0 +1,120 @@
+import path from "node:path";
+import { captureBoth, gotoAndSettle } from "../lib/device.mjs";
+import { collectAndWrite } from "../lib/inspect.mjs";
+
+const BLOCKS = [
+  { key: "app", selector: "div.flex.min-h-screen.flex-col", children: true },
+  { key: "header", selector: "header.mc-site-header", children: true },
+  { key: "header-grass", selector: "header .mc-grass-line" },
+  { key: "header-bar", selector: "header > div.border-b-2" },
+  { key: "header-row", selector: "header .mx-auto", children: true },
+  { key: "brand-link", selector: 'header a[href="/"]' },
+  { key: "brand-mark", selector: 'header a[href="/"] > span:first-child' },
+  { key: "brand-wordmark", selector: "header a[href='/'] span.mc-text-shadow" },
+  { key: "header-actions", selector: "header .mx-auto > div.flex.items-center.gap-2" },
+  { key: "guest-burger", selector: 'header button[aria-label="Открыть меню"]' },
+  { key: "notifications", selector: "header button.mc-panel-flat.relative" },
+  { key: "user-chip", selector: 'header button[aria-haspopup="menu"]' },
+  { key: "user-chip-head", selector: 'header button[aria-haspopup="menu"] > div' },
+
+  { key: "hero", selector: "main > section.mc-hero-bg", children: true },
+  { key: "hero-inner", selector: "main > section.mc-hero-bg > div" },
+  { key: "hero-grid", selector: "main > section.mc-hero-bg .grid" },
+  { key: "hero-left", selector: "main > section.mc-hero-bg .grid > div:first-child", children: true },
+  { key: "hero-chips", selector: "main > section.mc-hero-bg .mb-4" },
+  { key: "hero-chip-online", selector: "main > section.mc-hero-bg .mb-4 > span:nth-child(1)" },
+  { key: "hero-chip-season", selector: "main > section.mc-hero-bg .mb-4 > span:nth-child(2)" },
+  { key: "hero-chip-java", selector: "main > section.mc-hero-bg .mb-4 > span:nth-child(3)" },
+  { key: "hero-title", selector: "main h1" },
+  { key: "hero-title-accent", selector: "main h1 span" },
+  { key: "hero-desc", selector: "main h1 + p" },
+  { key: "hero-actions", selector: "main h1 + p + div" },
+  { key: "hero-ip", selector: 'main section.mc-hero-bg button[title="Скопировать IP сервера"]' },
+  { key: "hero-map-link", selector: 'main section.mc-hero-bg a[href="#map"]' },
+  { key: "hero-stats", selector: "main section.mc-hero-bg .mc-panel", children: true },
+  { key: "hero-stats-head", selector: "main section.mc-hero-bg .mc-panel > div:first-child" },
+  { key: "hero-stats-grid", selector: "main section.mc-hero-bg .mc-panel dl" },
+  { key: "stat-players", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(1)" },
+  { key: "stat-players-label", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(1) dt" },
+  { key: "stat-players-value", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(1) dd" },
+  { key: "stat-online", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(2)" },
+  { key: "stat-online-value", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(2) dd" },
+  { key: "stat-achievements", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(3)" },
+  { key: "stat-achievements-value", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(3) dd" },
+  { key: "stat-seasons", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(4)" },
+  { key: "stat-seasons-value", selector: "main section.mc-hero-bg .mc-panel dl > div:nth-child(4) dd" },
+  { key: "hero-status", selector: "main section.mc-hero-bg .mc-inset.mt-4" },
+  { key: "hero-status-label", selector: "main section.mc-hero-bg .mc-inset.mt-4 > div:first-child" },
+  { key: "hero-status-value", selector: "main section.mc-hero-bg .mc-inset.mt-4 > div:nth-child(2)" },
+
+  { key: "howto", selector: "main > section:nth-of-type(2)", children: true },
+  { key: "howto-panel", selector: "main > section:nth-of-type(2) .mc-panel" },
+  { key: "howto-head", selector: "main > section:nth-of-type(2) .mc-head" },
+  { key: "howto-steps", selector: "main > section:nth-of-type(2) .grid" },
+  { key: "howto-step-1", selector: "main > section:nth-of-type(2) .grid > div:nth-child(1)", children: true },
+  { key: "howto-step-1-number", selector: "main > section:nth-of-type(2) .grid > div:nth-child(1) > span" },
+  { key: "howto-step-1-title", selector: "main > section:nth-of-type(2) .grid > div:nth-child(1) > div > div" },
+  { key: "howto-step-1-text", selector: "main > section:nth-of-type(2) .grid > div:nth-child(1) > div > p" },
+  { key: "howto-step-2", selector: "main > section:nth-of-type(2) .grid > div:nth-child(2)" },
+  { key: "howto-step-3", selector: "main > section:nth-of-type(2) .grid > div:nth-child(3)" },
+  { key: "howto-iprow", selector: "main > section:nth-of-type(2) .mc-panel > div:last-child" },
+  { key: "howto-ip-label", selector: "main > section:nth-of-type(2) .mc-panel > div:last-child > span" },
+  { key: "howto-ip-chip", selector: "main > section:nth-of-type(2) .mc-panel > div:last-child button" },
+
+  { key: "map-section", selector: "main > section#map", children: true },
+  { key: "map-grid", selector: "main > section#map > div.grid" },
+  { key: "map-main-col", selector: "main > section#map > div.grid > div:nth-child(1)" },
+  { key: "map-side-col", selector: "main > section#map > div.grid > div:nth-child(2)" },
+  { key: "bluemap", selector: "main > section#map > div.grid > div:nth-child(1) > section:nth-child(1)", children: true },
+  { key: "bluemap-panel", selector: "main > section#map > div.grid > div:nth-child(1) > section:nth-child(1) .mc-panel" },
+  { key: "bluemap-head", selector: "main > section#map > div.grid > div:nth-child(1) > section:nth-child(1) .mc-head" },
+  { key: "bluemap-placeholder", selector: "main > section#map > div.grid > div:nth-child(1) > section:nth-child(1) .mc-inset" },
+  { key: "chat", selector: "main > section#map > div.grid > div:nth-child(1) > div.mb-6", children: true },
+  { key: "chat-panel", selector: "main > section#map > div.grid > div:nth-child(1) > div.mb-6 .mc-panel" },
+  { key: "chat-head", selector: "main > section#map > div.grid > div:nth-child(1) > div.mb-6 .mc-head" },
+  { key: "chat-body", selector: "main > section#map > div.grid > div:nth-child(1) > div.mb-6 .custom-scrollbar" },
+  { key: "chat-composer", selector: "main > section#map > div.grid > div:nth-child(1) > div.mb-6 .mc-panel > div:last-child" },
+
+  { key: "season", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1)", children: true },
+  { key: "season-head", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .mc-head" },
+  { key: "season-body", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3" },
+  { key: "season-watermark", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 > span" },
+  { key: "season-name", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) h3" },
+  { key: "season-chip", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 .mc-chip" },
+  { key: "season-grid", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 .grid" },
+  { key: "season-stat-start", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 .grid > div:nth-child(1)" },
+  { key: "season-stat-duration", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 .grid > div:nth-child(2)" },
+  { key: "season-play", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(1) .p-3 .mc-inset.mt-2" },
+
+  { key: "players", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2)", children: true },
+  { key: "players-head", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2) .mc-head" },
+  { key: "players-list", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2) .max-h-80" },
+  { key: "players-row-1", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2) li:nth-child(1)", children: true },
+  { key: "players-row-1-link", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2) li:nth-child(1) a" },
+  { key: "players-row-1-name", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(2) li:nth-child(1) a > span" },
+
+  { key: "achievements", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(3)", children: true },
+  { key: "achievements-head", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(3) .mc-head" },
+  { key: "achievements-lane-1", selector: "main > section#map > div.grid > div:nth-child(2) > div:nth-child(3) .mc-marquee:nth-child(1)" },
+
+  { key: "footer", selector: "footer", children: true },
+  { key: "footer-line", selector: "footer .mc-grass-line" },
+  { key: "footer-inner", selector: "footer > div.mx-auto" },
+  { key: "footer-copy", selector: "footer > div.mx-auto > span:nth-child(1)" },
+  { key: "footer-legal", selector: "footer > div.mx-auto > span:nth-child(2)" },
+];
+
+export default {
+  name: "home",
+  route: "/",
+  states: ["guest", "user"],
+  primary: "guest",
+  async run({ page, outDir, state }) {
+    await gotoAndSettle(page, "/", { waitFor: "main h1" });
+    const suffix = state === "guest" ? "default" : state;
+    const screenshots = await captureBoth(page, outDir, suffix);
+    const metricsFile = path.join(outDir, state === "guest" ? "metrics.json" : `metrics-${state}.json`);
+    const metrics = await collectAndWrite(page, BLOCKS, metricsFile);
+    return { screenshots, metricsFile, blocks: metrics.blocks.length };
+  },
+};

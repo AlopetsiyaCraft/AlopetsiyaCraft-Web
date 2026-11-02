@@ -1,0 +1,84 @@
+{
+  "baseURL": "http://localhost:3001",
+  "viewport": {
+    "width": 375,
+    "height": 812,
+    "deviceScaleFactor": 2
+  },
+  "capturedAt": "2026-11-02T19:47:51.874Z",
+  "screens": [
+    {
+      "name": "home",
+      "route": "/",
+      "state": "guest",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/metrics.json",
+      "blocks": 92
+    },
+    {
+      "name": "home",
+      "route": "/",
+      "state": "user",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/site-user.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/site-user-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/home/metrics-user.json",
+      "blocks": 92
+    },
+    {
+      "name": "menu",
+      "route": "/",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/site-full.png",
+        "scrolled": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/site-scrolled.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/metrics.json",
+      "blocks": 37
+    },
+    {
+      "name": "menu",
+      "route": "/",
+      "state": "guest",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/site-guest.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/site-guest-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/menu/metrics-guest.json",
+      "blocks": 37
+    },
+    {
+      "name": "login",
+      "route": "/auth/login",
+      "state": "guest",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/login/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/login/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/login/metrics.json",
+      "blocks": 22
+    },
+    {
+      "name": "register",
+      "route": "/auth/register",
+      "state": "guest",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/register/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/register/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/register/metrics.json",
+      "blocks": 27
+    }
+  ]
+}

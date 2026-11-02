@@ -1,0 +1,3 @@
+# Auth artifacts (cookies) live only on this machine
+*
+!.gitignore
