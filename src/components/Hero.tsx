@@ -64,7 +64,7 @@ export default function Hero({
               </span>
             </div>
 
-            <dl className="grid grid-cols-2 gap-3">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Stat label="Игроков" value={totalPlayers} tone="text-[var(--mc-green-light)]" />
               <Stat label="Достижений" value={totalAchievements} tone="text-[var(--mc-blue)]" />
               <Stat label="Сезонов" value={activeSeason ?? 0} tone="text-[var(--text)]" />
