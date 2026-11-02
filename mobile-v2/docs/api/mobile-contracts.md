@@ -1,0 +1,314 @@
+# Mobile API contracts
+
+These are the shapes the Android app codes against. All responses are JSON.
+Authenticated endpoints use the normal NextAuth cookie session; dates are ISO 8601
+strings; private responses are `Cache-Control: private, no-store`, public ones are
+`Cache-Control: no-store`. JSON samples may be trimmed for readability; the API
+itself returns complete arrays (for example the full 8-block profile layout).
+
+Errors are `{ "error": "Русский текст" }` with `401` (no session), `404` (not found),
+`400` (bad input where applicable) or `500` (server error).
+
+## Existing endpoints we keep
+
+- `GET /api/mobile/summary` — public home summary.
+- `GET /api/mobile/gallery?limit=48` — public gallery.
+- `GET /api/mobile/market?limit=50` — active market lots.
+- `GET /api/mobile/shop` — active shop products.
+- `GET /api/mobile/me` — current account (extended below, old fields unchanged).
+- `GET /api/players`, `GET /api/chat`, `POST /api/chat`, `GET /api/chat/stream`,
+  `GET /api/chat/head?nickname=`.
+- `GET /api/seasons`.
+- `GET /api/friends`, `POST /api/friends/request`, `POST /api/friends/respond`.
+- `GET /api/notifications`, `POST /api/notifications/read`.
+- `GET /api/photos?userId=&seasonId=&limit=&offset=`, `GET/POST /api/photos/[id]/comments`,
+  `POST /api/photos/[id]/comments/[commentId]/like`.
+- `GET /api/audio`, `GET /api/audio?user=<nick>`, `POST /api/audio/upload`,
+  `DELETE /api/audio/[id]`.
+- `GET/POST /api/wall?userId=`, `GET/POST /api/wall/[id]/comments`,
+  `POST /api/wall/[id]/comments/[commentId]/like`.
+- `POST /api/shop/buy`, `POST /api/wallet/exchange`.
+- `POST /api/user/profile`, `POST/DELETE /api/user/profile-bg`, `POST /api/profile/layout`.
+- `POST /api/market/listings`, `POST /api/market/orders`.
+
+Season screens: screenshots and chat are already covered by
+`GET /api/photos?seasonId=<season.id>` and `GET /api/chat?seasonId=<season.id>`.
+`GET /api/mobile/seasons/[number]` only adds the season header/results and links to
+those endpoints; it deliberately does not duplicate their payloads.
+
+## 1. `GET /api/mobile/me` (extended)
+
+Auth required. Every field that existed before is still present with the same name
+and type. New fields are added; `createdAt` is ISO, `profileBg` is a preset id, a
+custom `#rrggbb` or `"default"`, `profileBgUrl` is a ready path/URL or `null`.
+`profileFrame` is only returned when the frame is unlocked (same rule as the site),
+otherwise `null`. `profileLayout` is always the normalized full layout.
+
+```json
+{
+  "nickname": "e2e_runner",
+  "skinUrl": null,
+  "bld": 0,
+  "chips": 0,
+  "role": "user",
+  "createdAt": "2026-11-02T06:32:21.000Z",
+  "nickColor": "#7dbb52",
+  "profileBg": "default",
+  "profileBgUrl": "/uploads/profile-bg/xxx.webp",
+  "profileFrame": "gold",
+  "socials": { "telegram": "nick" },
+  "profileLayout": [{ "id": "stats", "visible": true, "width": "full" }],
+  "friends": [{ "nickname": "testik123", "skinUrl": null, "online": false }],
+  "friendRequests": 0,
+  "unreadNotifications": 0,
+  "inventory": { "main": 0, "armor": 0, "offhand": 0, "enderChest": 0 },
+  "wallet": [
+    { "id": 1, "amount": 10, "reason": "Бонус", "createdAt": "2026-01-01T00:00:00.000Z", "currency": "bld" }
+  ],
+  "notifications": [
+    { "id": 1, "text": "Заявка в друзья", "createdAt": "2026-01-01T00:00:00.000Z", "read": false, "type": "friend", "body": null, "link": "/profile/x" }
+  ],
+  "counts": { "friends": 1, "photos": 0, "audio": 0 },
+  "online": false
+}
+```
+
+## 2. `GET /api/mobile/profile/[nick]`
+
+Auth required, same visibility as `/profile/[nick]`. `nick` is matched
+case-insensitively; if no nickname matches and the segment is numeric, it is treated
+as `users.id`. Unknown profile → `404`.
+
+```json
+{
+  "id": 42,
+  "nickname": "e2e_runner",
+  "skinUrl": "/uploads/skins/skin.png",
+  "bld": 1234,
+  "chips": 100,
+  "role": "user",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "nickColor": "#7dbb52",
+  "profileBg": "default",
+  "profileBgUrl": null,
+  "profileFrame": "gold",
+  "socials": {},
+  "previousNames": ["OldNick"],
+  "online": true,
+  "isOwn": false,
+  "isFriend": false,
+  "isIncomingRequest": false,
+  "isOutgoingRequest": false,
+  "counts": { "friends": 12, "photos": 34, "audio": 5 },
+  "layout": [{ "id": "stats", "visible": true, "width": "full" }]
+}
+```
+
+`isIncomingRequest` means the target sent the pending request to the viewer;
+`isOutgoingRequest` means the viewer sent it. Both are `false` when already friends
+or unrelated. `layout` is the normalized profile block layout (`profileLayout` is
+not repeated in this response).
+
+## 3. `GET /api/mobile/stats?sort=play_time`
+
+Public (no session needed). `sort` must be one of the category keys; unknown or
+missing values fall back to `play_time`, same as `/stats`. All `STAT_CATEGORIES`
+values are present in every row, missing data is `0`. Rows are sorted by the chosen
+category, then play time, then nickname.
+
+```json
+{
+  "sort": "play_time",
+  "categories": [
+    { "key": "deaths", "label": "Смертей", "hint": "…", "format": "raw" },
+    { "key": "play_time", "label": "Время в игре", "hint": "…", "format": "playtime" }
+  ],
+  "rows": [
+    {
+      "nickname": "e2e_runner",
+      "skinUrl": null,
+      "values": { "deaths": 0, "mob_kills": 0, "player_kills": 0, "blocks_mined": 42, "walk_one_cm": 0, "damage_dealt": 0, "damage_taken": 0, "jumps": 0, "play_time": 100000 }
+    }
+  ],
+  "total": 1,
+  "viewer": "e2e_runner"
+}
+```
+
+`viewer` is the session nickname (site case) or `null` for guests.
+
+## 4. `GET /api/mobile/inventory`
+
+Auth required. Returns the last prepared inventory snapshot for the current account
+nickname (`users.nickname` lowercased). Arrays keep the in-game slot order:
+`main` 36, `armor` 4 (0 boots … 3 helmet), `offhand` 1, `enderChest` 27. Empty slots
+are `null`. If no snapshot exists, all containers are null-filled, `hasSnapshot`
+is `false`, `updatedAt` is `null` and the vital fields are `null`.
+
+```json
+{
+  "nickname": "e2e_runner",
+  "displayNickname": "E2E_Test",
+  "updatedAt": "2026-11-02T06:13:20.000Z",
+  "hasSnapshot": true,
+  "containers": {
+    "main": [
+      null,
+      {
+        "slot": 1,
+        "key": "minecraft:stone",
+        "name": "Камень",
+        "count": 64,
+        "icon": "/api/mc-icon/minecraft/stone?name=Stone",
+        "lore": []
+      }
+    ],
+    "armor": [null, null, null, null],
+    "offhand": [null],
+    "enderChest": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+  },
+  "xpLevel": 12,
+  "health": 19,
+  "healthMax": 20,
+  "food": 17,
+  "saturation": 3.5
+}
+```
+
+Items may also contain `damage`, `maxDamage` and
+`enchantments: [{ "id": "minecraft:sharpness", "lvl": 3, "name": "Острота" }]`.
+`icon` is a ready URL or `null`.
+
+## 5. `GET /api/mobile/wallet?limit=50&offset=0`
+
+Auth required. `limit` 1..100 (default 50), `offset` >= 0 (default 0). Newest first.
+`total` is the total number of ledger entries, not the page size.
+
+```json
+{
+  "bld": 1234,
+  "chips": 100,
+  "entries": [
+    {
+      "id": 1,
+      "currency": "bld",
+      "amount": 10,
+      "balanceAfter": 1234,
+      "reason": "Ежедневный бонус",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "total": 123
+}
+```
+
+## 6. `GET /api/mobile/notifications?limit=50&offset=0`
+
+Auth required. `limit` 1..100 (default 50), `offset` >= 0 (default 0). Newest first.
+`unread` counts all unread notifications, `total` counts all notifications.
+`readAt` is ISO or `null`. Marking read stays on `POST /api/notifications/read`
+(`{ "ids": [1,2] }` or `{ "all": true }`); that endpoint is unchanged.
+
+```json
+{
+  "unread": 3,
+  "items": [
+    {
+      "id": 1,
+      "type": "friend",
+      "title": "Заявка в друзья",
+      "body": "…",
+      "link": "/profile/x",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "readAt": null
+    }
+  ],
+  "total": 42
+}
+```
+
+## 7. `GET /api/mobile/seasons/[number]`
+
+Public, matching `/seasons/[number]`. `number` is the season number, not the DB id.
+Unknown number → `404`. The response aggregates the season header, the
+results page (timeline, rewards, winners) and the build link. Screenshots and chat
+are not copied: use the returned `resources.photos` / `resources.chat`, which point
+at the existing site APIs with the correct DB `season.id`.
+
+```json
+{
+  "id": 1,
+  "number": 1,
+  "name": "АлопецияКрафт Сезон 1",
+  "description": null,
+  "isActive": false,
+  "modpackUrl": null,
+  "createdAt": "2026-09-22T08:02:00.000Z",
+  "mapUrl": "http://127.0.0.1:8100",
+  "results": {
+    "events": [
+      {
+        "id": 1,
+        "title": "Старт сезона",
+        "description": "…",
+        "startsAt": "2026-01-01T00:00:00.000Z",
+        "endsAt": null,
+        "icon": "🚀"
+      }
+    ],
+    "rewards": [
+      {
+        "id": 1,
+        "place": 1,
+        "title": "Первое место",
+        "description": "…",
+        "rewardBld": 100,
+        "rewardChips": 10
+      }
+    ],
+    "winners": [
+      {
+        "id": 1,
+        "place": 1,
+        "nickname": "AlexMilash",
+        "note": null,
+        "rewardBld": 100,
+        "rewardChips": 10
+      }
+    ],
+    "totalRewardBld": 100,
+    "totalRewardChips": 10
+  },
+  "counts": { "photos": 4, "chatMessages": 0 },
+  "resources": {
+    "photos": "/api/photos?seasonId=1&limit=24&offset=0",
+    "chat": "/api/chat?seasonId=1&limit=50"
+  }
+}
+```
+
+`mapUrl` is the server-side `BLUEMAP_URL` (default `http://127.0.0.1:8100`). On the
+Android emulator/phone, the client must use a host reachable from the device (the
+same host as the site API, usually with port `8100`). Photo counts respect photo
+visibility: guests see the public count, authenticated users see all.
+
+## Testing
+
+Use a cookie jar and the test account against `http://127.0.0.1:3001`:
+
+```bash
+export E2E_NICK=e2e_runner
+# export E2E_PASSWORD=... (from the private build brief)
+curl -s -c /tmp/ac.cookies http://127.0.0.1:3001/api/auth/csrf -o /tmp/ac-csrf.json
+CSRF=$(python3 -c 'import json;print(json.load(open("/tmp/ac-csrf.json"))["csrfToken"])')
+curl -s -b /tmp/ac.cookies -c /tmp/ac.cookies -X POST \
+  http://127.0.0.1:3001/api/auth/callback/credentials \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-urlencode "csrfToken=$CSRF" \
+  --data-urlencode "nickname=$E2E_NICK" \
+  --data-urlencode "password=$E2E_PASSWORD" \
+  --data-urlencode 'callbackUrl=http://127.0.0.1:3001/'
+curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/me
+```
+
+Verify `401` for guests on private endpoints, `404` for unknown profiles/seasons.

@@ -4,19 +4,12 @@ import { db } from "@/lib/db";
 import { seasons, users, playerInventories, inventorySnapshots } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import Header from "@/components/Header";
-import InventoryGrid, {
-  type PreparedContainers,
-  type PreparedStack,
-} from "@/components/InventoryGrid";
+import InventoryGrid from "@/components/InventoryGrid";
 import SnapshotHistory, {
   type SnapshotSummary,
 } from "@/components/SnapshotHistory";
-import {
-  parseInventoryData,
-  type InventoryData,
-  type InventoryStack,
-} from "@/lib/inventory";
-import { iconKey, localizeEnchantment, localizeItemSmart, resolveItemIcons } from "@/lib/mcAssets";
+import { parseInventoryData } from "@/lib/inventory";
+import { prepareInventory } from "@/lib/inventoryPrepare";
 
 const CONTAINER_KEYS = ["main", "armor", "offhand", "enderChest"] as const;
 
@@ -34,63 +27,6 @@ const CONTAINER_KEYS = ["main", "armor", "offhand", "enderChest"] as const;
  * Страница личная: данные инвентаря привязаны к нику Minecraft владельца
  * аккаунта (ключ — ник в нижнем регистре), поэтому без логина недоступна.
  */
-
-interface Props {
-  containers: PreparedContainers;
-  xpLevel?: number;
-  health?: number;
-  healthMax?: number;
-  food?: number;
-  saturation?: number;
-}
-
-async function prepareInventory(data: InventoryData): Promise<Props> {
-  // Собираем все стеки и id заклинаний — переводы резолвим пачками, а не по одному.
-  const stacks: InventoryStack[] = [];
-  const enchantIds = new Set<string>();
-  for (const key of CONTAINER_KEYS) {
-    for (const stack of data.containers[key]) {
-      if (!stack) continue;
-      stacks.push(stack);
-      for (const e of stack.enchantments ?? []) enchantIds.add(e.id);
-    }
-  }
-
-  const [icons, enchantmentNames] = await Promise.all([
-    resolveItemIcons(stacks),
-    Promise.all(
-      [...enchantIds].map(async (id) => [id, await localizeEnchantment(id)] as const)
-    ).then((pairs) => new Map(pairs)),
-  ]);
-
-  const prepOne = async (stack: InventoryStack | null): Promise<PreparedStack | null> => {
-    if (!stack) return null;
-    const [name, enchNames] = await Promise.all([
-      localizeItemSmart(stack.id, stack.name),
-      Promise.all((stack.enchantments ?? []).map((e) => enchantmentNames.get(e.id) ?? null)),
-    ]);
-    return {
-      ...stack,
-      icon: icons.get(iconKey(stack.id, stack.name)) ?? null,
-      name,
-      enchantmentNames: enchNames.length ? enchNames : undefined,
-    };
-  };
-
-  const containers = {} as PreparedContainers;
-  for (const key of CONTAINER_KEYS) {
-    containers[key] = await Promise.all(data.containers[key].map(prepOne));
-  }
-
-  return {
-    containers: containers as PreparedContainers,
-    xpLevel: data.xpLevel,
-    health: data.health,
-    healthMax: data.healthMax,
-    food: data.food,
-    saturation: data.saturation,
-  };
-}
 
 function Vital({ icon, value, color }: { icon: string; value: string; color: string }) {
   return (

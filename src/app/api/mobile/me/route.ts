@@ -7,11 +7,14 @@ import {
   notifications,
   playerInventories,
   playersOnline,
+  userFrames,
   users,
   walletLedger,
 } from "@/lib/db/schema";
 import { parseInventoryData } from "@/lib/inventory";
+import { countAudio, countPhotos } from "@/lib/wallPreview";
 import {
+  mobileProfileFields,
   occupiedSlotCount,
   type MobileFriend,
   type MobileInventorySummary,
@@ -48,6 +51,14 @@ export async function GET() {
         skinUrl: users.skinUrl,
         bld: users.bld,
         chips: users.chips,
+        role: users.role,
+        createdAt: users.createdAt,
+        nickColor: users.nickColor,
+        profileBg: users.profileBg,
+        profileBgImage: users.profileBgImage,
+        profileFrame: users.profileFrame,
+        socials: users.socials,
+        profileLayout: users.profileLayout,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -59,8 +70,18 @@ export async function GET() {
     // Друзья — принятые записи, где я с любой стороны пары.
     const friendPair = or(eq(friendsTable.userId, userId), eq(friendsTable.friendId, userId));
 
-    const [friendRows, incomingRow, unreadRow, inventoryRow, walletRows, notificationRows, onlineRows] =
-      await Promise.all([
+    const [
+      friendRows,
+      incomingRow,
+      unreadRow,
+      inventoryRow,
+      walletRows,
+      notificationRows,
+      onlineRows,
+      frameRows,
+      photoCount,
+      audioCount,
+    ] = await Promise.all([
         db
           .select({
             userId: friendsTable.userId,
@@ -121,6 +142,13 @@ export async function GET() {
           .limit(RECENT_LIMIT)
           .all(),
         db.select({ nickname: playersOnline.nickname }).from(playersOnline).all(),
+        db
+          .select({ frameId: userFrames.frameId })
+          .from(userFrames)
+          .where(eq(userFrames.userId, userId))
+          .all(),
+        countPhotos(userId),
+        countAudio(userId),
       ]);
 
     const otherIds = [
@@ -181,12 +209,19 @@ export async function GET() {
       skinUrl: me.skinUrl ?? null,
       bld: me.bld,
       chips: me.chips,
+      ...mobileProfileFields(me, new Set(frameRows.map((frame) => frame.frameId))),
       friends,
       friendRequests: incomingRow?.total ?? 0,
       unreadNotifications: unreadRow?.total ?? 0,
       inventory: inventorySummary,
       wallet,
       notifications: notificationItems,
+      counts: {
+        friends: friendRows.length,
+        photos: photoCount,
+        audio: audioCount,
+      },
+      online: onlineSet.has(me.nickname.toLowerCase()),
     };
 
     return NextResponse.json(payload, {
