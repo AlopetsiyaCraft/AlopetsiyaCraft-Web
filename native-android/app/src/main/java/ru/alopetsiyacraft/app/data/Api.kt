@@ -171,11 +171,34 @@ object Api {
         }
 
     /** Возвращает null при успехе или текст ошибки. */
-    suspend fun sendChat(context: Context, message: String, seasonId: Int?): String? =
+    suspend fun buy(context: Context, productId: Int): String? = withContext(Dispatchers.IO) {
+        val root = base(context) ?: return@withContext "Не задан адрес сервера"
+        try {
+            val payload = json.encodeToString(BuyRequest.serializer(), BuyRequest(productId))
+            val req = request("$root/api/shop/buy", Prefs.cookies(context))
+                .post(payload.toRequestBody(JSON_TYPE))
+                .build()
+            client.newCall(req).execute().use { response ->
+                saveCookies(context, response)
+                if (response.isSuccessful) null
+                else {
+                    val body = response.body?.string().orEmpty()
+                    val message = runCatching {
+                        json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content
+                    }.getOrNull()
+                    message ?: "Не удалось купить (${response.code})"
+                }
+            }
+        } catch (e: Exception) {
+            e.message ?: "Ошибка сети"
+        }
+    }
+
+    suspend fun sendChat(context: Context, message: String, seasonId: Int?, replyToId: Long? = null): String? =
         withContext(Dispatchers.IO) {
             val root = base(context) ?: return@withContext "Не задан адрес сервера"
             try {
-                val payload = json.encodeToString(ChatRequest.serializer(), ChatRequest(message, seasonId))
+                val payload = json.encodeToString(ChatRequest.serializer(), ChatRequest(message, seasonId, replyToId))
                 val req = request("$root/api/chat", Prefs.cookies(context))
                     .post(payload.toRequestBody(JSON_TYPE))
                     .build()
@@ -221,6 +244,18 @@ object Api {
 
     suspend fun audio(context: Context): List<AudioTrack>? =
         getJson(context, "/api/audio", cookies = true)
+
+    /** Скачивает файл трека с cookie-сессией (MediaPlayer не умеет cookie). */
+    suspend fun downloadTrack(context: Context, id: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val root = base(context) ?: return@withContext null
+        val req = request("$root/api/audio/$id/file", Prefs.cookies(context)).get().build()
+        client.newCall(req).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            val body = response.body ?: return@withContext null
+            if (body.contentLength() > 40L * 1024 * 1024) return@withContext null
+            body.bytes()
+        }
+    }
 
     fun logout(context: Context) {
         Prefs.setCookies(context, null)

@@ -48,6 +48,12 @@ data class Session(
 )
 
 @Serializable
+data class ChatReply(
+    val nickname: String = "",
+    val message: String = "",
+)
+
+@Serializable
 data class ChatMessage(
     val id: Long = 0,
     val nickname: String = "",
@@ -55,6 +61,8 @@ data class ChatMessage(
     val source: String? = null,
     val createdAt: String? = null,
     val skinUrl: String? = null,
+    val replyToId: Long? = null,
+    val replyTo: ChatReply? = null,
 )
 
 @Serializable
@@ -72,7 +80,11 @@ data class LoginRequest(
 data class ChatRequest(
     val message: String,
     @SerialName("seasonId") val seasonId: Int? = null,
+    @SerialName("replyToId") val replyToId: Long? = null,
 )
+
+@Serializable
+data class BuyRequest(val productId: Int)
 
 @Serializable
 data class GalleryItem(
