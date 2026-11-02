@@ -246,6 +246,9 @@ fun PhotoLightbox(
                             context.startActivity(Intent.createChooser(send, "Поделиться фото"))
                         },
                     )
+                    // Site's information panel has its own 2 dp border-top; the
+                    // photo bar's border is separate, above this line.
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(McColors.Border))
                     MetaBlock(photo)
                     if (isLoggedIn) {
                         CommentsSection(
@@ -345,20 +348,20 @@ private fun PhotoArea(
             icon = R.drawable.ic_close,
             description = "Закрыть",
             onClick = onClose,
-            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
         )
         if (count > 1) {
             LightboxArrow(
                 icon = R.drawable.ic_chevron_left_round,
                 description = "Предыдущее фото",
                 onClick = onPrev,
-                modifier = Modifier.align(Alignment.CenterStart).padding(14.dp),
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
             )
             LightboxArrow(
                 icon = R.drawable.ic_chevron_right_round,
                 description = "Следующее фото",
                 onClick = onNext,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(14.dp),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
             )
             Box(
                 Modifier
@@ -900,7 +903,11 @@ private fun CommentComposerDialog(
                     )
                 }
             }
-            Column(Modifier.padding(12.dp)) {
+            Column(
+                Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 12.dp, bottom = 14.dp),
+            ) {
                 BasicTextField(
                     value = text,
                     onValueChange = onTextChange,
@@ -977,7 +984,6 @@ private fun CommentComposerDialog(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
-                Spacer(Modifier.height(14.dp))
             }
         }
     }

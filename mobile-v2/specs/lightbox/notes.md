@@ -65,3 +65,23 @@ gesture bar, and the dark backdrop is drawn behind the system bar areas.
 - No comment edit/delete (the site has none in this lightbox).
 - The app lightbox opens from the current gallery list, so the counter reflects that list (7 for
   logged-in all seasons, 1 in a season filter, 6 for guests).
+
+## QA re-review follow-up (latest APK)
+
+The three findings in `reviews/lightbox.md` were fixed without changing any other screen.
+
+- **Divider restored.** A separate 2 dp black line now sits between the 56 dp photo bar and the
+  74 dp meta block. Measured after install: raw rows **620–623 px** = content **266.5–268 dp**
+  (site 267–268.5 dp). The meta/comments border is at raw **768–775 px** = content
+  **340.5–344 dp** (site 341–344.5 dp).
+- **Composer height corrected.** Removed the extra 12 dp bottom padding; the panel body is now
+  top 12 / textarea 92 / gap 13 / buttons 40 / bottom 14 = 171 dp, with the 53.2 dp head:
+  panel content bottom border at raw **531–534 px** = content **444–447 px**, matching the site.
+- **Control insets corrected.** Close is at content **x 329–365 dp** (raw 658–730) with 8 dp
+  end padding; prev is content **x 14–58 dp** (raw 28–116); next is content **x 317–361 dp**
+  (raw 634–722). Sizes remain 36 / 44 dp.
+
+Re-captured `app.png`, `app-reply.png`, `app-composer.png` and the three `compare*.png` from the
+rebuilt APK at 375×812 dp. Re-verified after the layout change: next → `2 / 7`, prev → `1 / 7`,
+close returns to Gallery; reply banner, composer focus, share chooser and comment heart toggling
+remain functional. The emulator was restored to 1080×2400 / density 420.

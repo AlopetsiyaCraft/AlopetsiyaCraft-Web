@@ -45,6 +45,10 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
   is solid; achievement rails only for goal/challenge; players rows inset 2 dp.
   Re-verified: filled input glyphs, panel/input/button pixel widths, menu player card width,
   players head at x68 px, achievement rail removal, solid grass top 3 dp.
+  Lightbox QA re-review (`reviews/lightbox.md`) fixed: added the missing 2 dp divider after the
+  photo bar (content y 266.5–268 dp; meta/comments boundary 340.5–344 dp), removed 12 dp of
+  composer bottom padding (panel content bottom now 444–447 px), moved close to content
+  x329–365 dp and arrows to x14/x317. Lightbox evidence and comparisons regenerated.
 - QA: Home/Menu/Login/Register references are ready; all remaining screen references are now
   in `mobile-v2/specs/` for the next implementation batch.
 
@@ -81,22 +85,24 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
 
 ## QA — finish gate
 
-Reviewed 2026-11-03 with a fresh install of `app-debug.apk` at 375×812 dp (750×1624 px,
-density 320); emulator restored to 1080×2400 / density 420. Full reviews and independent
-captures: `mobile-v2/reviews/{home,menu,login,register,summary}.md` and
+Re-reviewed 2026-11-03 the latest `app-debug.apk` at 375×812 dp (750×1624 px, density 320);
+emulator restored to 1080×2400 / density 420. Full reviews and independent captures:
+`mobile-v2/reviews/{home,menu,login,register,gallery,lightbox,summary}.md` and
 `mobile-v2/reviews/evidence/`.
 
-- Verdicts: **Home mismatch, Menu mismatch, Login mismatch, Register mismatch.**
-- Top blockers:
-  1. Login/Register typed input text renders `#000000` on `#1b1b1b` instead of `#f4f4f4`.
-  2. All 2 dp borders are stroked centred; visible surfaces are 2 dp larger (panels 345 vs
-     343 dp, inputs 46 vs 44 dp, buttons 42 vs 39.84 dp, menu CTA 42 vs 40 dp, switch
-     38×22 vs 36×20 dp).
-  3. Home common achievement cards get a 4 dp green rail absent on the site.
-  4. Home players list row content is 4 dp wider (head 32 vs 34 dp, status right edge 342.5
-     vs 340.5 dp).
-  5. Grass strips: notches cover the site’s solid 3 dp top highlight.
-- Passing: right-side full-height menu with “МЕНЮ”/X/player card (not a bottom sheet); app
-  icon without letterboxing; no-skin PlayerHead fallback and unclipped head framing; safe
-  areas at 375×812. Font advance differences (~1.6 %) with identical line breaks were
-  accepted as rasterisation; starfield is an approximation.
+- Verdicts: **Home match, Menu match, Login match, Register match, Gallery match, Lightbox
+  match.**
+- Previous five blockers all pass on the current APK: typed input text is `#f4f4f4`; 2 dp
+  borders are inset (343 dp panels, 44 dp inputs, 39.84/40 dp buttons, 36×20 dp switch);
+  common achievement cards have no green rail; players head/status are at 34 dp/331–340.5 dp;
+  grass top 3 dp is solid `#7dbb52` with notches below.
+- Lightbox blockers fixed: bar/meta divider at content 266.5–268 dp (site 267–268.5);
+  composer panel bottom content 444–447 px / 224 dp (site 224.19); close and arrows at the
+  site x positions. No regression in photo, meta, comments, reply state or safe area.
+- Gallery matches default and “Сезон 3” filtered states; only font-advance tab widths differ
+  by 1–2 dp. Lightbox’s 67.5 dp shorter comment viewport is accepted as the safe-area
+  consequence and is not counted as compression.
+- Passing: right-side full-height menu with “МЕНЮ”/X/player card; app icon without
+  letterboxing; no-skin PlayerHead fallback and unclipped head framing; safe areas at
+  375×812. Font advance differences with identical line breaks were accepted as
+  rasterisation; starfield is an approximation.
