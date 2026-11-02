@@ -1,0 +1,230 @@
+package ru.alopetsiyacraft.app.ui.nav
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
+import ru.alopetsiyacraft.app.AppViewModel
+import ru.alopetsiyacraft.app.ui.auth.LoginScreen
+import ru.alopetsiyacraft.app.ui.auth.RegisterScreen
+import ru.alopetsiyacraft.app.ui.components.GrassLine
+import ru.alopetsiyacraft.app.ui.components.McButton
+import ru.alopetsiyacraft.app.ui.components.McInput
+import ru.alopetsiyacraft.app.ui.components.McPanel
+import ru.alopetsiyacraft.app.ui.components.mcBodyBackground
+import ru.alopetsiyacraft.app.ui.components.mcSurface
+import ru.alopetsiyacraft.app.ui.home.HomeScreen
+import ru.alopetsiyacraft.app.ui.home.HomeViewModel
+import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
+import ru.alopetsiyacraft.app.ui.theme.McColors
+import ru.alopetsiyacraft.app.ui.theme.McText
+
+@Composable
+fun AppRoot() {
+    val vm: AppViewModel = viewModel()
+    val homeVm: HomeViewModel = viewModel()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val nav = rememberNavController()
+    var menuOpen by remember { mutableStateOf(false) }
+    var showBaseUrl by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize().mcBodyBackground()) {
+        NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
+            composable("home") {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    HomeScreen(
+                        vm = homeVm,
+                        session = vm.session,
+                        me = vm.me,
+                        onOpenMenu = { menuOpen = true },
+                        onLogin = { nav.navigate("login") },
+                        onRegister = { nav.navigate("register") },
+                        onNotifications = {
+                            Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                        },
+                        onNavigate = { route ->
+                            if (route.startsWith("profile/")) {
+                                Toast.makeText(context, "Профили появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onLogoLongClick = { showBaseUrl = true },
+                        onOpenMap = {
+                            scope.launch {
+                                val url = homeVm.resolveMapUrl()
+                                if (url.isNullOrBlank()) {
+                                    Toast.makeText(context, "Карта недоступна", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }.onFailure {
+                                        Toast.makeText(context, "Нет приложения для открытия карты", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+            composable("login") {
+                LoginScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onRegister = { nav.navigate("register") },
+                    onLoggedIn = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                        homeVm.load()
+                    },
+                )
+            }
+            composable("register") {
+                RegisterScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onLogin = { nav.navigate("login") },
+                    onRegistered = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                        homeVm.load()
+                    },
+                )
+            }
+        }
+
+        MenuDrawer(
+            open = menuOpen,
+            session = vm.session,
+            me = vm.me,
+            onClose = { menuOpen = false },
+            onNavigate = { route ->
+                menuOpen = false
+                Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+            },
+            onLogin = {
+                menuOpen = false
+                nav.navigate("login")
+            },
+            onLogout = {
+                menuOpen = false
+                vm.logout()
+                homeVm.load()
+            },
+            onThemeToggle = {
+                Toast.makeText(context, "Светлая тема появится позже", Toast.LENGTH_SHORT).show()
+            },
+        )
+
+        if (showBaseUrl) {
+            BaseUrlDialog(
+                current = vm.baseUrl,
+                onDismiss = { showBaseUrl = false },
+                onSave = { value ->
+                    scope.launch {
+                        val result = vm.setBaseUrl(value)
+                        showBaseUrl = false
+                        result.onSuccess {
+                            homeVm.load()
+                            Toast.makeText(context, "Адрес сохранён", Toast.LENGTH_SHORT).show()
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Не удалось сохранить адрес", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var value by remember { mutableStateOf(current) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color(0xB3000000))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        McPanel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .clickable(enabled = false) {},
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                GrassLine()
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "АДРЕС СЕРВЕРА",
+                        style = McText.Head,
+                        color = McColors.Text,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Сайт и API. Для эмулятора — 10.0.2.2, для телефона — IP компьютера в локальной сети.",
+                        style = McText.Body12,
+                        color = McColors.TextMuted,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    McInput(
+                        value = value,
+                        onValueChange = { value = it },
+                        placeholder = "http://10.0.2.2:3001",
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        McButton(
+                            text = "Отмена",
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f),
+                        )
+                        McButton(
+                            text = "Сохранить",
+                            onClick = { onSave(value) },
+                            primary = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

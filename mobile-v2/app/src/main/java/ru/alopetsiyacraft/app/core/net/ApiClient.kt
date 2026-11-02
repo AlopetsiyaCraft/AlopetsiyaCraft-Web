@@ -1,0 +1,219 @@
+package ru.alopetsiyacraft.app.core.net
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
+import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+
+class ApiException(val status: Int, val body: String) : IOException("HTTP $status")
+
+/**
+ * All HTTP goes through one OkHttp client with a persistent cookie jar.
+ * Redirects are never followed automatically: NextAuth login depends on
+ * inspecting the 302 and its Set-Cookie headers.
+ */
+class ApiClient(
+    private val baseUrlProvider: () -> String,
+    val cookieJar: PersistentCookieJar,
+) {
+    val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        explicitNulls = false
+        encodeDefaults = true
+    }
+
+    val client: OkHttpClient = OkHttpClient.Builder()
+        .cookieJar(cookieJar)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .connectTimeout(java.time.Duration.ofSeconds(12))
+        .readTimeout(java.time.Duration.ofSeconds(25))
+        .writeTimeout(java.time.Duration.ofSeconds(25))
+        .build()
+
+    val baseUrl: String get() = baseUrlProvider()
+
+    fun absolute(path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        if (path.startsWith("http://") || path.startsWith("https://")) return path
+        val b = baseUrl.trimEnd('/')
+        return "$b/${path.trimStart('/')}"
+    }
+
+    /**
+     * Some server fields (for example `mapUrl`) contain the server's own
+     * loopback address. On an emulator/phone `127.0.0.1` is the device, so
+     * swap that host for the configured site host and keep the map port.
+     */
+    fun rewriteHost(path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        val parsed = path.toHttpUrlOrNull() ?: return path
+        if (parsed.host !in setOf("127.0.0.1", "localhost", "0.0.0.0")) return path
+        val base = baseUrl.toHttpUrlOrNull() ?: return path
+        return parsed.newBuilder().host(base.host).build().toString()
+    }
+
+    private fun url(path: String): String {
+        return if (path.startsWith("http://") || path.startsWith("https://")) path
+        else baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+    }
+
+    suspend fun get(path: String): RawResponse = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url(path))
+            .get()
+            .header("Accept", "application/json")
+            .build()
+        execute(request)
+    }
+
+    suspend fun postForm(path: String, fields: List<Pair<String, String>>): RawResponse =
+        withContext(Dispatchers.IO) {
+            val form = FormBody.Builder().apply {
+                fields.forEach { (key, value) -> add(key, value) }
+            }.build()
+            val request = Request.Builder()
+                .url(url(path))
+                .post(form)
+                .header("Accept", "application/json, text/html;q=0.9")
+                .header("Origin", baseUrl)
+                .header("Referer", baseUrl + "/")
+                .build()
+            execute(request)
+        }
+
+    suspend fun postJson(path: String, body: String): RawResponse = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url(path))
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        execute(request)
+    }
+
+    private fun execute(request: Request): RawResponse {
+        val response: Response = client.newCall(request).execute()
+        response.use {
+            return RawResponse(
+                code = it.code,
+                body = it.body?.string().orEmpty(),
+                location = it.header("Location"),
+                headers = it.headers,
+            )
+        }
+    }
+
+    suspend inline fun <reified T> getJson(path: String): T {
+        val response = get(path)
+        if (response.code !in 200..299) throw ApiException(response.code, response.body)
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun getSession(): SessionState {
+        val response = get("/api/auth/session")
+        if (!response.isSuccessful) return SessionState()
+        val trimmed = response.body.trim()
+        if (trimmed.isEmpty() || trimmed == "null") return SessionState()
+        val element = json.parseToJsonElement(trimmed)
+        if (element !is JsonElement) return SessionState()
+        val obj = runCatching { element.jsonObject }.getOrNull() ?: return SessionState()
+        val userElement = obj["user"] ?: return SessionState()
+        if (userElement is kotlinx.serialization.json.JsonNull) return SessionState()
+        return runCatching {
+            SessionState(user = json.decodeFromJsonElement(SessionUser.serializer(), userElement))
+        }.getOrDefault(SessionState())
+    }
+
+    suspend fun getMobileSummary(): MobileSummary = getJson("/api/mobile/summary")
+    suspend fun getPlayers(): List<PlayerDto> = getJson("/api/players")
+    suspend fun getSeasons(): List<SeasonDto> = getJson("/api/seasons")
+    suspend fun getSeason(number: Int): SeasonDetailDto = getJson("/api/mobile/seasons/$number")
+    suspend fun getAchievements(limit: Int = 24): List<AchievementDto> =
+        getJson("/api/achievements/latest?limit=$limit")
+    suspend fun getChat(limit: Int = 50): List<ChatMessageDto> =
+        getJson("/api/chat?limit=$limit")
+
+    suspend fun sendChat(message: String) {
+        val response = postJson("/api/chat", json.encodeToString(ChatPostRequest(message)))
+        if (!response.isSuccessful) throw IOException("Не удалось отправить сообщение")
+    }
+    suspend fun getMe(): MeDto = getJson("/api/mobile/me")
+
+    suspend fun login(nickname: String, password: String): SessionState {
+        val csrf = runCatching { getJson<CsrfResponse>("/api/auth/csrf").csrfToken }
+            .getOrElse { throw IOException("Не удалось получить CSRF-токен") }
+        if (csrf.isBlank()) throw IOException("Пустой CSRF-токен")
+
+        val response = postForm(
+            "/api/auth/callback/credentials",
+            listOf(
+                "csrfToken" to csrf,
+                "nickname" to nickname,
+                "password" to password,
+                "callbackUrl" to "/",
+            ),
+        )
+        // NextAuth returns 302 on both success and failure; the session is the
+        // only reliable signal, so always ask for it afterwards.
+        val session = getSession()
+        if (!session.isLoggedIn) {
+            val location = response.location.orEmpty()
+            if (response.code == 429) throw IOException("Слишком много попыток. Подождите.")
+            if (location.contains("TooMany") || location.contains("rate")) {
+                throw IOException("Слишком много попыток. Подождите.")
+            }
+            throw IOException("Неверный никнейм или пароль")
+        }
+        return session
+    }
+
+    suspend fun register(nickname: String, password: String): Long {
+        val body = json.encodeToString(RegisterRequest(nickname, password))
+        val response = postJson("/api/auth/register", body)
+        if (response.code !in 200..299) {
+            val message = runCatching {
+                json.decodeFromString<RegisterResponse>(response.body).error
+            }.getOrNull()
+            throw IOException(message ?: "Не удалось зарегистрироваться")
+        }
+        val parsed = runCatching { json.decodeFromString<RegisterResponse>(response.body) }.getOrNull()
+        return parsed?.userId ?: 0L
+    }
+
+    suspend fun signOut() {
+        val csrf = runCatching { getJson<CsrfResponse>("/api/auth/csrf").csrfToken }.getOrNull()
+        if (!csrf.isNullOrBlank()) {
+            runCatching {
+                postForm(
+                    "/api/auth/signout",
+                    listOf("csrfToken" to csrf, "callbackUrl" to "/"),
+                )
+            }
+        }
+        cookieJar.clear()
+    }
+
+    data class RawResponse(
+        val code: Int,
+        val body: String,
+        val location: String?,
+        val headers: okhttp3.Headers,
+    ) {
+        val isSuccessful: Boolean get() = code in 200..299
+    }
+}
