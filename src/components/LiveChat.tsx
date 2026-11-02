@@ -293,7 +293,6 @@ export default function LiveChat({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Написать сообщение…"
-                aria-label="Сообщение в чат"
                 maxLength={500}
                 className="mc-input flex-1"
               />
@@ -310,11 +309,11 @@ export default function LiveChat({
           <div className="text-sm text-[var(--text-secondary)]">
             Чтобы писать сообщения,{" "}
             <Link href="/auth/login" className="font-semibold text-[var(--mc-green-light)] hover:underline">
-              войди
+              войдите
             </Link>{" "}
             или{" "}
             <Link href="/auth/register" className="font-semibold text-[var(--mc-green-light)] hover:underline">
-              зарегистрируйся
+              зарегистрируйтесь
             </Link>
           </div>
         )}

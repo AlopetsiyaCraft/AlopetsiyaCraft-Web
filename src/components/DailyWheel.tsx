@@ -318,40 +318,22 @@ export default function DailyWheel({
 
   const available = isLoggedIn && !spinning && !nextSpinAt;
   const winnerIndex = result?.index ?? null;
-  const countdown = remaining === null ? "--:--:--" : formatCountdown(remaining);
 
   return (
-    <details className="mc-panel group block overflow-hidden">
-      <summary className="flex cursor-pointer list-none items-center gap-3 bg-[var(--card-alt)] px-3 py-2.5 shadow-[inset_0_2px_0_var(--pixel-hi)] [&::-webkit-details-marker]:hidden">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--mc-gold)] text-[0.7rem] leading-none text-[#3a2c06]">
+    <section className="mc-panel overflow-hidden">
+      <div className="mc-head">
+        <span className="flex h-5 w-5 items-center justify-center bg-[var(--mc-gold)] text-[0.7rem] leading-none text-[#3a2c06]">
           ★
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[0.8rem] font-bold uppercase tracking-[0.1em]">
-            Ежедневный бонус
-          </span>
-          <span className="block truncate text-[0.68rem] normal-case tracking-normal text-[var(--text-muted)]">
-            {nextSpinAt ? (
-              <>
-                Следующая попытка через{" "}
-                <span className="font-mono text-[var(--mc-green-light)]">{countdown}</span>
-              </>
-            ) : (
-              "Один прокрут в сутки"
-            )}
-          </span>
+        Ежедневный бонус
+        <span className="ml-auto flex items-center gap-1.5 text-[0.6rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+          <span className="mc-chip px-1.5 py-0 text-[0.55rem]">раз в день</span>
         </span>
-        <span className="mc-btn shrink-0 px-2.5 py-1 text-[0.68rem] group-open:hidden">
-          {!isLoggedIn ? "Открыть" : spinning ? "Крутим…" : nextSpinAt ? "Ждать" : "Крутить"}
-        </span>
-        <span className="mc-btn hidden shrink-0 px-2.5 py-1 text-[0.68rem] group-open:inline-flex">
-          Свернуть
-        </span>
-      </summary>
+      </div>
 
-      <div className="grid gap-6 border-t-2 border-black p-4 sm:p-6 lg:grid-cols-[minmax(0,20rem)_1fr] lg:items-center lg:gap-8">
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,24rem)_1fr] lg:items-center lg:gap-10">
         {/* Колесо */}
-        <div className="mx-auto w-full max-w-[19rem] select-none sm:max-w-[21rem] lg:max-w-[20rem]">
+        <div className="mx-auto w-full max-w-[21rem] select-none sm:max-w-[23rem]">
           <div className="relative aspect-square">
             {/* Указатель */}
             <div className="pointer-events-none absolute left-1/2 top-0 z-30 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-black bg-[var(--mc-gold)] shadow-[0_4px_0_rgba(0,0,0,0.45)]">
@@ -422,6 +404,9 @@ export default function DailyWheel({
                   <span className="text-[0.62rem] font-bold tracking-[0.04em]">
                     {spinning ? "…" : nextSpinAt ? "ЖДИ" : "КРУТИТЬ"}
                   </span>
+                  {!spinning && !nextSpinAt && (
+                    <span className="text-[0.45rem] font-normal opacity-80">1 прокрут</span>
+                  )}
                 </button>
               ) : (
                 <Link
@@ -460,11 +445,21 @@ export default function DailyWheel({
           </div>
         </div>
 
-        {/* Статус: одно описание, результат и обратный отсчёт */}
-        <div className="flex flex-col gap-3">
-          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            Один бесплатный прокрут в сутки: болды на покупки и фишки для казино.
-          </p>
+        {/* Текст и статус */}
+        <div className="flex flex-col gap-4">
+          <div>
+            <h2 className="mc-title text-2xl sm:text-3xl">Крути и забирай</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+              Один бесплатный прокрут в сутки. Внутри — болды на покупки на сайте и
+              фишки для казино в Minecraft.
+            </p>
+          </div>
+
+          {!isLoggedIn && (
+            <p className="text-sm text-[var(--text-muted)]">
+              Войди в аккаунт, чтобы крутить колесо и забирать призы.
+            </p>
+          )}
 
           {result && (
             <div className="mc-inset flex items-center gap-3 p-3" role="status">
@@ -472,25 +467,49 @@ export default function DailyWheel({
                 <PrizeIcon kind={result.kind} className="h-6 w-6" />
               </span>
               <div className="min-w-0">
-                <div className="text-[0.62rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                <div className="text-[0.58rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Выпало
                 </div>
                 <div className="font-mono text-xl leading-tight text-[var(--mc-gold)]">
                   +{dailyPrizeLabel(result)}
                 </div>
-                <div className="text-[0.62rem] text-[var(--text-muted)]">Уже на балансе</div>
+                <div className="text-[0.6rem] text-[var(--text-muted)]">Уже на балансе</div>
               </div>
             </div>
           )}
 
           {error && (
-            <p
-              role="alert"
-              className="border-2 border-black bg-[rgba(214,69,69,0.16)] px-3 py-2 text-sm text-[var(--mc-red)]"
-            >
+            <p className="border-2 border-black bg-[rgba(214,69,69,0.16)] px-3 py-2 text-sm text-[var(--mc-red)]">
               {error}
             </p>
           )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            {!isLoggedIn ? (
+              <Link href={LOGIN_HREF} className="mc-btn mc-btn-primary">
+                Войти и крутить
+              </Link>
+            ) : spinning ? (
+              <button type="button" disabled className="mc-btn mc-btn-primary">
+                Крутим…
+              </button>
+            ) : nextSpinAt ? (
+              <div className="mc-inset flex items-center gap-2 px-3 py-2">
+                <span className="text-[0.58rem] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Следующая
+                  <br />
+                  попытка через
+                </span>
+                <span className="font-mono text-lg leading-none text-[var(--mc-green-light)]">
+                  {remaining === null ? "--:--:--" : formatCountdown(remaining)}
+                </span>
+              </div>
+            ) : (
+              <button type="button" onClick={spin} className="mc-btn mc-btn-primary">
+                Крутить колесо
+              </button>
+            )}
+          </div>
 
           {isLoggedIn && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.68rem] text-[var(--text-muted)]">
@@ -510,6 +529,6 @@ export default function DailyWheel({
           )}
         </div>
       </div>
-    </details>
+    </section>
   );
 }

@@ -29,6 +29,9 @@ export default async function SeasonsPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <h1 className="mc-title text-3xl sm:text-4xl">Все сезоны</h1>
+          <span className="mc-chip text-[0.65rem] text-[var(--text-secondary)]">
+            Всего: {allSeasons.length}
+          </span>
         </div>
 
         {allSeasons.length === 0 ? (

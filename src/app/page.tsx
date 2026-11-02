@@ -1,10 +1,11 @@
 import { auth } from "@/lib/auth";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
-import { achievements, seasons, users } from "@/lib/db/schema";
+import { achievements, playersOnline, seasons, users } from "@/lib/db/schema";
 import { desc, eq, count } from "drizzle-orm";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
+import ServerIp from "@/components/mc/ServerIp";
 import DockedChat from "@/components/DockedChat";
 import PlayersOnline from "@/components/PlayersOnline";
 import AchievementsPanel from "@/components/achievements/AchievementsPanel";
@@ -16,10 +17,11 @@ import BlueMapSkeleton from "@/components/BlueMapSkeleton";
 
 export default async function Home() {
   const session = await auth();
-  const [allSeasons, userRows, achievementRows] = await Promise.all([
+  const [allSeasons, userRows, achievementRows, onlineRows] = await Promise.all([
     db.select().from(seasons).orderBy(desc(seasons.number)).all(),
     db.select({ total: count() }).from(users).get(),
     db.select({ total: count() }).from(achievements).get(),
+    db.select({ total: count() }).from(playersOnline).get(),
   ]);
 
   let user = null;
@@ -46,6 +48,7 @@ export default async function Home() {
           activeSeason={activeSeason?.number ?? null}
           totalPlayers={userRows?.total ?? 0}
           totalAchievements={achievementRows?.total ?? 0}
+          online={onlineRows?.total ?? 0}
         />
 
         {/* Как зайти */}
@@ -64,7 +67,7 @@ export default async function Home() {
                 {
                   n: 1,
                   title: "Открой Minecraft",
-                  text: "Любой лаунчер.",
+                  text: "Java Edition 1.21.1, любой лаунчер.",
                 },
                 {
                   n: 2,
@@ -87,6 +90,12 @@ export default async function Home() {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="flex flex-col gap-3 border-t-2 border-black bg-[var(--card-alt)] p-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                Адрес сервера
+              </span>
+              <ServerIp compact />
             </div>
           </div>
         </section>

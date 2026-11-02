@@ -9,27 +9,32 @@ export default function Hero({
   activeSeason,
   totalPlayers,
   totalAchievements,
+  online,
 }: {
   activeSeason: number | null;
   totalPlayers: number;
   totalAchievements: number;
+  online: number;
 }) {
   return (
     <section className="mc-hero-bg force-dark relative overflow-hidden border-b-2 border-black">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="min-w-0">
-            <p className="mb-4 text-[0.68rem] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="mc-chip text-[0.65rem] text-[var(--mc-green-light)]">
+                <span className="h-2 w-2 animate-pulse bg-[var(--mc-green-light)]" aria-hidden />
+                {online > 0 ? `В сети: ${online}` : "Сервер онлайн"}
+              </span>
               {activeSeason != null && (
-                <>
+                <span className="mc-chip text-[0.65rem] text-[var(--mc-gold)]">
                   Сезон {activeSeason}
-                  <span className="mx-1.5" aria-hidden>
-                    ·
-                  </span>
-                </>
+                </span>
               )}
-              Java 1.21.1
-            </p>
+              <span className="mc-chip text-[0.65rem] text-[var(--text-secondary)]">
+                Java 1.21.1
+              </span>
+            </div>
 
             <h1 className="mc-title text-[clamp(1.9rem,8vw,4rem)] text-[var(--text)]">
               Алопеция<span className="text-[var(--mc-green-light)]">Крафт</span>
@@ -64,11 +69,22 @@ export default function Hero({
               </span>
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-3">
               <Stat label="Игроков" value={totalPlayers} tone="text-[var(--mc-green-light)]" />
+              <Stat label="Сейчас в сети" value={online} tone="text-[var(--mc-gold)]" />
               <Stat label="Достижений" value={totalAchievements} tone="text-[var(--mc-blue)]" />
               <Stat label="Сезонов" value={activeSeason ?? 0} tone="text-[var(--text)]" />
             </dl>
+
+            <div className="mc-inset mt-4 px-3 py-2.5">
+              <div className="text-[0.62rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Статус
+              </div>
+              <div className="mt-1 flex items-center gap-2 text-sm text-[var(--mc-green-light)]">
+                <span className="h-2 w-2 animate-pulse bg-[var(--mc-green-light)]" aria-hidden />
+                Сервер принимает игроков
+              </div>
+            </div>
           </div>
         </div>
       </div>

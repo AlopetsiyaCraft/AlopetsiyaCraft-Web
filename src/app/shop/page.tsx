@@ -5,7 +5,6 @@ import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import Header from "@/components/Header";
 import DailyWheel from "@/components/DailyWheel";
-import PixelIcon from "@/components/mc/PixelIcon";
 import ShopCatalog, {
   type ShopOrderView,
   type ShopProduct,
@@ -143,8 +142,8 @@ export default async function ShopPage() {
         isLoggedIn={!!session}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="mc-title text-3xl sm:text-4xl">Магазин</h1>
             <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
@@ -163,7 +162,8 @@ export default async function ShopPage() {
           />
         </div>
 
-        <ShopCatalog          products={products}
+        <ShopCatalog
+          products={products}
           initialBld={user?.bld ?? 0}
           isLoggedIn={!!session}
           initialOrders={orders}
@@ -176,8 +176,8 @@ export default async function ShopPage() {
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="mc-panel flex items-start gap-3 p-5">
-              <div className="mc-inset flex h-12 w-12 shrink-0 items-center justify-center">
-                <PixelIcon name="disc" className="h-7 w-7" />
+              <div className="mc-inset flex h-12 w-12 shrink-0 items-center justify-center text-2xl">
+                💿
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold uppercase tracking-[0.08em]">
@@ -198,8 +198,8 @@ export default async function ShopPage() {
             </div>
 
             <div className="mc-panel flex items-start gap-3 p-5">
-              <div className="mc-inset flex h-12 w-12 shrink-0 items-center justify-center">
-                <PixelIcon name="chips" className="h-7 w-7" />
+              <div className="mc-inset flex h-12 w-12 shrink-0 items-center justify-center text-2xl">
+                🎰
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold uppercase tracking-[0.08em]">

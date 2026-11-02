@@ -46,14 +46,11 @@ export default function PlayersOnline() {
   }
 
   useEffect(() => {
-    // Первый запрос — на следующем такте: setState прямо в теле эффекта
-    // даёт каскадный рендер (react-hooks/set-state-in-effect).
-    const first = window.setTimeout(fetchPlayers, 0);
+    // первичная загрузка и поллинг — побочный эффект, setState внутри fetchPlayers()
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchPlayers();
     const interval = setInterval(fetchPlayers, 10000);
-    return () => {
-      window.clearTimeout(first);
-      clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   const onlineCount = players.filter((p) => p.status !== "offline").length;
@@ -65,15 +62,19 @@ export default function PlayersOnline() {
   return (
     <Panel className="overflow-hidden">
       <PanelHead
-        title="Игроки"
+        title={
+          <>
+            Игроки <span className="text-[var(--mc-green-light)]">{players.length}</span>
+          </>
+        }
         icon={
           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
             <path strokeLinecap="square" d="M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8m13 9v-1a4 4 0 00-3-3.87M16 3.13A4 4 0 0119 7a4 4 0 01-3 3.87" />
           </svg>
         }
         right={
-          <span className="text-[0.66rem] normal-case tracking-normal text-[var(--text-muted)]">
-            {onlineCount} в сети
+          <span className="mc-chip text-[0.6rem] text-[var(--mc-green-light)]">
+            {onlineCount > 0 ? `${onlineCount} в сети` : "никого"}
           </span>
         }
       />

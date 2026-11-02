@@ -69,7 +69,7 @@ export default function HomeScreenshots() {
           showSkeleton ? (
             <div className="grid grid-cols-2 gap-2" aria-busy="true" aria-label="Загрузка скриншотов">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="mc-skeleton aspect-video w-full" />
+                <div key={i} className="mc-skeleton aspect-video w-full rounded-[3px]" />
               ))}
             </div>
           ) : (
@@ -84,7 +84,7 @@ export default function HomeScreenshots() {
                 key={photo.id}
                 href={`/gallery?photo=${photo.id}`}
                 title={photo.caption || photo.originalName}
-                className="block overflow-hidden border-2 border-black bg-black shadow-[2px_2px_0_rgba(0,0,0,.55)]"
+                className="block overflow-hidden rounded-[4px] border-2 border-black bg-black shadow-[2px_2px_0_rgba(0,0,0,.55)]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

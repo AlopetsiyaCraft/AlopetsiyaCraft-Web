@@ -100,13 +100,13 @@ export default function PhotoTab({
         : photos.filter((p) => p.albumId === albumFilter);
 
   const chips: Array<{ key: number | "none" | "all"; label: string }> = [
-    { key: "all", label: "Все фото" },
+    { key: "all", label: `Все фото (${photos.length})` },
     ...photos.some((p) => p.albumId === null)
       ? [{ key: "none" as const, label: "Без альбома" }]
       : [],
     ...albums.map((a) => ({
       key: a.id,
-      label: a.name,
+      label: `${a.name} (${a.photoCount})`,
     })),
   ];
 
@@ -139,7 +139,6 @@ export default function PhotoTab({
                 onChange={(e) => setNewAlbumName(e.target.value)}
                 maxLength={60}
                 placeholder="Название нового альбома"
-                aria-label="Название нового альбома"
                 className="mc-input flex-1 text-sm"
               />
               <button
@@ -150,11 +149,7 @@ export default function PhotoTab({
                 Создать
               </button>
             </div>
-            {albumMsg && (
-              <p role="status" className="mt-2 text-sm text-[var(--text-secondary)]">
-                {albumMsg}
-              </p>
-            )}
+            {albumMsg && <p className="mt-2 text-sm text-[var(--text-secondary)]">{albumMsg}</p>}
             <p className="mt-2 text-xs text-[var(--text-muted)]">
               Альбом не обязателен — главное, чтобы фото было привязано к сезону (тогда оно появится в галерее).
             </p>
@@ -179,7 +174,7 @@ export default function PhotoTab({
       {loading ? (
         <div className="text-[var(--text-muted)] text-sm py-8 text-center">Загрузка…</div>
       ) : error ? (
-        <div role="alert" className="text-[var(--mc-red)] text-sm py-8 text-center">{error}</div>
+        <div className="text-[var(--mc-red)] text-sm py-8 text-center">{error}</div>
       ) : filtered.length === 0 ? (
         <div className="mc-inset py-10 text-center text-[var(--text-muted)] text-sm">
           {isOwn ? "Пока нет фото. Загрузи первое — не забудь выбрать сезон!" : "У этого игрока пока нет фото."}
