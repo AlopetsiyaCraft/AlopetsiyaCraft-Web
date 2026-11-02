@@ -1,8 +1,14 @@
 "use server";
 
 import { AuthError } from "next-auth";
+import { headers } from "next/headers";
 import { signIn } from "@/lib/auth";
 import { registerUser } from "@/lib/registerUser";
+import {
+  clientIpFromHeaders,
+  registerRateLimitMessage,
+  takeRegisterRateLimit,
+} from "@/lib/loginRateLimit";
 
 export interface RegisterState {
   error?: string;
@@ -22,6 +28,13 @@ export async function registerAction(
 
   if (password !== confirmPassword) {
     return { error: "Пароли не совпадают" };
+  }
+
+  // Общий с /api/auth/register лимит: 5 попыток с одного IP за 10 минут.
+  const ip = clientIpFromHeaders(await headers());
+  const limit = takeRegisterRateLimit(ip);
+  if (!limit.ok) {
+    return { error: registerRateLimitMessage(limit) };
   }
 
   const result = await registerUser(formData.get("nickname"), password);

@@ -5,6 +5,7 @@ import { unlink, writeFile } from "fs/promises";
 import { join } from "path";
 import sharp from "sharp";
 import { auth } from "@/lib/auth";
+import { parseFormData, readLimitedBody } from "@/lib/httpBody";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { resolveUploadPath, uploadsDir } from "@/lib/uploads";
@@ -55,7 +56,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const formData = await request.formData().catch(() => null);
+  const rawBody = await readLimitedBody(request, MAX_BYTES + 1024 * 1024);
+  if (!rawBody) {
+    return NextResponse.json({ error: "Тело запроса слишком большое" }, { status: 413 });
+  }
+  const formData = await parseFormData(rawBody, request.headers.get("content-type"));
   const file = formData?.get("file");
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Файл обязателен" }, { status: 400 });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseFormData, readLimitedBody } from "@/lib/httpBody";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users, capeHistory } from "@/lib/db/schema";
@@ -11,6 +12,7 @@ import sharp from "sharp";
 import { uploadsDir } from "@/lib/uploads";
 
 const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_INPUT_PIXELS = 40_000_000;
 const MAX_SIDE = 512;
 const ALLOWED_FORMATS = new Set(["png", "jpeg", "webp"]);
@@ -23,7 +25,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Необходима авторизация" }, { status: 401 });
     }
 
-    const formData = await request.formData();
+    const rawBody = await readLimitedBody(request, MAX_BODY_BYTES);
+    if (!rawBody) {
+      return NextResponse.json(
+        { error: "Тело запроса больше 3 МБ" },
+        { status: 413 }
+      );
+    }
+
+    const formData = await parseFormData(rawBody, request.headers.get("content-type"));
+    if (!formData) {
+      return NextResponse.json({ error: "Некорректные данные формы" }, { status: 400 });
+    }
+
     const file = formData.get("cape");
 
     if (!(file instanceof File)) {

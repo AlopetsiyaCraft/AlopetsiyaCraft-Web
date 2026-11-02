@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { parseFormData, readLimitedBody } from "@/lib/httpBody";
 import { db } from "@/lib/db";
 import { screenshots } from "@/lib/db/schema";
 import { writeFile } from "fs/promises";
@@ -25,7 +26,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Необходима авторизация" }, { status: 401 });
     }
 
-    const formData = await request.formData();
+    const rawBody = await readLimitedBody(request, MAX_BYTES + 1024 * 1024);
+    if (!rawBody) {
+      return NextResponse.json({ error: "Тело запроса слишком большое" }, { status: 413 });
+    }
+    const formData = await parseFormData(rawBody, request.headers.get("content-type"));
+    if (!formData) {
+      return NextResponse.json({ error: "Некорректные данные формы" }, { status: 400 });
+    }
     const file = formData.get("file");
     const seasonId = formData.get("seasonId") as string;
     const caption = formData.get("caption") as string;

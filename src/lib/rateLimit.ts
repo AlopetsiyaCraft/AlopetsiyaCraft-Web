@@ -19,14 +19,43 @@ const globalStore = globalThis as typeof globalThis & {
 
 const buckets = (globalStore.__mcRateLimitBuckets ??= new Map<string, Bucket>());
 
+/**
+ * Жёсткий потолок числа бакетов. Ключи приходят из неаутентифицированного
+ * ввода (ник при входе, например), поэтому без предела карта росла бы по
+ * числу уникальных ключей. 10 000 записей — это единицы мегабайт.
+ */
+const MAX_BUCKETS = 10_000;
+
+/** Выкидываем все просроченные записи. */
+function purgeExpired(now: number) {
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+  }
+}
+
+/**
+ * Освобождает место под новый ключ: сначала чистит просроченные, затем
+ * вытесняет самые старые по порядку вставки (Map хранит его). Активные
+ * бакеты при этом тоже могут быть вытеснены — это осознанный компромисс
+ * ради ограниченной памяти, при переполнении лимит по конкретному ключу
+ * может начаться заново.
+ */
+function makeRoom(now: number) {
+  if (buckets.size < MAX_BUCKETS) return;
+  purgeExpired(now);
+  while (buckets.size >= MAX_BUCKETS) {
+    const oldest = buckets.keys().next();
+    if (oldest.done) break;
+    buckets.delete(oldest.value);
+  }
+}
+
 /** Раз в минуту выкидываем просроченные записи, чтобы карта не росла. */
 function sweep(now: number) {
   const last = globalStore.__mcRateLimitLastSweep ?? 0;
   if (now - last < 60_000) return;
   globalStore.__mcRateLimitLastSweep = now;
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
-  }
+  purgeExpired(now);
 }
 
 export interface RateLimitResult {
@@ -47,6 +76,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
+    if (!bucket) makeRoom(now);
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { ok: true, retryAfterMs: 0 };
   }

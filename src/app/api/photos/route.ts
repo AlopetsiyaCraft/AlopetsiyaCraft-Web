@@ -4,6 +4,7 @@ import { mkdirSync } from "fs";
 import { writeFile } from "fs/promises";
 import sharp from "sharp";
 import { auth } from "@/lib/auth";
+import { parseFormData, readLimitedBody } from "@/lib/httpBody";
 import { db } from "@/lib/db";
 import { photoAlbums, photos, seasons, users } from "@/lib/db/schema";
 import {
@@ -110,7 +111,14 @@ export async function POST(request: NextRequest) {
     }
     const userId = parseInt(session.user.id, 10);
 
-    const formData = await request.formData();
+    const rawBody = await readLimitedBody(request, MAX_PHOTO_BYTES + 2 * 1024 * 1024);
+    if (!rawBody) {
+      return NextResponse.json({ error: "Тело запроса слишком большое" }, { status: 413 });
+    }
+    const formData = await parseFormData(rawBody, request.headers.get("content-type"));
+    if (!formData) {
+      return NextResponse.json({ error: "Некорректные данные формы" }, { status: 400 });
+    }
     const file = formData.get("file") as File | null;
     const seasonIdRaw = formData.get("seasonId") as string;
     const visibilityRaw = formData.get("visibility") as string;
