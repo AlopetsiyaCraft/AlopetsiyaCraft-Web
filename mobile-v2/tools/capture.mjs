@@ -86,9 +86,13 @@ try {
           primary: state === screen.primary,
           ...result,
         });
-        console.log(`  ✓ ${path.relative(process.cwd(), result.screenshots.viewport)}`);
-        console.log(`  ✓ ${path.relative(process.cwd(), result.screenshots.full)}`);
-        if (result.screenshots.scrolled) {
+        if (result.screenshots?.viewport) {
+          console.log(`  ✓ ${path.relative(process.cwd(), result.screenshots.viewport)}`);
+        }
+        if (result.screenshots?.full) {
+          console.log(`  ✓ ${path.relative(process.cwd(), result.screenshots.full)}`);
+        }
+        if (result.screenshots?.scrolled) {
           console.log(`  ✓ ${path.relative(process.cwd(), result.screenshots.scrolled)}`);
         }
         console.log(`  ✓ ${path.relative(process.cwd(), result.metricsFile)} (${result.blocks} блоков)`);

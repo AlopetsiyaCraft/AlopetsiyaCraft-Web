@@ -191,6 +191,17 @@ export async function closeMenu(page) {
   await page.waitForTimeout(320);
 }
 
+/** Открывает панель уведомлений из колокольчика в шапке. */
+export async function openNotifications(page) {
+  const bell = page.locator('header button[aria-label="Уведомления"]');
+  await bell.click();
+  await page.waitForFunction(() => {
+    const button = document.querySelector('header button[aria-label="Уведомления"]');
+    return button?.getAttribute("aria-expanded") === "true";
+  });
+  await page.waitForTimeout(500);
+}
+
 /** Переход по нижним вкладкам профиля (Обзор / Стена / Аудио / Фото / Друзья). */
 export async function navigateProfileTab(page, title) {
   const nav = page.locator('nav[aria-label="Разделы профиля"]');

@@ -8,6 +8,16 @@ import profileOverview from "./profile-overview.mjs";
 import profileWall from "./profile-wall.mjs";
 import profileMusic from "./profile-music.mjs";
 import profilePhotos from "./profile-photos.mjs";
+import profileFriends from "./profile-friends.mjs";
+import settings from "./settings.mjs";
+import myAudio from "./my-audio.mjs";
+import market from "./market.mjs";
+import shop from "./shop.mjs";
+import seasons from "./seasons.mjs";
+import chat from "./chat.mjs";
+import inventory from "./inventory.mjs";
+import wallet from "./wallet.mjs";
+import notifications from "./notifications.mjs";
 
 export const SCREENS = [
   home,
@@ -20,4 +30,14 @@ export const SCREENS = [
   profileWall,
   profileMusic,
   profilePhotos,
+  profileFriends,
+  settings,
+  myAudio,
+  market,
+  shop,
+  seasons,
+  chat,
+  inventory,
+  wallet,
+  notifications,
 ];

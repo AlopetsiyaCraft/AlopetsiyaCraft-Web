@@ -5,7 +5,7 @@
     "height": 812,
     "deviceScaleFactor": 2
   },
-  "capturedAt": "2026-11-02T20:16:37.237Z",
+  "capturedAt": "2026-11-02T20:39:15.323Z",
   "screens": [
     {
       "name": "home",
@@ -1208,6 +1208,267 @@
       },
       "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-photos/metrics-self.json",
       "blocks": 42
+    },
+    {
+      "name": "profile-friends",
+      "route": "/profile/AlexMilash/friends",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/metrics.json",
+      "blocks": 24
+    },
+    {
+      "name": "profile-friends",
+      "route": "/profile/e2e_runner/friends",
+      "state": "self",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/site-self.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/site-self-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/profile-friends/metrics-self.json",
+      "blocks": 24
+    },
+    {
+      "name": "my-audio",
+      "route": "/profile/e2e_runner/music",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/my-audio/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/my-audio/site-full.png",
+        "upload": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/my-audio/site-upload.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/my-audio/metrics.json",
+      "blocks": 19,
+      "metricsUploadFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/my-audio/metrics-upload.json",
+      "uploadBlocks": 13
+    },
+    {
+      "name": "inventory",
+      "route": "/inventory",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/metrics.json",
+      "blocks": 8
+    },
+    {
+      "name": "inventory",
+      "route": "/inventory?nick=AlexMilash",
+      "state": "nick",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/site-nick.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/site-nick-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/inventory/metrics-nick.json",
+      "blocks": 8
+    },
+    {
+      "name": "wallet",
+      "route": "/wallet",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/wallet/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/wallet/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/wallet/metrics.json",
+      "blocks": 26
+    },
+    {
+      "name": "notifications",
+      "route": "/ (bell panel open)",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/notifications/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/notifications/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/notifications/metrics.json",
+      "blocks": 14
+    },
+    {
+      "name": "chat",
+      "route": "/ + /seasons/1/chat",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/site.png",
+        "seasonChat": {
+          "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/site-season-chat.png",
+          "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/site-season-chat-full.png"
+        }
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/metrics.json",
+      "blocks": 13,
+      "seasonMetricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/metrics-season-chat.json",
+      "seasonBlocks": 12
+    },
+    {
+      "name": "chat",
+      "route": "/ (docked chat, guest)",
+      "state": "guest",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/site-guest.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/chat/metrics-guest.json",
+      "blocks": 13
+    },
+    {
+      "name": "market",
+      "route": "/market",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/metrics.json",
+      "blocks": 27
+    },
+    {
+      "name": "market",
+      "route": "/market/charta%3Ajungle_game_chair",
+      "state": "detail",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-detail.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-detail-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/metrics-detail.json",
+      "blocks": 30
+    },
+    {
+      "name": "market",
+      "route": "/market/my",
+      "state": "my",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-my.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-my-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/metrics-my.json",
+      "blocks": 17
+    },
+    {
+      "name": "market",
+      "route": "/market/sell",
+      "state": "sell",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-sell.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/site-sell-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/market/metrics-sell.json",
+      "blocks": 9
+    },
+    {
+      "name": "settings",
+      "route": "/profile/settings",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/metrics.json",
+      "blocks": 35
+    },
+    {
+      "name": "settings",
+      "route": "/profile/settings/layout",
+      "state": "layout",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/site-layout.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/site-layout-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/settings/metrics-layout.json",
+      "blocks": 18
+    },
+    {
+      "name": "shop",
+      "route": "/shop",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/shop/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/shop/site-full.png",
+        "catalog": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/shop/site-catalog.png",
+        "services": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/shop/site-services.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/shop/metrics.json",
+      "blocks": 35
+    },
+    {
+      "name": "seasons",
+      "route": "/seasons",
+      "state": "list",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics.json",
+      "blocks": 14
+    },
+    {
+      "name": "seasons",
+      "route": "/seasons/1/map",
+      "state": "map",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-map.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-map-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics-map.json",
+      "blocks": 15
+    },
+    {
+      "name": "seasons",
+      "route": "/seasons/1/results",
+      "state": "results",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-results.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-results-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics-results.json",
+      "blocks": 21
+    },
+    {
+      "name": "seasons",
+      "route": "/seasons/1/screenshots",
+      "state": "screenshots",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-screenshots.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-screenshots-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics-screenshots.json",
+      "blocks": 15
+    },
+    {
+      "name": "seasons",
+      "route": "/seasons/1/build",
+      "state": "build",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-build.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/site-build-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics-build.json",
+      "blocks": 18
     }
   ]
 }

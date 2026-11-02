@@ -41,13 +41,14 @@ MC_BASE_URL=http://127.0.0.1:3001 node mobile-v2/tools/capture.mjs login
 From the repo root:
 
 ```bash
-# all ten screens (Home, Menu, Login, Register, Gallery, Lightbox, profile Overview/Wall/Audio/Photos)
+# all reference screens (20 modules; some have several states/routes)
 node mobile-v2/tools/capture.mjs
 
 # one or several
 node mobile-v2/tools/capture.mjs home
 node mobile-v2/tools/capture.mjs menu login register
 node mobile-v2/tools/capture.mjs gallery lightbox profile-overview profile-wall profile-music profile-photos
+node mobile-v2/tools/capture.mjs profile-friends settings my-audio market shop seasons chat inventory wallet notifications
 
 # verify menu / profile tabs / lightbox still work (9 checks)
 node mobile-v2/tools/probe.mjs
@@ -131,6 +132,16 @@ Primary/secondary states per screen:
 | Profile wall | collapsed post | post scrolled, comments expanded (`site-post`, `site-comments`, `site-comments-full`) |
 | Profile audio | idle / 7 tracks | playing (`site-playing`) |
 | Profile photos | AlexMilash empty | own uploader (`site-self`) |
+| Profile friends | AlexMilash read-only list | own tab (`site-self`) |
+| Settings | account settings | block layout (`site-layout`) |
+| My audio | own empty library | upload modal (`site-upload`) |
+| Market | catalog (0 active lots) | detail, my lots, sell (`site-detail`, `site-my`, `site-sell`) |
+| Shop | page top | catalog, services (`site-catalog`, `site-services`) |
+| Seasons | list | map/results/screenshots/build (`site-map` …) |
+| Chat | Home docked chat | guest (`site-guest`), season chat (`site-season-chat`) |
+| Inventory | own empty | `?nick=` ignored for non-admin (`site-nick`) |
+| Wallet | empty balances | — |
+| Notifications | empty bell panel | — |
 
 Menu also writes `site-scrolled.png` (drawer panel scrolled to the bottom, so the “Выйти” row is
 visible). `probe/` holds flow-proof screenshots and is not a design reference.
