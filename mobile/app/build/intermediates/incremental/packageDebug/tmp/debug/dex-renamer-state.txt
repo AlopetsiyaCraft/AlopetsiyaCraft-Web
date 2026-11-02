@@ -1,4 +1,4 @@
-#Mon Nov 02 21:33:16 MSK 2026
+#Mon Nov 02 21:38:57 MSK 2026
 base.0=/Users/dellrain/AlopetsiyaCraft-Web/mobile/app/build/intermediates/dex/debug/mergeExtDexDebug/classes.dex
 base.1=/Users/dellrain/AlopetsiyaCraft-Web/mobile/app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex
 base.2=/Users/dellrain/AlopetsiyaCraft-Web/mobile/app/build/intermediates/dex/debug/mergeProjectDexDebug/10/classes.dex

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
@@ -675,6 +676,7 @@ private fun MainScreen() {
                 onLogin = { showLogin = true },
                 onProfile = { go("profile") },
                 onMenu = { menuOpen = true },
+                onNotifications = { go("notifications") },
             )
 
             NavHost(
@@ -856,6 +858,7 @@ private fun AppHeader(
     onLogin: () -> Unit,
     onProfile: () -> Unit,
     onMenu: () -> Unit,
+    onNotifications: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().statusBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(Green))
@@ -881,21 +884,19 @@ private fun AppHeader(
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
+            Icon(
+                Icons.Filled.Notifications,
+                contentDescription = "Уведомления",
+                tint = TextMain,
+                modifier = Modifier.size(24.dp).clickable { onNotifications() }.padding(end = 6.dp),
+            )
             if (loggedIn) {
-                HeadAvatar(skinUrl, 26, nickname)
-                Spacer(Modifier.width(8.dp))
+                Box(Modifier.border(2.dp, Line).padding(2.dp).clickable { onMenu() }) {
+                    HeadAvatar(skinUrl, 30, nickname)
+                }
             } else {
                 PixelButton("Войти", onLogin)
-                Spacer(Modifier.width(8.dp))
             }
-            Icon(
-                Icons.Filled.Menu,
-                contentDescription = "Меню",
-                tint = TextMain,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clickable { onMenu() },
-            )
         }
     }
 }
@@ -1004,37 +1005,35 @@ private fun HomeScreen(onLoginRequest: () -> Unit, onOpenMap: () -> Unit) {
                         lineHeight = 18.sp,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Row(
-                            Modifier
-                                .weight(1f)
-                                .border(2.dp, Line)
-                                .background(Card)
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Chip("IP")
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                summary?.serverAddress ?: "—",
-                                color = TextMain,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Icon(
-                                Icons.Filled.ContentCopy,
-                                contentDescription = "Скопировать",
-                                tint = Muted,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable {
-                                        summary?.serverAddress?.let { clipboard.setText(AnnotatedString(it)) }
-                                    },
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        PixelButton("Карта мира", onOpenMap)
+                    Row(
+                        Modifier.fillMaxWidth().border(2.dp, Line).background(Card).padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Chip("IP")
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            summary?.serverAddress ?: "—",
+                            color = TextMain,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            Icons.Filled.ContentCopy,
+                            contentDescription = "Скопировать",
+                            tint = Muted,
+                            modifier = Modifier.size(18.dp).clickable {
+                                summary?.serverAddress?.let { clipboard.setText(AnnotatedString(it)) }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier.fillMaxWidth().border(2.dp, Line).background(CardAlt)
+                            .clickable { onOpenMap() }.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("КАРТА МИРА", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     if (loading) LoadingBox()
                     ErrorLine(error)
