@@ -77,7 +77,10 @@ export default function LoginForm({ callbackUrl }: { callbackUrl: string }) {
             </div>
 
             {state.error && (
-              <p className="border-2 border-black bg-[rgba(214,69,69,0.18)] px-3 py-2 text-sm text-[var(--mc-red)]">
+              <p
+                role="alert"
+                className="border-2 border-black bg-[rgba(214,69,69,0.18)] px-3 py-2 text-sm text-[var(--mc-red)]"
+              >
                 {state.error}
               </p>
             )}

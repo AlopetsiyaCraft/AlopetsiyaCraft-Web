@@ -66,6 +66,8 @@ export default function GalleryFeed({
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [moreError, setMoreError] = useState(false);
+  /** Ручной повтор после ошибки первой страницы. */
+  const [reloadKey, setReloadKey] = useState(0);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   /** Сколько фото уже пришло — это offset для следующей страницы. */
@@ -135,7 +137,7 @@ export default function GalleryFeed({
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [seasonParam, openPhotoId]);
+  }, [seasonParam, openPhotoId, reloadKey]);
 
   // Автооткрытие лайтбокса по ссылке: ждём, пока нужное фото появится в ленте.
   useEffect(() => {
@@ -230,17 +232,26 @@ export default function GalleryFeed({
         showSkeleton ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Загрузка фотографий">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="rounded-[6px] border-2 border-black bg-[var(--card-alt)] p-1.5 shadow-[4px_4px_0_rgba(0,0,0,.55)]"
-            >
-              <div className="mc-skeleton aspect-video w-full rounded-[3px]" />
+            <div key={i} className="mc-panel-flat p-1.5 shadow-[4px_4px_0_rgba(0,0,0,.55)]">
+              <div className="mc-skeleton aspect-video w-full" />
             </div>
           ))}
         </div>
         ) : null
       ) : error ? (
-        <div className="mc-panel-flat py-10 text-center text-sm text-[var(--mc-red)]">{error}</div>
+        <div
+          role="alert"
+          className="mc-panel-flat flex flex-col items-center gap-3 py-10 text-center text-sm text-[var(--mc-red)]"
+        >
+          {error}
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="mc-btn px-3 py-1.5 text-xs"
+          >
+            Повторить
+          </button>
+        </div>
       ) : photos.length === 0 ? (
         <div className="mc-panel-flat py-10 text-center text-sm text-[var(--text-muted)]">
           {fixed ? "В этом сезоне пока нет фото." : "Фото пока нет."}
@@ -251,12 +262,13 @@ export default function GalleryFeed({
             {photos.map((p, i) => (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => setLightboxIndex(i)}
                 aria-label={p.caption || "Открыть фото"}
-                className="group block w-full cursor-pointer rounded-[6px] border-2 border-black bg-[var(--card-alt)] p-1.5 text-left shadow-[4px_4px_0_rgba(0,0,0,.55)] focus:outline-none focus-visible:border-[var(--mc-green-light)]"
+                className="mc-panel-flat group block w-full cursor-pointer p-1.5 text-left shadow-[4px_4px_0_rgba(0,0,0,.55)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mc-green-light)]"
               >
                 {/* «Отпечаток»: паспарту + чёрная рамка вокруг самого снимка */}
-                <span className="block overflow-hidden rounded-[3px] border-2 border-black bg-black">
+                <span className="block overflow-hidden border-2 border-black bg-black">
                   <img
                     src={p.thumbUrl || p.url}
                     alt=""

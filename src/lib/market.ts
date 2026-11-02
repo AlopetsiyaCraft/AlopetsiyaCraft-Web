@@ -1,4 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
+import type * as schemaTypes from "@/lib/db/schema";
 import { db } from "@/lib/db";
 import {
   marketListings,
@@ -12,6 +14,10 @@ import {
 import { parseInventoryData, type ContainerKey, type InventoryStack } from "@/lib/inventory";
 import { localizeItemSmart, itemRenderIconUrl } from "@/lib/mcAssets";
 import { notifyDiscordEvent, notifyDiscordUser } from "@/lib/discord";
+import { adjustBld } from "@/lib/economy";
+
+/** Клиент БД, с которым умеют работать функции маркета (прод или тест). */
+export type MarketDb = LibSQLDatabase<typeof schemaTypes>;
 
 /** Комиссия маркета в процентах: уходит из выплаты продавцу. */
 export const MARKET_FEE_PERCENT = 5;
@@ -57,95 +63,127 @@ export function stackToShopPayload(stack: InventoryStack): Record<string, unknow
 /**
  * Списывает один предмет из последнего снимка инвентаря игрока.
  * Возвращает стек для лота или ошибку.
+ *
+ * Запись — оптимистичный compare-and-swap: читаем снимок, считаем новый JSON
+ * и пишем его только если в БД всё ещё лежит прочитанная строка. Два
+ * параллельных лота из одного слота больше не могут создать дубль предмета:
+ * второй UPDATE вернёт 0 изменённых строк и перечитает снимок.
  */
 export async function takeInventoryItem(
   nickname: string,
   container: ContainerKey,
-  slot: number
+  slot: number,
+  database: MarketDb = db
 ): Promise<{ stack: InventoryStack } | { error: string }> {
   const key = nickname.toLowerCase();
-  const row = await db
-    .select({ data: playerInventories.data })
-    .from(playerInventories)
-    .where(eq(playerInventories.nickname, key))
-    .get();
-  if (!row) return { error: "Инвентарь ещё не сохранялся — зайди на сервер и выйди" };
 
-  const inventory = parseInventoryData(row.data);
-  if (!inventory) return { error: "Не удалось прочитать инвентарь" };
-  const list = inventory.containers[container];
-  const stack = list?.[slot];
-  if (!stack) return { error: "Предмет не найден — обнови снимок инвентаря" };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const row = await database
+      .select({ data: playerInventories.data })
+      .from(playerInventories)
+      .where(eq(playerInventories.nickname, key))
+      .get();
+    if (!row) return { error: "Инвентарь ещё не сохранялся — зайди на сервер и выйди" };
 
-  list[slot] = stack.count > 1 ? { ...stack, count: stack.count - 1 } : null;
+    const inventory = parseInventoryData(row.data);
+    if (!inventory) return { error: "Не удалось прочитать инвентарь" };
+    const list = inventory.containers[container];
+    const stack = list?.[slot];
+    if (!stack) {
+      return {
+        error:
+          attempt === 0
+            ? "Предмет не найден — обнови снимок инвентаря"
+            : "Инвентарь обновился — обнови снимок и попробуй снова",
+      };
+    }
 
-  await db
-    .update(playerInventories)
-    .set({ data: JSON.stringify(inventory), updatedAt: new Date() })
-    .where(eq(playerInventories.nickname, key))
-    .run();
+    list[slot] = stack.count > 1 ? { ...stack, count: stack.count - 1 } : null;
 
-  return { stack: { ...stack, count: 1 } };
+    const updated = await database
+      .update(playerInventories)
+      .set({ data: JSON.stringify(inventory), updatedAt: new Date() })
+      .where(
+        and(eq(playerInventories.nickname, key), eq(playerInventories.data, row.data))
+      )
+      .run();
+    if (updated.rowsAffected > 0) {
+      return { stack: { ...stack, count: 1 } };
+    }
+  }
+
+  return { error: "Инвентарь постоянно меняется — попробуй ещё раз" };
 }
 
 /** Возвращает предмет в снимок инвентаря (отмена лота). */
 export async function returnInventoryItem(
   nickname: string,
-  stack: InventoryStack
+  stack: InventoryStack,
+  database: MarketDb = db
 ): Promise<boolean> {
   const key = nickname.toLowerCase();
-  const row = await db
-    .select({ data: playerInventories.data })
-    .from(playerInventories)
-    .where(eq(playerInventories.nickname, key))
-    .get();
-  if (!row) return false;
-  const inventory = parseInventoryData(row.data);
-  if (!inventory) return false;
 
-  const containers: ContainerKey[] = ["main", "enderChest"];
-  for (const container of containers) {
-    const list = inventory.containers[container];
-    // Сначала добиваем существующую стопку того же предмета.
-    for (let i = 0; i < list.length; i++) {
-      const existing = list[i];
-      if (existing && existing.id === stack.id && existing.count < 64) {
-        list[i] = { ...existing, count: existing.count + 1 };
-        await saveInventory(key, inventory);
-        return true;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const row = await database
+      .select({ data: playerInventories.data })
+      .from(playerInventories)
+      .where(eq(playerInventories.nickname, key))
+      .get();
+    if (!row) return false;
+    const inventory = parseInventoryData(row.data);
+    if (!inventory) return false;
+
+    let placed = false;
+    const containers: ContainerKey[] = ["main", "enderChest"];
+    for (const container of containers) {
+      const list = inventory.containers[container];
+      // Сначала добиваем существующую стопку того же предмета.
+      for (let i = 0; i < list.length && !placed; i++) {
+        const existing = list[i];
+        if (existing && existing.id === stack.id && existing.count < 64) {
+          list[i] = { ...existing, count: existing.count + 1 };
+          placed = true;
+        }
       }
-    }
-    for (let i = 0; i < list.length; i++) {
-      if (list[i] == null) {
-        list[i] = { ...stack, count: 1 };
-        await saveInventory(key, inventory);
-        return true;
+      // Затем — первый свободный слот.
+      for (let i = 0; i < list.length && !placed; i++) {
+        if (list[i] == null) {
+          list[i] = { ...stack, count: 1 };
+          placed = true;
+        }
       }
+      if (placed) break;
     }
+    if (!placed) return false;
+
+    const updated = await database
+      .update(playerInventories)
+      .set({ data: JSON.stringify(inventory), updatedAt: new Date() })
+      .where(
+        and(eq(playerInventories.nickname, key), eq(playerInventories.data, row.data))
+      )
+      .run();
+    if (updated.rowsAffected > 0) return true;
   }
+
   return false;
 }
 
-async function saveInventory(key: string, inventory: unknown) {
-  await db
-    .update(playerInventories)
-    .set({ data: JSON.stringify(inventory), updatedAt: new Date() })
-    .where(eq(playerInventories.nickname, key))
-    .run();
-}
-
 /** Создаёт заказ на выдачу предмета покупателю. */
-export async function createDeliveryOrder(params: {
-  buyerId: number;
-  buyerNickname: string;
-  listing: {
-    itemKey: string;
-    title: string;
-    material: string;
-    itemData: string;
-    priceBld: number;
-  };
-}): Promise<number | null> {
+export async function createDeliveryOrder(
+  params: {
+    buyerId: number;
+    buyerNickname: string;
+    listing: {
+      itemKey: string;
+      title: string;
+      material: string;
+      itemData: string;
+      priceBld: number;
+    };
+  },
+  database: MarketDb = db
+): Promise<number | null> {
   let stack: InventoryStack | null = null;
   try {
     stack = JSON.parse(params.listing.itemData) as InventoryStack;
@@ -156,7 +194,7 @@ export async function createDeliveryOrder(params: {
     ? stackToShopPayload(stack)
     : { material: params.listing.material, count: 1 };
 
-  const inserted = await db
+  const inserted = await database
     .insert(shopOrders)
     .values({
       userId: params.buyerId,
@@ -178,6 +216,8 @@ export interface SaleResult {
   feeBld?: number;
   sellerGain?: number;
   refundBld?: number;
+  /** Сколько BLD возвращено покупателю при откате неудачной сделки. */
+  refundedBld?: number;
 }
 
 /**
@@ -186,6 +226,10 @@ export interface SaleResult {
  * payment = "charge" — покупатель платит сейчас (прямая покупка).
  * payment = "reserved" — BLD уже списаны при создании заявки, разницу
  * возвращаем покупателю.
+ *
+ * Если после движения денег что-то падает, catch возвращает лот в продажу и
+ * компенсирует все начисления: покупатель не остаётся без денег и предмета,
+ * а компенсации попадают в wallet_ledger отдельными строками.
  */
 export async function completeSale(params: {
   listing: {
@@ -202,13 +246,15 @@ export async function completeSale(params: {
   buyer: { id: number; nickname: string };
   payment: "charge" | "reserved";
   reservedBld?: number;
+  database?: MarketDb;
 }): Promise<SaleResult> {
   const { listing, buyer } = params;
+  const database = params.database ?? db;
   if (listing.sellerId === buyer.id) {
     return { ok: false, error: "Нельзя купить свой лот" };
   }
 
-  const claimed = await db
+  const claimed = await database
     .update(marketListings)
     .set({
       status: "sold",
@@ -224,54 +270,35 @@ export async function completeSale(params: {
 
   const fee = feeFor(listing.priceBld);
   const sellerGain = listing.priceBld - fee;
+  const reservedTotal = params.reservedBld ?? listing.priceBld;
   let refund = 0;
+  let buyerCharged = 0;
+  let buyerRefunded = 0;
+  let sellerCredited = 0;
 
   try {
     if (params.payment === "charge") {
-      const charged = await db
+      const charged = await database
         .update(users)
         .set({ bld: sql`bld - ${listing.priceBld}` })
         .where(and(eq(users.id, buyer.id), gte(users.bld, listing.priceBld)))
         .run();
       if (charged.rowsAffected === 0) {
-        await db
+        await database
           .update(marketListings)
           .set({ status: "active", buyerId: null, buyerNickname: null, soldAt: null })
           .where(eq(marketListings.id, listing.id))
           .run();
         return { ok: false, error: "Недостаточно BLD" };
       }
-    } else {
-      const reserved = params.reservedBld ?? listing.priceBld;
-      refund = Math.max(0, reserved - listing.priceBld);
-      if (refund > 0) {
-        await db
-          .update(users)
-          .set({ bld: sql`bld + ${refund}` })
-          .where(eq(users.id, buyer.id))
-          .run();
-      }
-    }
+      buyerCharged = listing.priceBld;
 
-    await db
-      .update(users)
-      .set({ bld: sql`bld + ${sellerGain}` })
-      .where(eq(users.id, listing.sellerId))
-      .run();
-
-    const buyerRow = await db
-      .select({ bld: users.bld })
-      .from(users)
-      .where(eq(users.id, buyer.id))
-      .get();
-    const sellerRow = await db
-      .select({ bld: users.bld })
-      .from(users)
-      .where(eq(users.id, listing.sellerId))
-      .get();
-
-    if (params.payment === "charge") {
-      await db
+      const buyerRow = await database
+        .select({ bld: users.bld })
+        .from(users)
+        .where(eq(users.id, buyer.id))
+        .get();
+      await database
         .insert(walletLedger)
         .values({
           userId: buyer.id,
@@ -283,35 +310,64 @@ export async function completeSale(params: {
           refId: listing.id,
         })
         .run();
-    } else if (refund > 0) {
-      await db
-        .insert(walletLedger)
-        .values({
+    } else {
+      refund = Math.max(0, reservedTotal - listing.priceBld);
+      if (refund > 0) {
+        await adjustBld(database, {
           userId: buyer.id,
-          currency: "bld",
-          amount: refund,
-          balanceAfter: buyerRow?.bld ?? 0,
+          delta: refund,
           reason: `Маркет: разница по заявке (${listing.title})`,
           refType: "market_listing",
           refId: listing.id,
-        })
-        .run();
+        });
+        buyerRefunded = refund;
+      }
     }
 
-    await db
-      .insert(walletLedger)
+    await adjustBld(database, {
+      userId: listing.sellerId,
+      delta: sellerGain,
+      reason: `Маркет: продажа ${listing.title} (комиссия ${fee} BLD)`,
+      refType: "market_listing",
+      refId: listing.id,
+    });
+    sellerCredited = sellerGain;
+
+    const orderId = await createDeliveryOrder(
+      {
+        buyerId: buyer.id,
+        buyerNickname: buyer.nickname,
+        listing,
+      },
+      database
+    );
+    if (!orderId) {
+      throw new Error("Не удалось создать заказ на выдачу предмета");
+    }
+
+    const link = `/market/${encodeURIComponent(listing.itemKey)}`;
+    await database
+      .insert(notifications)
       .values({
         userId: listing.sellerId,
-        currency: "bld",
-        amount: sellerGain,
-        balanceAfter: sellerRow?.bld ?? 0,
-        reason: `Маркет: продажа ${listing.title} (комиссия ${fee} BLD)`,
-        refType: "market_listing",
-        refId: listing.id,
+        type: "market",
+        title: "Предмет продан",
+        body: `${listing.title} — ${listing.priceBld} BLD (на баланс ${sellerGain})`,
+        link,
+      })
+      .run();
+    await database
+      .insert(notifications)
+      .values({
+        userId: buyer.id,
+        type: "market",
+        title: "Покупка на маркете",
+        body: `${listing.title} — ${listing.priceBld} BLD. Предмет выдадут в игре.`,
+        link,
       })
       .run();
 
-    await db
+    await database
       .insert(marketSales)
       .values({
         itemKey: listing.itemKey,
@@ -326,35 +382,67 @@ export async function completeSale(params: {
         buyerNickname: buyer.nickname,
       })
       .run();
+  } catch (error) {
+    console.error("Market sale error:", error);
 
-    await createDeliveryOrder({
-      buyerId: buyer.id,
-      buyerNickname: buyer.nickname,
-      listing,
-    });
+    // Лот снова в продажу: предмет остаётся представленным лотом и не теряется.
+    try {
+      await database
+        .update(marketListings)
+        .set({ status: "active", buyerId: null, buyerNickname: null, soldAt: null })
+        .where(and(eq(marketListings.id, listing.id), eq(marketListings.status, "sold")))
+        .run();
+    } catch (revertError) {
+      console.error("Market listing revert error:", revertError);
+    }
 
-    const link = `/market/${encodeURIComponent(listing.itemKey)}`;
-    await db
-      .insert(notifications)
-      .values({
-        userId: listing.sellerId,
-        type: "market",
-        title: "Предмет продан",
-        body: `${listing.title} — ${listing.priceBld} BLD (на баланс ${sellerGain})`,
-        link,
-      })
-      .run();
-    await db
-      .insert(notifications)
-      .values({
-        userId: buyer.id,
-        type: "market",
-        title: "Покупка на маркете",
-        body: `${listing.title} — ${listing.priceBld} BLD. Предмет выдадут в игре.`,
-        link,
-      })
-      .run();
+    // Снимаем с продавца уже начисленную выплату (не больше, чем у него есть).
+    if (sellerCredited > 0) {
+      try {
+        await adjustBld(database, {
+          userId: listing.sellerId,
+          delta: -sellerCredited,
+          reason: `Маркет: откат продажи ${listing.title}`,
+          refType: "market_listing",
+          refId: listing.id,
+        });
+      } catch (refundError) {
+        console.error("Market seller rollback error:", refundError);
+      }
+    }
 
+    // Покупателю возвращаем всё, что он заплатил: при charge — списанное
+    // сейчас, при reserved — остаток от резерва (разницу уже вернули выше).
+    const buyerRefund =
+      params.payment === "charge"
+        ? buyerCharged
+        : Math.max(0, reservedTotal - buyerRefunded);
+    let refundedBld = 0;
+    if (buyerRefund > 0) {
+      try {
+        await adjustBld(database, {
+          userId: buyer.id,
+          delta: buyerRefund,
+          reason: `Маркет: возврат за неудачную сделку (${listing.title})`,
+          refType: "market_listing",
+          refId: listing.id,
+        });
+        refundedBld = buyerRefund;
+      } catch (refundError) {
+        console.error("Market buyer refund error:", refundError);
+      }
+    }
+
+    return {
+      ok: false,
+      error: "Не удалось завершить сделку — средства возвращены",
+      refundedBld,
+    };
+  }
+
+  // Discord — после успешной сделки и вне блока денег: сбой вебхука
+  // не должен откатывать уже завершённую покупку.
+  try {
     await notifyDiscordUser(
       listing.sellerId,
       `💰 Продан «${listing.title}» за ${listing.priceBld} BLD. На баланс: ${sellerGain} BLD.`
@@ -366,19 +454,12 @@ export async function completeSale(params: {
     await notifyDiscordEvent({
       title: "Сделка на маркете",
       description: `${listing.title} · ${listing.priceBld} BLD\n${listing.sellerNickname} → ${buyer.nickname}`,
-      link,
+      link: `/market/${encodeURIComponent(listing.itemKey)}`,
     });
-
-    return { ok: true, feeBld: fee, sellerGain, refundBld: refund };
-  } catch (error) {
-    console.error("Market sale error:", error);
-    // Лот уже помечен проданным — вернуть его в продажу безопаснее, чем
-    // оставить покупателя без предмета и денег.
-    await db
-      .update(marketListings)
-      .set({ status: "active", buyerId: null, buyerNickname: null, soldAt: null })
-      .where(eq(marketListings.id, listing.id))
-      .run();
-    return { ok: false, error: "Не удалось завершить сделку" };
+  } catch (notifyError) {
+    console.error("Market Discord notify error:", notifyError);
   }
+
+  return { ok: true, feeBld: fee, sellerGain, refundBld: refund };
 }
+

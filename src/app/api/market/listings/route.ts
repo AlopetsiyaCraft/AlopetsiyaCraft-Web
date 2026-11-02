@@ -128,6 +128,16 @@ export async function POST(request: NextRequest) {
       soldTo = order.nickname;
       break;
     }
+
+    // Сбой после списания резерва: деньги покупателю уже вернули, заявку
+    // отменяем, чтобы её не исполнили повторно бесплатно.
+    if ((result.refundedBld ?? 0) > 0) {
+      await db
+        .update(marketOrders)
+        .set({ status: "cancelled" })
+        .where(and(eq(marketOrders.id, order.id), eq(marketOrders.status, "active")))
+        .run();
+    }
   }
 
   if (soldTo) {

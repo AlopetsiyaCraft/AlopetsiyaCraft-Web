@@ -3,9 +3,19 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { screenshots } from "@/lib/db/schema";
 import { writeFile } from "fs/promises";
-import { join } from "path";
+import { resolve, sep } from "path";
 import { mkdirSync } from "fs";
-import { uploadsDir } from "@/lib/uploads";
+import { randomUUID } from "crypto";
+import sharp from "sharp";
+import { uploadsRoot } from "@/lib/uploads";
+
+const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_INPUT_PIXELS = 40_000_000;
+const FORMAT_TO_EXT: Record<string, string> = {
+  png: "png",
+  jpeg: "jpg",
+  webp: "webp",
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,25 +26,56 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get("file") as File;
+    const file = formData.get("file");
     const seasonId = formData.get("seasonId") as string;
     const caption = formData.get("caption") as string;
 
-    if (!file || !seasonId) {
+    if (!(file instanceof File) || !seasonId) {
       return NextResponse.json(
         { error: "Файл и сезон обязательны" },
         { status: 400 }
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ error: "Файл больше 12 МБ" }, { status: 400 });
+    }
 
-    const timestamp = Date.now();
-    const filename = `${timestamp}-${file.name}`;
-    const uploadsRoot = uploadsDir();
-    mkdirSync(uploadsRoot, { recursive: true });
-    const filepath = join(uploadsRoot, filename);
+    // Формат определяем по содержимому, а не по имени/заявленному MIME:
+    // file.name полностью игнорируется и в путь не попадает.
+    let buffer: Buffer;
+    let ext: string;
+    try {
+      const input = Buffer.from(await file.arrayBuffer());
+      const meta = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+      ext = meta.format ? FORMAT_TO_EXT[meta.format] ?? "" : "";
+      if (!ext || !meta.width || !meta.height) {
+        return NextResponse.json(
+          { error: "Поддерживаются PNG, JPEG и WebP" },
+          { status: 400 }
+        );
+      }
+      // Перекодируем: отсекает встроенные скрипты, метаданные и
+      // гарантирует, что на диске лежит именно картинка.
+      buffer = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+        .webp({ quality: 88 })
+        .toBuffer();
+      ext = "webp";
+    } catch {
+      return NextResponse.json(
+        { error: "Не удалось прочитать картинку" },
+        { status: 400 }
+      );
+    }
+
+    const filename = `${randomUUID()}.${ext}`;
+    const uploadsDirPath = resolve(uploadsRoot());
+    mkdirSync(uploadsDirPath, { recursive: true });
+    const filepath = resolve(uploadsDirPath, filename);
+    // Страховка: итоговый путь обязан остаться внутри data/uploads.
+    if (!filepath.startsWith(uploadsDirPath + sep)) {
+      return NextResponse.json({ error: "Некорректный путь файла" }, { status: 400 });
+    }
 
     await writeFile(filepath, buffer);
 
@@ -46,7 +87,7 @@ export async function POST(request: NextRequest) {
         userId: parseInt(session.user.id),
         seasonId: parseInt(seasonId),
         imageUrl,
-        caption: caption || null,
+        caption: caption ? caption.slice(0, 500) : null,
       })
       .returning()
       .get();

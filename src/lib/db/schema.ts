@@ -1,5 +1,5 @@
-import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
-import { relations } from "drizzle-orm";
+import { sqliteTable, text, integer, uniqueIndex, index, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { relations, sql } from "drizzle-orm";
 
 export const audioTracks = sqliteTable("audio_tracks", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -16,24 +16,37 @@ export const audioTracks = sqliteTable("audio_tracks", {
     .$defaultFn(() => new Date()),
 });
 
-export const discRequests = sqliteTable("disc_requests", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id),
-  trackId: integer("track_id")
-    .notNull()
-    .references(() => audioTracks.id),
-  nickname: text("nickname").notNull(),
-  status: text("status", { enum: ["pending", "done", "failed"] })
-    .notNull()
-    .default("pending"),
-  error: text("error"),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  completedAt: integer("completed_at", { mode: "timestamp" }),
-});
+export const discRequests = sqliteTable(
+  "disc_requests",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    trackId: integer("track_id")
+      .notNull()
+      .references(() => audioTracks.id),
+    nickname: text("nickname").notNull(),
+    status: text("status", { enum: ["pending", "done", "failed"] })
+      .notNull()
+      .default("pending"),
+    error: text("error"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    completedAt: integer("completed_at", { mode: "timestamp" }),
+  },
+  (t) => ({
+    /**
+     * Один трек — одна активная (ещё не выданная) пластинка. Индекс ловит
+     * гонку двух параллельных покупок: вторая вставка падает, и роут
+     * возвращает списанные болды и уже созданную заявку.
+     */
+    pendingTrack: uniqueIndex("uq_disc_requests_pending_track")
+      .on(t.trackId)
+      .where(sql`status = 'pending'`),
+  })
+);
 
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -668,7 +681,7 @@ export const photoComments = sqliteTable("photo_comments", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  parentId: integer("parent_id").references((): any => photoComments.id),
+  parentId: integer("parent_id").references((): AnySQLiteColumn => photoComments.id),
   text: text("text").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
@@ -704,7 +717,7 @@ export const postComments = sqliteTable("post_comments", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  parentId: integer("parent_id").references((): any => postComments.id),
+  parentId: integer("parent_id").references((): AnySQLiteColumn => postComments.id),
   text: text("text").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()

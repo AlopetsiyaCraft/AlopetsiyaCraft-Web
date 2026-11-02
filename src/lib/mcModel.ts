@@ -224,7 +224,7 @@ function splitRef(ref: string, defaultNs: string): { ns: string; path: string } 
  */
 export async function resolveModel(ns: string, modelPath: string): Promise<ResolvedModel | null> {
   const textures: Record<string, string> = {};
-  let elements: ModelElement[] = [];
+  const elements: ModelElement[] = [];
   let gui: GuiTransform | null = null;
   let ambientOcclusion = true;
   let found = false;

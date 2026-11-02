@@ -160,6 +160,28 @@ export async function POST(request: NextRequest) {
         refundBld: result.refundBld ?? 0,
       });
     }
+
+    // Сбой после списания: completeSale уже вернул резерв. Заявку нельзя
+    // оставлять активной — иначе её исполнят позже бесплатно.
+    if ((result.refundedBld ?? 0) > 0) {
+      await db
+        .update(marketOrders)
+        .set({ status: "cancelled" })
+        .where(and(eq(marketOrders.id, orderId), eq(marketOrders.status, "active")))
+        .run();
+      const balance = await db
+        .select({ bld: users.bld })
+        .from(users)
+        .where(eq(users.id, userId))
+        .get();
+      return NextResponse.json({
+        message: "Сделка не удалась — BLD возвращены, заявка отменена",
+        status: "cancelled",
+        orderId,
+        refundedBld: result.refundedBld,
+        bld: balance?.bld ?? 0,
+      });
+    }
   }
 
   return NextResponse.json({

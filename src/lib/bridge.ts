@@ -17,8 +17,12 @@ export function checkBridgeKey(provided: string | null): boolean {
 /**
  * Активный сезон для сообщений, у которых сезон не указан явно
  * (чат с сайта, сообщения моста с сервера). Если активного нет — самый свежий.
+ *
+ * Возвращает null, если сезонов нет вовсе (свежая БД без `npm run seed`):
+ * раньше здесь была зашита магическая «4», из-за которой сообщения получали
+ * season_id несуществующего сезона. Вызывающий код обязан обработать null.
  */
-export async function getActiveSeasonId(): Promise<number> {
+export async function getActiveSeasonId(): Promise<number | null> {
   const active = await db
     .select({ id: seasons.id })
     .from(seasons)
@@ -33,5 +37,5 @@ export async function getActiveSeasonId(): Promise<number> {
     .orderBy(desc(seasons.id))
     .limit(1)
     .get();
-  return latest?.id ?? 4;
+  return latest?.id ?? null;
 }

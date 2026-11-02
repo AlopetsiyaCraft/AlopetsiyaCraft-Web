@@ -70,9 +70,6 @@ export default async function WalletPage() {
         <section className="mc-panel overflow-hidden">
           <div className="mc-head">
             История операций
-            <span className="ml-auto text-[0.6rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
-              последние {ledger.length}
-            </span>
           </div>
           {ledger.length === 0 ? (
             <div className="p-6 text-sm text-[var(--text-muted)]">

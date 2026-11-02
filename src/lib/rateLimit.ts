@@ -57,6 +57,23 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
   return { ok: true, retryAfterMs: 0 };
 }
 
+/**
+ * Возвращает текущее состояние лимита, не увеличивая счётчик.
+ * Нужно, чтобы форма входа могла показать сообщение о блокировке до
+ * вызова authorize(), а сам счётчик увеличивался ровно один раз — на сервере.
+ */
+export function peekRateLimit(key: string, limit: number): RateLimitResult {
+  const now = Date.now();
+  const bucket = buckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    return { ok: true, retryAfterMs: 0 };
+  }
+  if (bucket.count >= limit) {
+    return { ok: false, retryAfterMs: bucket.resetAt - now };
+  }
+  return { ok: true, retryAfterMs: 0 };
+}
+
 /** Сбрасывает счётчик (например, после успешного входа). */
 export function resetRateLimit(key: string) {
   buckets.delete(key);

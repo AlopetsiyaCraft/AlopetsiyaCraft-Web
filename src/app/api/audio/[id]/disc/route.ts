@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { audioTracks, discRequests, users } from "@/lib/db/schema";
-import { DISC_PRICE_BLD } from "@/lib/currency";
+import { audioTracks } from "@/lib/db/schema";
+import { purchaseDisc } from "@/lib/economy";
 
 /**
  * POST /api/audio/[id]/disc — создать заявку на пластинку.
@@ -11,6 +11,9 @@ import { DISC_PRICE_BLD } from "@/lib/currency";
  * (см. GET /api/discs/poll) и выдаёт игроку пластинку в инвентарь.
  * Заказ платный: списывается DISC_PRICE_BLD болдов (возврат при неудаче —
  * см. POST /api/discs/result).
+ *
+ * Идемпотентно: повторный запрос (например, после таймаута) за уже купленную
+ * пластинку возвращает прежнюю заявку и деньги второй раз не списывает.
  */
 export async function POST(
   _request: NextRequest,
@@ -46,30 +49,23 @@ export async function POST(
     );
   }
 
-  // Пластинка платная: проверяем болды до создания заявки, списываем сразу.
-  const me = await db
-    .select({ bld: users.bld })
-    .from(users)
-    .where(eq(users.id, userId))
-    .get();
-  if (!me || (me.bld ?? 0) < DISC_PRICE_BLD) {
-    return NextResponse.json(
-      { error: `Недостаточно болдов: пластинка стоит ${DISC_PRICE_BLD} BLD` },
-      { status: 402 }
-    );
+  const result = await purchaseDisc(db, {
+    userId,
+    trackId,
+    // Ник должен совпадать с ником аккаунта (по нему мод найдёт игрока на сервере).
+    nickname: session.user.name,
+  });
+
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
-  await db
-    .update(users)
-    .set({ bld: sql`bld - ${DISC_PRICE_BLD}` })
-    .where(eq(users.id, userId))
-    .run();
 
-  // Ник должен совпадать с ником аккаунта (по нему мод найдёт игрока на сервере).
-  const result = await db
-    .insert(discRequests)
-    .values({ userId, trackId, nickname: session.user.name })
-    .returning({ id: discRequests.id })
-    .get();
-
-  return NextResponse.json({ requestId: result.id }, { status: 201 });
+  return NextResponse.json(
+    {
+      requestId: result.requestId,
+      alreadyOwned: result.alreadyOwned,
+      bld: result.balance,
+    },
+    { status: result.alreadyOwned ? 200 : 201 }
+  );
 }

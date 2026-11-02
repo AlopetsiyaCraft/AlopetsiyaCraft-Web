@@ -11,6 +11,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import Header from "@/components/Header";
+import PixelIcon from "@/components/mc/PixelIcon";
 import MarketCancelButton from "@/components/market/MarketCancelButton";
 
 /** /market/my — мои лоты, заявки и история сделок. */
@@ -114,7 +115,7 @@ export default async function MyMarketPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={listing.icon} alt="" className="h-7 w-7 pixelated" />
                     ) : (
-                      "📦"
+                      <PixelIcon name="box" className="h-6 w-6" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">

@@ -19,6 +19,19 @@ const MAX_SNAPSHOTS = 50;
 /** Причины снимков, которые шлёт мод. */
 const SNAPSHOT_REASONS = new Set(["join", "leave", "stop", "periodic", "snapshot"]);
 
+/** Тело запроса от мода: поля проверяются поштучно, поэтому вход — unknown. */
+type SnapshotBody = {
+  nickname?: unknown;
+  containers?: Record<string, unknown>;
+  xpLevel?: unknown;
+  health?: unknown;
+  healthMax?: unknown;
+  food?: unknown;
+  saturation?: unknown;
+  updatedAt?: unknown;
+  reason?: unknown;
+};
+
 /** JSON без поля updatedAt (ключ дедупликации истории). */
 function stripUpdatedAt(json: string): string {
   try {
@@ -58,9 +71,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Слишком большой снимок инвентаря" }, { status: 413 });
   }
 
-  let body: any;
+  let body: SnapshotBody;
   try {
-    body = JSON.parse(raw);
+    body = JSON.parse(raw) as SnapshotBody;
   } catch {
     return NextResponse.json({ error: "Некорректный JSON" }, { status: 400 });
   }
@@ -85,7 +98,7 @@ export async function POST(request: NextRequest) {
     containers[key] = cleaned;
   }
 
-  const cleaned: any = {
+  const cleaned: { nickname: string; containers: Record<string, (InventoryStack | null)[]> } & Record<string, unknown> = {
     nickname,
     containers,
   };
@@ -168,32 +181,36 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ message: "OK" });
 }
 
-function cleanStack(raw: any): InventoryStack | null {
+function cleanStack(raw: unknown): InventoryStack | null {
   if (!raw || typeof raw !== "object") return null;
-  const id = typeof raw.id === "string" ? raw.id.trim().slice(0, MAX_ITEM_ID) : "";
+  const src = raw as Record<string, unknown>;
+  const id = typeof src.id === "string" ? src.id.trim().slice(0, MAX_ITEM_ID) : "";
   if (!id || id === "minecraft:air") return null;
 
   const stack: InventoryStack = {
     id: id.toLowerCase(),
-    count: typeof raw.count === "number" && raw.count > 0 ? Math.min(99, Math.floor(raw.count)) : 1,
-    name: typeof raw.name === "string" ? String(raw.name).trim().slice(0, MAX_STACK_NAME) : id,
+    count: typeof src.count === "number" && src.count > 0 ? Math.min(99, Math.floor(src.count)) : 1,
+    name: typeof src.name === "string" ? String(src.name).trim().slice(0, MAX_STACK_NAME) : id,
   };
-  if (typeof raw.damage === "number") stack.damage = Math.max(0, Math.floor(raw.damage));
-  if (typeof raw.maxDamage === "number") stack.maxDamage = Math.max(1, Math.floor(raw.maxDamage));
+  if (typeof src.damage === "number") stack.damage = Math.max(0, Math.floor(src.damage));
+  if (typeof src.maxDamage === "number") stack.maxDamage = Math.max(1, Math.floor(src.maxDamage));
 
-  if (Array.isArray(raw.enchantments)) {
-    const ench = raw.enchantments
-      .filter((e: any) => e && typeof e.id === "string")
+  if (Array.isArray(src.enchantments)) {
+    const ench = src.enchantments
+      .filter((e): e is { id: string; lvl?: unknown } => {
+        if (!e || typeof e !== "object") return false;
+        return typeof (e as { id?: unknown }).id === "string";
+      })
       .slice(0, MAX_ENCHANTMENTS)
-      .map((e: any) => ({ id: String(e.id).slice(0, MAX_ITEM_ID), lvl: Math.min(255, Math.floor(Number(e.lvl) || 1)) }));
+      .map((e) => ({ id: String(e.id).slice(0, MAX_ITEM_ID), lvl: Math.min(255, Math.floor(Number(e.lvl) || 1)) }));
     if (ench.length) stack.enchantments = ench;
   }
 
-  if (Array.isArray(raw.lore)) {
-    const lore = raw.lore
-      .filter((l: any) => typeof l === "string" && l.trim())
+  if (Array.isArray(src.lore)) {
+    const lore = src.lore
+      .filter((l): l is string => typeof l === "string" && l.trim().length > 0)
       .slice(0, MAX_LORE_LINES)
-      .map((l: string) => l.slice(0, MAX_LORE_CHARS));
+      .map((l) => l.slice(0, MAX_LORE_CHARS));
     if (lore.length) stack.lore = lore;
   }
 

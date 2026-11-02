@@ -105,6 +105,8 @@ export default function PhotoLightbox({
 
   // сбрасываем состояние на новом фото (комментарии не трогаем — они в кэше по id)
   useEffect(() => {
+    // сброс локального состояния при смене фото — синхронный setState здесь корректен
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMessage(null);
     setCopied(false);
     refreshComments();

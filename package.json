@@ -8,6 +8,8 @@
     "start": "next start -H 0.0.0.0",
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e",
     "typecheck": "tsc --noEmit",
     "healthcheck": "tsx scripts/healthcheck.ts",
     "seed": "tsx scripts/seed.ts",
@@ -45,6 +47,7 @@
     "three": "$three"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",

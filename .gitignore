@@ -56,3 +56,12 @@ next-env.d.ts
 # AI tool configs
 AGENTS.md
 CLAUDE.md
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/.auth/
+
+# отчёты агентов
+/.opencode/reports/

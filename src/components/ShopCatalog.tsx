@@ -198,12 +198,18 @@ export default function ShopCatalog({
       )}
 
       {error && (
-        <p className="border-2 border-black bg-[rgba(214,69,69,0.14)] px-3 py-2 text-sm text-[var(--mc-red)]">
+        <p
+          role="alert"
+          className="border-2 border-black bg-[rgba(214,69,69,0.14)] px-3 py-2 text-sm text-[var(--mc-red)]"
+        >
           {error}
         </p>
       )}
       {message && (
-        <p className="border-2 border-black bg-[rgba(93,156,60,0.16)] px-3 py-2 text-sm text-[var(--mc-green-light)]">
+        <p
+          role="status"
+          className="border-2 border-black bg-[rgba(93,156,60,0.16)] px-3 py-2 text-sm text-[var(--mc-green-light)]"
+        >
           {message}
         </p>
       )}
@@ -305,9 +311,6 @@ export default function ShopCatalog({
         <section className="mc-panel overflow-hidden">
           <div className="mc-head">
             Мои покупки
-            <span className="ml-auto text-[0.6rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
-              последние {Math.min(orders.length, 10)}
-            </span>
           </div>
           {orders.length === 0 ? (
             <div className="p-6 text-sm text-[var(--text-muted)]">

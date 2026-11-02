@@ -57,7 +57,7 @@ function ensureIndex(ns: string): void {
   for (const langCode of ["ru_ru"]) {
     const loc = readModLang(ns, langCode);
     if (!loc) continue;
-    for (const [key, value] of Object.entries(loc)) {
+    for (const [, value] of Object.entries(loc)) {
       const imagePath = byTranslation.get(normalizeName(value));
       if (imagePath) deckByName.set(normalizeName(value), imagePath);
     }

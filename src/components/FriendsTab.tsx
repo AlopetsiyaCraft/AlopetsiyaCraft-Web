@@ -29,6 +29,8 @@ export default function FriendsTab({ viewerNickname }: { viewerNickname: string 
   }, []);
 
   useEffect(() => {
+    // загрузка списка — намеренный побочный эффект, setState происходит внутри refresh()
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
   }, [refresh]);
 

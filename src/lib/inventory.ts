@@ -74,10 +74,13 @@ export function parseInventoryData(text: string | null | undefined): InventoryDa
           maxDamage: typeof el.maxDamage === "number" ? el.maxDamage : undefined,
           enchantments: Array.isArray(el.enchantments)
             ? el.enchantments
-                .filter((en: any) => en && typeof en.id === "string")
-                .map((en: any) => ({ id: String(en.id), lvl: Math.floor(Number(en.lvl) || 1) }))
+                .filter((en) => {
+                  if (!en || typeof en !== "object") return false;
+                  return typeof (en as { id?: unknown }).id === "string";
+                })
+                .map((en) => ({ id: String(en.id), lvl: Math.floor(Number(en.lvl) || 1) }))
             : undefined,
-          lore: Array.isArray(el.lore) ? el.lore.filter((l: any) => typeof l === "string") : undefined,
+          lore: Array.isArray(el.lore) ? el.lore.filter((l): l is string => typeof l === "string") : undefined,
         });
       }
       result.containers[key] = arr;

@@ -3,21 +3,10 @@
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { signIn } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { clientIpFromHeaders, peekLoginRateLimit } from "@/lib/loginRateLimit";
 
 export interface LoginState {
   error?: string;
-}
-
-/** IP клиента за туннелем/прокси. Для локальной сети подойдёт и x-real-ip. */
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return h.get("x-real-ip")?.trim() || "local";
 }
 
 /** Куда вернуть после входа: только относительный путь внутри сайта. */
@@ -54,11 +43,12 @@ export async function loginAction(
   }
 
   // Защита от перебора пароля: 10 попыток с одного IP и 20 на ник за 10 минут.
-  const ip = await clientIp();
-  const byIp = rateLimit(`login:ip:${ip}`, 10, 10 * 60_000);
-  const byNick = rateLimit(`login:nick:${nickname.toLowerCase()}`, 20, 10 * 60_000);
-  const blocked = !byIp.ok ? byIp : !byNick.ok ? byNick : null;
-  if (blocked) {
+  // Здесь только проверяем состояние, чтобы показать сообщение; счётчики
+  // увеличивает authorize() в lib/auth.ts — иначе прямой POST на
+  // /api/auth/callback/credentials обходил бы лимит.
+  const ip = clientIpFromHeaders(await headers());
+  const blocked = peekLoginRateLimit(nickname, ip);
+  if (!blocked.ok) {
     const minutes = Math.max(1, Math.ceil(blocked.retryAfterMs / 60_000));
     return {
       error: `Слишком много попыток входа. Подождите ${minutes} мин. и попробуйте снова.`,

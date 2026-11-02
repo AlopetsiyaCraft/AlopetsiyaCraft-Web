@@ -4,10 +4,15 @@ import { db } from "@/lib/db";
 import { users, skinHistory } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { writeFile } from "fs/promises";
-import { join } from "path";
+import { resolve, sep } from "path";
 import { mkdirSync } from "fs";
 import { createHash } from "crypto";
+import sharp from "sharp";
 import { uploadsDir } from "@/lib/uploads";
+
+const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_INPUT_PIXELS = 40_000_000;
+const MAX_SIDE = 512;
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,21 +23,43 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get("skin") as File;
+    const file = formData.get("skin");
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: "Файл обязателен" }, { status: 400 });
     }
 
-    if (!file.name.endsWith(".png") || file.type !== "image/png") {
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ error: "Файл больше 2 МБ" }, { status: 400 });
+    }
+
+    // Формат проверяем по содержимому через sharp, а не по имени файла:
+    // перекодирование в PNG заодно убирает метаданные и встроенные скрипты.
+    let buffer: Buffer;
+    try {
+      const input = Buffer.from(await file.arrayBuffer());
+      const meta = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+      if (meta.format !== "png" || !meta.width || !meta.height) {
+        return NextResponse.json(
+          { error: "Только PNG файлы (стандартный формат скина Minecraft)" },
+          { status: 400 }
+        );
+      }
+      if (meta.width > MAX_SIDE || meta.height > MAX_SIDE) {
+        return NextResponse.json(
+          { error: `Слишком большая картинка (максимум ${MAX_SIDE}×${MAX_SIDE})` },
+          { status: 400 }
+        );
+      }
+      buffer = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+        .png()
+        .toBuffer();
+    } catch {
       return NextResponse.json(
-        { error: "Только PNG файлы (стандартный формат скина Minecraft)" },
+        { error: "Не удалось прочитать картинку" },
         { status: 400 }
       );
     }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
 
     // Уникальное имя файла: история скинов хранит URL каждой загрузки, и у
     // каждой миниатюры должна быть своя неизменная картинка. Раньше файл
@@ -42,7 +69,11 @@ export async function POST(request: NextRequest) {
     const filename = `skin-${session.user.id}-${Date.now()}-${hash}.png`;
     const skinsDir = uploadsDir("skins");
     mkdirSync(skinsDir, { recursive: true });
-    const filepath = join(skinsDir, filename);
+    const skinsRoot = resolve(skinsDir);
+    const filepath = resolve(skinsRoot, filename);
+    if (!filepath.startsWith(skinsRoot + sep)) {
+      return NextResponse.json({ error: "Некорректный путь файла" }, { status: 400 });
+    }
 
     await writeFile(filepath, buffer);
 

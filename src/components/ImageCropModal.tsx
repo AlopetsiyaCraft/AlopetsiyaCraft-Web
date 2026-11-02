@@ -90,7 +90,10 @@ export default function ImageCropModal({
     ctx.stroke();
   }, []);
 
-  // Загрузка файла картинки (через FileReader/data-URL — без гонок с revokeObjectURL)
+  // Загрузка файла картинки (через FileReader/data-URL — без гонок с revokeObjectURL).
+  // Сброс ошибки и зума — синхронный setState, привязанный к смене файла: это корректный
+  // паттерн «синхронизация состояния с пропом», правило здесь срабатывает ложно.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (file.type && !file.type.startsWith("image/")) {
       setError("Это не картинка");
@@ -123,6 +126,7 @@ export default function ImageCropModal({
       cancelled = true;
     };
   }, [file, draw]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Колесо мыши: не-passive, чтобы можно было preventDefault
   useEffect(() => {

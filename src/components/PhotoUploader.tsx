@@ -30,6 +30,8 @@ export default function PhotoUploader({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Если сезон зафиксирован снаружи, он главнее выбора в форме.
+  const effectiveSeasonId = fixedSeasonId ?? seasonId;
 
   useEffect(() => {
     fetch("/api/albums")
@@ -37,10 +39,6 @@ export default function PhotoUploader({
       .then((data: AlbumsListItem[]) => setAlbums(data))
       .catch(() => setAlbums([]));
   }, []);
-
-  useEffect(() => {
-    if (fixedSeasonId) setSeasonId(fixedSeasonId);
-  }, [fixedSeasonId]);
 
   function pickFile(f: File | undefined) {
     if (!f) return;
@@ -60,7 +58,7 @@ export default function PhotoUploader({
 
   async function upload() {
     if (!file) return;
-    if (!seasonId) {
+    if (!effectiveSeasonId) {
       setError("Нужно выбрать сезон — фото попадёт в галерею сезона");
       return;
     }
@@ -69,7 +67,7 @@ export default function PhotoUploader({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("seasonId", String(seasonId));
+      fd.append("seasonId", String(effectiveSeasonId));
       if (albumId) fd.append("albumId", albumId);
       fd.append("visibility", visibility);
       fd.append("caption", caption);
@@ -125,7 +123,7 @@ export default function PhotoUploader({
         <div className="flex-1 space-y-3">
           {fixed ? (
             <p className="text-sm text-[var(--text-secondary)]">
-              Сезон: <span className="text-[var(--text)]">{seasons.find((s) => s.id === seasonId)?.number ?? ""}</span>
+              Сезон: <span className="text-[var(--text)]">{seasons.find((s) => s.id === effectiveSeasonId)?.number ?? ""}</span>
             </p>
           ) : (
             <div>
@@ -133,7 +131,7 @@ export default function PhotoUploader({
                 Сезон <span className="text-[var(--mc-red)]">*</span>
               </label>
               <select
-                value={seasonId ?? ""}
+                value={effectiveSeasonId ?? ""}
                 onChange={(e) => setSeasonId(e.target.value ? parseInt(e.target.value, 10) : null)}
                 className="mc-input text-sm"
               >

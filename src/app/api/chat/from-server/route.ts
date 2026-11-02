@@ -66,6 +66,12 @@ export async function POST(request: NextRequest) {
   }
 
   const seasonId = await getActiveSeasonId();
+  if (seasonId === null) {
+    return NextResponse.json(
+      { error: "Сезон не настроен на сервере — сообщение не сохранено" },
+      { status: 503 }
+    );
+  }
 
   const inserted = await db
     .insert(chatLogs)

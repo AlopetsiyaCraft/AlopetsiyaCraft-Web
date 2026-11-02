@@ -4,10 +4,16 @@ import { db } from "@/lib/db";
 import { users, capeHistory } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { writeFile } from "fs/promises";
-import { join } from "path";
+import { resolve, sep } from "path";
 import { mkdirSync } from "fs";
 import { createHash } from "crypto";
+import sharp from "sharp";
 import { uploadsDir } from "@/lib/uploads";
+
+const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_INPUT_PIXELS = 40_000_000;
+const MAX_SIDE = 512;
+const ALLOWED_FORMATS = new Set(["png", "jpeg", "webp"]);
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,21 +24,61 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get("cape") as File;
+    const file = formData.get("cape");
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: "Файл обязателен" }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ error: "Файл больше 2 МБ" }, { status: 400 });
+    }
 
-    const ext = file.name.split(".").pop() || "png";
+    // Ни SVG, ни HTML: формат определяем по содержимому через sharp.
+    // Имя файла из запроса не используется вообще — только для проверки
+    // формата, расширение назначаем сами после перекодирования.
+    let buffer: Buffer;
+    try {
+      const input = Buffer.from(await file.arrayBuffer());
+      const meta = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+      if (
+        !meta.format ||
+        !ALLOWED_FORMATS.has(meta.format) ||
+        !meta.width ||
+        !meta.height
+      ) {
+        return NextResponse.json(
+          { error: "Поддерживаются PNG, JPEG и WebP" },
+          { status: 400 }
+        );
+      }
+      if (meta.width > MAX_SIDE || meta.height > MAX_SIDE) {
+        return NextResponse.json(
+          { error: `Слишком большая картинка (максимум ${MAX_SIDE}×${MAX_SIDE})` },
+          { status: 400 }
+        );
+      }
+      // Перекодируем в PNG: убирает встроенные скрипты/метаданные и
+      // гарантирует, что на диске лежит картинка, а не SVG под видом PNG.
+      buffer = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+        .png()
+        .toBuffer();
+    } catch {
+      return NextResponse.json(
+        { error: "Не удалось прочитать картинку" },
+        { status: 400 }
+      );
+    }
+
     const hash = createHash("md5").update(buffer).digest("hex").slice(0, 8);
-    const filename = `cape-${session.user.id}-${Date.now()}-${hash}.${ext}`;
+    const filename = `cape-${session.user.id}-${Date.now()}-${hash}.png`;
     const capesDir = uploadsDir("capes");
     mkdirSync(capesDir, { recursive: true });
-    const filepath = join(capesDir, filename);
+    const capesRoot = resolve(capesDir);
+    const filepath = resolve(capesRoot, filename);
+    if (!filepath.startsWith(capesRoot + sep)) {
+      return NextResponse.json({ error: "Некорректный путь файла" }, { status: 400 });
+    }
 
     await writeFile(filepath, buffer);
 

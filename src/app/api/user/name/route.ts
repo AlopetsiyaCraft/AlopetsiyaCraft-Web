@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { users, nameHistory, playerStats, playerInventories, mcSessions, achievements } from "@/lib/db/schema";
+import { users, nameHistory, playerStats, playerInventories, mcSessions, achievements, chatLogs, shopOrders, discRequests, seasonResults, marketListings, marketOrders, marketSales, playersOnline, inventorySnapshots, pendingInventoryRestores } from "@/lib/db/schema";
 import { eq, sql, and, gte } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
@@ -103,10 +103,12 @@ export async function POST(request: NextRequest) {
     // - статистику с сервера (лидерборд, профиль);
     // - активную сессию входа на MC-сервер НЕ переносим: смена ника для нас —
     //   «новое лицо», игрок должен заново ввести пароль /login под новым ником.
+    const oldKey = oldNickname.toLowerCase();
+
     await db
       .update(playerStats)
       .set({ nickname: trimmed })
-      .where(sql`lower(${playerStats.nickname}) = ${oldNickname.toLowerCase()}`)
+      .where(sql`lower(${playerStats.nickname}) = ${oldKey}`)
       .run();
 
     // Снимок инвентаря тоже ключуется по нику — переносим его на новый ник,
@@ -114,14 +116,98 @@ export async function POST(request: NextRequest) {
     await db
       .update(playerInventories)
       .set({ nickname: trimmed.toLowerCase(), displayNickname: trimmed })
-      .where(sql`lower(${playerInventories.nickname}) = ${oldNickname.toLowerCase()}`)
+      .where(sql`lower(${playerInventories.nickname}) = ${oldKey}`)
       .run();
 
     // Достижения тоже ключуются по нику — иначе витрина профиля опустеет.
     await db
       .update(achievements)
       .set({ nickname: trimmed })
-      .where(sql`lower(${achievements.nickname}) = ${oldNickname.toLowerCase()}`)
+      .where(sql`lower(${achievements.nickname}) = ${oldKey}`)
+      .run();
+
+    // Ниже — остальные таблицы, где ник хранится строкой. Если их не
+    // перенести, после смены ника остаются «висячие» записи на игрока,
+    // которого больше нет: мод не найдёт его по нику, заказ/заявка
+    // зависнут, а отложенный откат инвентаря не применится.
+    await db
+      .update(shopOrders)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${shopOrders.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(discRequests)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${discRequests.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(marketOrders)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${marketOrders.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(marketListings)
+      .set({ sellerNickname: trimmed })
+      .where(sql`lower(${marketListings.sellerNickname}) = ${oldKey}`)
+      .run();
+    await db
+      .update(marketListings)
+      .set({ buyerNickname: trimmed })
+      .where(sql`lower(${marketListings.buyerNickname}) = ${oldKey}`)
+      .run();
+
+    // История продаж — снимки ников в момент сделки, но оставлять в ней
+    // несуществующий ник тоже нельзя: ссылки на профиль будут битыми.
+    await db
+      .update(marketSales)
+      .set({ sellerNickname: trimmed })
+      .where(sql`lower(${marketSales.sellerNickname}) = ${oldKey}`)
+      .run();
+    await db
+      .update(marketSales)
+      .set({ buyerNickname: trimmed })
+      .where(sql`lower(${marketSales.buyerNickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(seasonResults)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${seasonResults.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(playersOnline)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${playersOnline.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(inventorySnapshots)
+      .set({ nickname: trimmed.toLowerCase(), displayNickname: trimmed })
+      .where(sql`lower(${inventorySnapshots.nickname}) = ${oldKey}`)
+      .run();
+
+    await db
+      .update(pendingInventoryRestores)
+      .set({ nickname: trimmed.toLowerCase() })
+      .where(sql`lower(${pendingInventoryRestores.nickname}) = ${oldKey}`)
+      .run();
+
+    // Чат: и автор сообщений, и адресат ответа. Историю переписываем, чтобы
+    // сообщения не ссылались на несуществующий ник (name_history и
+    // admin_audit намеренно остаются историческими — это журналы).
+    await db
+      .update(chatLogs)
+      .set({ nickname: trimmed })
+      .where(sql`lower(${chatLogs.nickname}) = ${oldKey}`)
+      .run();
+    await db
+      .update(chatLogs)
+      .set({ target: trimmed })
+      .where(sql`lower(${chatLogs.target}) = ${oldKey}`)
       .run();
 
     await db.delete(mcSessions).where(eq(mcSessions.userId, userId)).run();

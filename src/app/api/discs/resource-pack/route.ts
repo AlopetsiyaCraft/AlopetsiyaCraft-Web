@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { buildDiscPack } from "@/lib/discs/pack";
 
 /**
@@ -6,7 +5,7 @@ import { buildDiscPack } from "@/lib/discs/pack";
  * Серверный мод шлёт этот URL клиентам (player.connection.sendResourcePack);
  * клиент скачивает пак только если SHA-1 хэш отличается.
  */
-export async function GET(_request: NextRequest) {
+export async function GET() {
   const { hash, buffer } = await buildDiscPack();
   return new Response(new Uint8Array(buffer), {
     headers: {

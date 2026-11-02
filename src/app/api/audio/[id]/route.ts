@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unlink } from "fs/promises";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { audioTracks, discRequests } from "@/lib/db/schema";
 import { resolveAudioPath, pixelCoverFileName, thumbCoverFileName } from "@/lib/audio";
+import { refundPendingDiscsForTrack } from "@/lib/economy";
 
 /**
  * DELETE /api/audio/[id] — удаление трека (только владелец).
- * Незавершённые заявки на пластинку по этому треку помечаются неудачными.
+ * Заявки на пластинку по этому треку удаляются, но за ещё не выданные
+ * (pending) заявки игроку возвращаются болды — оплата не должна пропадать.
  */
 export async function DELETE(
   _request: NextRequest,
@@ -46,13 +48,19 @@ export async function DELETE(
     return NextResponse.json({ error: "Нельзя удалить чужой трек" }, { status: 403 });
   }
 
-  // Помечаем незавершённые заявки (чтобы поллящий UI увидел причину),
-  // затем удаляем все заявки по треку — иначе FOREIGN KEY не даст удалить сам трек.
-  await db
-    .update(discRequests)
-    .set({ status: "failed", error: "Трек был удалён", completedAt: new Date() })
-    .where(and(eq(discRequests.trackId, trackId), eq(discRequests.status, "pending")))
-    .run();
+  // Возвращаем болды за оплаченные, но ещё не выданные пластинки.
+  // Заявки атомарно переводим в failed (повторный DELETE не вернёт дважды),
+  // после чего удаляем: внешний ключ не даст удалить сам трек.
+  let refunded = 0;
+  try {
+    refunded = await refundPendingDiscsForTrack(db, trackId, "Трек был удалён");
+  } catch (error) {
+    console.error("Disc refund on track delete error:", error);
+    return NextResponse.json(
+      { error: "Не удалось вернуть болды за заявки — трек не удалён" },
+      { status: 500 }
+    );
+  }
 
   await db.delete(discRequests).where(eq(discRequests.trackId, trackId)).run();
 
@@ -78,5 +86,5 @@ export async function DELETE(
     }
   }
 
-  return NextResponse.json({ message: "Трек удалён" });
+  return NextResponse.json({ message: "Трек удалён", refunded });
 }

@@ -39,6 +39,10 @@ export async function announceToChat(
 
   try {
     const seasonId = await getActiveSeasonId();
+    if (seasonId === null) {
+      console.error("Chat announce skipped: в таблице seasons нет ни одного сезона");
+      return;
+    }
     await db
       .insert(chatLogs)
       .values({ seasonId, nickname: SYSTEM, message: text, source: "system", target })

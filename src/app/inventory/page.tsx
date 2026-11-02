@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { seasons, users, playerInventories, inventorySnapshots } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import Header from "@/components/Header";
+import PixelIcon from "@/components/mc/PixelIcon";
 import InventoryGrid, {
   type PreparedContainers,
   type PreparedStack,
@@ -77,7 +78,7 @@ async function prepareInventory(data: InventoryData): Promise<Props> {
     };
   };
 
-  const containers: any = {};
+  const containers = {} as PreparedContainers;
   for (const key of CONTAINER_KEYS) {
     containers[key] = await Promise.all(data.containers[key].map(prepOne));
   }
@@ -92,10 +93,18 @@ async function prepareInventory(data: InventoryData): Promise<Props> {
   };
 }
 
-function Vital({ icon, value, color }: { icon: string; value: string; color: string }) {
+function Vital({
+  icon,
+  value,
+  color,
+}: {
+  icon: "heart" | "food" | "xp" | "drop";
+  value: string;
+  color: string;
+}) {
   return (
-    <div className="flex items-center gap-2 px-4 py-3 mc-panel rounded-lg">
-      <span className="text-lg leading-none" aria-hidden="true">{icon}</span>
+    <div className="mc-panel flex items-center gap-2 px-4 py-3">
+      <PixelIcon name={icon} className="h-5 w-5 shrink-0" />
       <span className={`text-sm font-semibold font-mono ${color}`}>{value}</span>
     </div>
   );
@@ -264,16 +273,16 @@ export default async function InventoryPage({
         )}
 
         {!prepared ? (
-          <div className="p-8 text-center text-[var(--text-muted)] text-sm border-2 border-black rounded-lg flex flex-col items-center gap-4">
-            <div className="flex flex-wrap justify-center gap-6 opacity-70 pointer-events-none">
-              <span className="text-[40px]">🎒</span>
-              <span className="text-[40px]">🗡️</span>
-              <span className="text-[40px]">🛡️</span>
+          <div className="mc-inset flex flex-col items-center gap-4 p-8 text-center text-sm text-[var(--text-muted)]">
+            <div className="flex flex-wrap justify-center gap-6 opacity-70" aria-hidden>
+              <PixelIcon name="bag" className="h-10 w-10" />
+              <PixelIcon name="sword" className="h-10 w-10" />
+              <PixelIcon name="shield" className="h-10 w-10" />
             </div>
             <div className="flex flex-col gap-1">
               <span>Инвентарь ещё не сохранялся.</span>
               <span>
-                Зайдите на сервер и выйдите из игры — мод AlopetsiyaInventory снимет
+                Зайди на сервер и выйди из игры — мод AlopetsiyaInventory снимет
                 инвентарь и пришлёт сюда (кнопка «Инвентарь» в профиле).
               </span>
             </div>
@@ -281,11 +290,11 @@ export default async function InventoryPage({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <Vital icon="❤️" value={`${prepared.health ?? "?"} / ${prepared.healthMax ?? "?"}`} color="text-[var(--mc-red)]" />
-              <Vital icon="🍖" value={`${prepared.food ?? "?"} / 20`} color="text-yellow-400" />
-              <Vital icon="✨" value={`Уровень ${prepared.xpLevel ?? "?"}`} color="text-[#a78bfa]" />
+              <Vital icon="heart" value={`${prepared.health ?? "?"} / ${prepared.healthMax ?? "?"}`} color="text-[var(--mc-red)]" />
+              <Vital icon="food" value={`${prepared.food ?? "?"} / 20`} color="text-yellow-400" />
+              <Vital icon="xp" value={`Уровень ${prepared.xpLevel ?? "?"}`} color="text-[#a78bfa]" />
               {prepared.saturation !== undefined && (
-                <Vital icon="💧" value={`Насыщение ${Math.round(prepared.saturation * 10) / 10}`} color="text-sky-400" />
+                <Vital icon="drop" value={`Насыщение ${Math.round(prepared.saturation * 10) / 10}`} color="text-sky-400" />
               )}
             </div>
 

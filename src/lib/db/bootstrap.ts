@@ -505,56 +505,68 @@ export async function initDatabase() {
   // legacy: ответы на комментарии (дерево) — колонка нужна до создания индексов
   try {
     await client.execute(`ALTER TABLE photo_comments ADD COLUMN parent_id INTEGER`);
-  } catch (e) {
+  } catch {
     // column already exists (fresh db has it in CREATE TABLE)
   }
   try {
     await client.execute(`ALTER TABLE post_comments ADD COLUMN parent_id INTEGER`);
-  } catch (e) {
+  } catch {
     // column already exists (fresh db has it in CREATE TABLE)
   }
   await client.executeMultiple(bootstrapSql);
   try {
+    // Один трек — одна ещё не выданная пластинка. Индекс ловит гонку двух
+    // параллельных покупок (вторая вставка падает и возвращает болды).
+    // На старой базе с дублями индекс не создастся — сайт всё равно должен
+    // запуститься, идемпотентность в коде работает и без него.
+    await client.execute(
+      `CREATE UNIQUE INDEX IF NOT EXISTS uq_disc_requests_pending_track
+         ON disc_requests(track_id) WHERE status = 'pending'`
+    );
+  } catch (error) {
+    console.error("Не удалось создать индекс uq_disc_requests_pending_track:", error);
+  }
+  try {
     // legacy: older local DBs created without skin_url
     await client.execute(`ALTER TABLE users ADD COLUMN skin_url TEXT`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: chat bridge source column
     await client.execute(`ALTER TABLE chat_logs ADD COLUMN source TEXT NOT NULL DEFAULT 'website'`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: ответы на сообщения в чате
     await client.execute(`ALTER TABLE chat_logs ADD COLUMN reply_to_id INTEGER`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: Discord-связка аккаунтов (discord_id у пользователя)
     await client.execute(`ALTER TABLE users ADD COLUMN discord_id TEXT`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: модель персонажа (wide = Стив, slim = Алекс) — её выбирает
     // сам игрок, PNG 64x64 сам по себе не сообщает, тонкая модель или широкая
     await client.execute(`ALTER TABLE users ADD COLUMN skin_model TEXT NOT NULL DEFAULT 'wide'`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: Болды (BLD) — внутриигровая валюта
     await client.execute(`ALTER TABLE users ADD COLUMN bld INTEGER NOT NULL DEFAULT 0`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: Фишки казино — отдельная валюта для столов в Minecraft
     await client.execute(`ALTER TABLE users ADD COLUMN chips INTEGER NOT NULL DEFAULT 0`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
@@ -562,13 +574,13 @@ export async function initDatabase() {
     await client.execute(
       `ALTER TABLE users ADD COLUMN name_change_credits INTEGER NOT NULL DEFAULT 0`
     );
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: время последнего прокрута колеса ежедневного бонуса
     await client.execute(`ALTER TABLE users ADD COLUMN daily_bonus_at INTEGER`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   // legacy: кастомизация профиля (цвета, соцсети, витрина)
@@ -602,14 +614,14 @@ export async function initDatabase() {
   try {
     // legacy: пиксельная обложка пластинки (фото альбома, 16x16 PNG)
     await client.execute(`ALTER TABLE audio_tracks ADD COLUMN cover_file_name TEXT`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
   try {
     // legacy: адресат сообщения чата — мод в игре отдаёт такую строку только
     // ему, а не всем. NULL означает «для всех».
     await client.execute(`ALTER TABLE chat_logs ADD COLUMN target TEXT`);
-  } catch (e) {
+  } catch {
     // column already exists
   }
 

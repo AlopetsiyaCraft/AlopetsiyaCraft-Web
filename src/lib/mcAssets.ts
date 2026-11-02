@@ -84,7 +84,7 @@ async function fetchText(url: string): Promise<string | null> {
   }
 }
 
-async function fetchJson(url: string): Promise<Record<string, any> | null> {
+async function fetchJson(url: string): Promise<Record<string, unknown> | null> {
   const text = await fetchText(url);
   if (!text) return null;
   try {
@@ -248,7 +248,7 @@ const TEXTURE_KEY_PRIORITY = [
 ];
 
 /** Модель, с ретраем на случай транзиентного сбоя сети (иначе null кэшируется надолго). */
-async function fetchModelJson(modelName: string): Promise<Record<string, any> | null> {
+async function fetchModelJson(modelName: string): Promise<Record<string, unknown> | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const model = await fetchJson(`${ASSETS_BASE}models/${modelName}.json`);
     if (model) return model;

@@ -6,7 +6,7 @@
  * запросе: после первого обращения текстура читается с диска.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import sharp from "sharp";
 import { readModTexture } from "@/lib/mcMods";

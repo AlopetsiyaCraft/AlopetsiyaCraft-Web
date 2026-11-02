@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { marketListings, marketOrders, marketSales, seasons, users } from "@/lib/db/schema";
 import Header from "@/components/Header";
+import PixelIcon from "@/components/mc/PixelIcon";
 import { MARKET_FEE_PERCENT } from "@/lib/market";
 
 /** /market — витрина предметов: предложение, спрос и последние сделки. */
@@ -136,20 +137,26 @@ export default async function MarketPage({
           />
         </div>
 
-        <div className="mb-4 flex flex-wrap items-end gap-2">
-          <form method="get" className="flex min-w-0 flex-1 gap-2">
+        {/* Поиск и сортировки: на телефоне — двумя строками, чтобы поле не сжималось */}
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <form method="get" className="flex w-full min-w-0 gap-2 sm:flex-1">
             <input type="hidden" name="sort" value={sort} />
             <input
               name="q"
               defaultValue={sp.q ?? ""}
               placeholder="Поиск по предмету"
-              className="mc-input max-w-sm"
+              aria-label="Поиск по предмету"
+              className="mc-input min-w-0 flex-1 sm:max-w-sm"
             />
-            <button type="submit" className="mc-btn px-3 py-1.5 text-xs">
+            <button type="submit" className="mc-btn shrink-0 px-3 py-1.5 text-xs">
               Найти
             </button>
           </form>
-          <div className="flex gap-1">
+          <div
+            className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 sm:mx-0 sm:px-0"
+            role="group"
+            aria-label="Сортировка"
+          >
             {[
               { key: "supply", label: "По лотам" },
               { key: "price", label: "Дешёвые" },
@@ -158,7 +165,8 @@ export default async function MarketPage({
               <Link
                 key={option.key}
                 href={sortHref(option.key)}
-                className={`border-2 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.08em] ${
+                aria-current={sort === option.key ? "true" : undefined}
+                className={`shrink-0 border-2 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.08em] ${
                   sort === option.key
                     ? "border-black bg-[var(--mc-green)] text-[#0f1a08]"
                     : "border-black bg-[var(--bg)] text-[var(--text-muted)] hover:bg-[var(--hover)]"
@@ -192,15 +200,15 @@ export default async function MarketPage({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={item.icon} alt="" className="h-10 w-10 pixelated" />
                     ) : (
-                      <span className="text-xl">📦</span>
+                      <PixelIcon name="box" className="h-9 w-9" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{item.title}</div>
-                    <div className="font-mono text-[0.58rem] text-[var(--text-muted)]">
+                    <div className="font-mono text-[0.66rem] text-[var(--text-muted)]">
                       {item.material}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.6rem] text-[var(--text-secondary)]">
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.68rem] text-[var(--text-secondary)]">
                       <span>
                         от{" "}
                         <span className="font-mono text-[var(--mc-gold)]">
@@ -211,7 +219,7 @@ export default async function MarketPage({
                       <span>заявки: {demand}</span>
                     </div>
                     {lastSale != null && (
-                      <div className="mt-0.5 text-[0.58rem] text-[var(--text-muted)]">
+                      <div className="mt-0.5 text-[0.66rem] text-[var(--text-muted)]">
                         последняя: {lastSale.toLocaleString("ru-RU")} BLD
                       </div>
                     )}
@@ -225,9 +233,6 @@ export default async function MarketPage({
         <section className="mc-panel mt-6 overflow-hidden">
           <div className="mc-head">
             <span className="min-w-0 flex-1 truncate">Последние сделки</span>
-            <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-              {recentSales.length}
-            </span>
           </div>
           {recentSales.length === 0 ? (
             <div className="p-6 text-sm text-[var(--text-muted)]">Сделок пока не было.</div>
@@ -243,7 +248,7 @@ export default async function MarketPage({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={sale.icon} alt="" className="h-6 w-6 pixelated" />
                     ) : (
-                      "📦"
+                      <PixelIcon name="box" className="h-5 w-5" />
                     )}
                   </span>
                   <Link
@@ -252,13 +257,13 @@ export default async function MarketPage({
                   >
                     {sale.title}
                   </Link>
-                  <span className="text-[0.6rem] text-[var(--text-muted)]">
+                  <span className="text-[0.66rem] text-[var(--text-muted)]">
                     {sale.sellerNickname} → {sale.buyerNickname}
                   </span>
                   <span className="font-mono text-xs text-[var(--mc-gold)]">
                     {sale.priceBld.toLocaleString("ru-RU")} BLD
                   </span>
-                  <span className="font-mono text-[0.58rem] text-[var(--text-muted)]">
+                  <span className="font-mono text-[0.66rem] text-[var(--text-muted)]">
                     {new Date(sale.createdAt).toLocaleDateString("ru-RU")}
                   </span>
                 </li>
@@ -279,7 +284,7 @@ export default async function MarketPage({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="mc-panel p-4">
-      <div className="text-[0.58rem] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+      <div className="text-[0.64rem] uppercase tracking-[0.14em] text-[var(--text-muted)]">
         {label}
       </div>
       <div className="mt-1 font-mono text-xl text-[var(--mc-gold)]">{value}</div>

@@ -25,13 +25,6 @@ interface Props {
   playersOnline?: boolean;
 }
 
-const CONTAINER_LABELS: { key: keyof PreparedContainers; label: string }[] = [
-  { key: "main", label: "Инвентарь" },
-  { key: "armor", label: "Броня" },
-  { key: "offhand", label: "Оффхенд" },
-  { key: "enderChest", label: "Эндер-сундук" },
-];
-
 function Counter({ n }: { n: number }) {
   // Количество показываем только для стаков > 1 (как в игре).
   if (n <= 1) return null;

@@ -70,7 +70,6 @@ async function ensureHeadUrl(nickname: string): Promise<string | null> {
 }
 
 export async function notifyDiscord({
-  source,
   nickname,
   message,
 }: {

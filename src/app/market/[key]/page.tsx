@@ -11,6 +11,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import Header from "@/components/Header";
+import PixelIcon from "@/components/mc/PixelIcon";
 import MarketBuyButton from "@/components/market/MarketBuyButton";
 import MarketCancelButton from "@/components/market/MarketCancelButton";
 import MarketOrderForm from "@/components/market/MarketOrderForm";
@@ -103,7 +104,7 @@ export default async function MarketItemPage({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={icon} alt="" className="h-11 w-11 pixelated" />
               ) : (
-                <span className="text-2xl">📦</span>
+                <PixelIcon name="box" className="h-10 w-10" />
               )}
             </span>
             <div className="min-w-0">
@@ -139,9 +140,6 @@ export default async function MarketItemPage({
             <section className="mc-panel overflow-hidden">
               <div className="mc-head">
                 <span className="min-w-0 flex-1 truncate">График цены</span>
-                <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-                  {sales.length} сделок
-                </span>
               </div>
               <div className="p-3">
                 <MarketPriceChart sales={chartSales} />
@@ -151,9 +149,6 @@ export default async function MarketItemPage({
             <section className="mc-panel overflow-hidden">
               <div className="mc-head">
                 <span className="min-w-0 flex-1 truncate">Лоты</span>
-                <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-                  {listings.length}
-                </span>
               </div>
               {listings.length === 0 ? (
                 <div className="p-6 text-sm text-[var(--text-muted)]">
@@ -242,9 +237,6 @@ export default async function MarketItemPage({
             <section className="mc-panel overflow-hidden">
               <div className="mc-head">
                 <span className="min-w-0 flex-1 truncate">Заявки на покупку</span>
-                <span className="mc-chip text-[0.58rem] text-[var(--text-muted)]">
-                  {orders.length}
-                </span>
               </div>
               <div className="flex flex-col gap-2 p-3">
                 <div className="text-xs text-[var(--text-secondary)]">
@@ -280,16 +272,6 @@ export default async function MarketItemPage({
               </div>
             </section>
 
-            <section className="mc-panel p-3 text-xs text-[var(--text-muted)]">
-              <p className="mb-1 font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
-                Как это работает
-              </p>
-              <p>
-                Покупатель платит BLD, продавец получает сумму минус{" "}
-                {MARKET_FEE_PERCENT}%. Предмет попадает в очередь выдачи и
-                появляется в игре при следующем заходе.
-              </p>
-            </section>
           </div>
         </div>
       </main>

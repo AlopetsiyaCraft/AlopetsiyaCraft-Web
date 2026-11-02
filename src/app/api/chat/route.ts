@@ -141,7 +141,15 @@ export async function POST(request: NextRequest) {
     }
 
     const requested = seasonId ? parseInt(String(seasonId), 10) : NaN;
-    const activeSeasonId = Number.isFinite(requested) ? requested : await getActiveSeasonId();
+    const activeSeasonId = Number.isFinite(requested)
+      ? requested
+      : await getActiveSeasonId();
+    if (activeSeasonId === null) {
+      return NextResponse.json(
+        { error: "Активный сезон не найден — сообщение не отправлено" },
+        { status: 409 }
+      );
+    }
 
     const result = await db
       .insert(chatLogs)

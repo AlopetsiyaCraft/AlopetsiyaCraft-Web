@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { users, playersOnline } from "@/lib/db/schema";
-import { eq, desc, ne } from "drizzle-orm";
+import { desc, ne } from "drizzle-orm";
 import { SYSTEM_NICKNAME } from "@/lib/chatSystem";
 
 export async function GET() {

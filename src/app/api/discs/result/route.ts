@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { discRequests, users } from "@/lib/db/schema";
+import { discRequests } from "@/lib/db/schema";
 import { checkBridgeKey } from "@/lib/bridge";
 import { DISC_PRICE_BLD } from "@/lib/currency";
+import { adjustBld } from "@/lib/economy";
 
 /**
  * POST /api/discs/result — мод сообщает итог обработки заявки (x-api-key).
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Заявка уже обработана" }, { status: 200 });
   }
 
-  // Пластинка не выдана — возвращаем болды заказчику.
+  // Пластинка не выдана — возвращаем болды заказчику (и пишем возврат в ledger).
   if (!ok) {
     const req = await db
       .select({ userId: discRequests.userId })
@@ -49,11 +50,13 @@ export async function POST(request: NextRequest) {
       .where(eq(discRequests.id, requestId))
       .get();
     if (req?.userId != null) {
-      await db
-        .update(users)
-        .set({ bld: sql`bld + ${DISC_PRICE_BLD}` })
-        .where(eq(users.id, req.userId))
-        .run();
+      await adjustBld(db, {
+        userId: req.userId,
+        delta: DISC_PRICE_BLD,
+        reason: "Возврат за пластинку: мод не выдал предмет",
+        refType: "disc_request",
+        refId: requestId,
+      });
     }
   }
 
