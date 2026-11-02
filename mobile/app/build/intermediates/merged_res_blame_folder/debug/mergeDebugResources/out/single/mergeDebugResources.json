@@ -1,0 +1,58 @@
+[
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/xml_widget_info.xml.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/xml/widget_info.xml"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/font_monocraft_bold.ttf.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/font/monocraft_bold.ttf"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/font_monocraft_regular.ttf.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/font/monocraft_regular.ttf"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/drawable_widget_bg.xml.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/drawable/widget_bg.xml"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-debug-56:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "/Users/dellrain/.gradle/daemon/8.14.3/ru.alopetsiyacraft.mobile.app-main-58:/mipmap-hdpi/ic_launcher_round.png"
+    }
+]

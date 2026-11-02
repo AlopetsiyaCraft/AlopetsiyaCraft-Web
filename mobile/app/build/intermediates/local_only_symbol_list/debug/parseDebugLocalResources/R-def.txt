@@ -1,0 +1,15 @@
+R_DEF: Internal format may change without notice
+local
+color bg
+color green
+color muted
+color surface
+color text
+drawable widget_bg
+font monocraft_bold
+font monocraft_regular
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string widget_name
+style Theme.Alopetsiya

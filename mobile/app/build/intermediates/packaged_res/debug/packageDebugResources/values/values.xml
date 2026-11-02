@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#121212</color>
+    <color name="green">#7CC576</color>
+    <color name="muted">#9A9A9A</color>
+    <color name="surface">#1E1E1E</color>
+    <color name="text">#E6E6E6</color>
+    <string name="app_name">АлопецияКрафт</string>
+    <string name="widget_name">АлопецияКрафт — сводка</string>
+    <style name="Theme.Alopetsiya" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
