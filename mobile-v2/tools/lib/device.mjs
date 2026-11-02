@@ -122,15 +122,10 @@ export function shotPaths(outDir, state = "default") {
   };
 }
 
-/**
- * Снимает viewport и полную страницу. Перед кадром фиксирует ширину 375,
- * чтобы сразу поймать горизонтальный оверфлоу.
- */
-export async function captureBoth(page, outDir, state = "default") {
+/** Проверяет ширину и фиксирует движение. Возвращает пути кадров. */
+async function prepareShot(page, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
-  await page.evaluate(() => window.scrollTo(0, 0));
   await freezeMotion(page);
-
   const widths = await page.evaluate(() => ({
     innerWidth: window.innerWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -142,7 +137,30 @@ export async function captureBoth(page, outDir, state = "default") {
   if (widths.scrollWidth > 375) {
     console.warn(`warning: горизонтальный оверфлоу, scrollWidth=${widths.scrollWidth}`);
   }
+}
 
+/** Только viewport, без сброса скролла (для состояний после прокрутки/клика). */
+export async function captureViewport(page, outDir, state = "default") {
+  await prepareShot(page, outDir);
+  const paths = shotPaths(outDir, state);
+  await page.screenshot({ path: paths.viewport, fullPage: false });
+  return paths.viewport;
+}
+
+/** Только полная страница. */
+export async function captureFull(page, outDir, state = "default") {
+  await prepareShot(page, outDir);
+  const paths = shotPaths(outDir, state);
+  await page.screenshot({ path: paths.full, fullPage: true });
+  return paths.full;
+}
+
+/**
+ * Снимает viewport и полную страницу с верхней точки страницы.
+ */
+export async function captureBoth(page, outDir, state = "default") {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await prepareShot(page, outDir);
   const paths = shotPaths(outDir, state);
   await page.screenshot({ path: paths.viewport, fullPage: false });
   await page.screenshot({ path: paths.full, fullPage: true });
@@ -193,13 +211,31 @@ export async function navigateProfileTab(page, title) {
   await page.waitForTimeout(150);
 }
 
-/** Открывает лайтбокс первого фото из /gallery. */
-export async function openLightbox(page) {
+/**
+ * Открывает лайтбокс фото из /gallery (по индексу, 0 = первое) и ждёт
+ * загрузку комментариев для залогиненного зрителя.
+ */
+export async function openLightbox(page, { index = 0 } = {}) {
   await gotoAndSettle(page, "/gallery", { waitFor: "main" });
-  const firstPhoto = page.locator('main button[aria-label]').first();
-  await firstPhoto.waitFor({ state: "visible", timeout: 20_000 });
-  await firstPhoto.click();
+  const photos = page.locator('main button[aria-label]');
+  await photos.nth(index).waitFor({ state: "visible", timeout: 20_000 });
+  await photos.nth(index).click();
   await page.locator('button[aria-label="Закрыть"]').first().waitFor({ state: "visible" });
+  const title = page.locator('div.fixed.inset-0.z-\\[70\\] aside h3').first();
+  if (await title.count()) {
+    await page
+      .waitForFunction(
+        () => {
+          const h = document.querySelector('div.fixed.inset-0.z-\\[70\\] aside h3');
+          return !!h && /Комментарии \(\d+\)/.test(h.textContent ?? "");
+        },
+        null,
+        { timeout: 20_000 }
+      )
+      .catch(() => {
+        console.warn("warning: комментарии в лайтбоксе не догрузились за 20 с");
+      });
+  }
   await page.waitForTimeout(300);
 }
 

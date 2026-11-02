@@ -41,12 +41,13 @@ MC_BASE_URL=http://127.0.0.1:3001 node mobile-v2/tools/capture.mjs login
 From the repo root:
 
 ```bash
-# all four screens (Home guest+user, Menu user+guest, Login, Register)
+# all ten screens (Home, Menu, Login, Register, Gallery, Lightbox, profile Overview/Wall/Audio/Photos)
 node mobile-v2/tools/capture.mjs
 
 # one or several
 node mobile-v2/tools/capture.mjs home
 node mobile-v2/tools/capture.mjs menu login register
+node mobile-v2/tools/capture.mjs gallery lightbox profile-overview profile-wall profile-music profile-photos
 
 # verify menu / profile tabs / lightbox still work (9 checks)
 node mobile-v2/tools/probe.mjs
@@ -120,13 +121,23 @@ Primary/secondary states per screen:
 
 | Screen | Primary | Secondary |
 |---|---|---|
-| Home | guest | logged in |
-| Menu | logged in (player card) | guest |
+| Home | guest | logged in (`site-user`) |
+| Menu | logged in, player card | guest (`site-guest`) |
 | Login | guest | — |
 | Register | guest | — |
+| Gallery | logged in, “Все сезоны” | filtered (`site-season-3`) |
+| Lightbox | first gallery photo open | comments scrolled, reply, composer (`site-comments-scrolled`, `site-reply`, `site-composer`) |
+| Profile overview | AlexMilash | self e2e_runner (`site-self`) |
+| Profile wall | collapsed post | post scrolled, comments expanded (`site-post`, `site-comments`, `site-comments-full`) |
+| Profile audio | idle / 7 tracks | playing (`site-playing`) |
+| Profile photos | AlexMilash empty | own uploader (`site-self`) |
 
 Menu also writes `site-scrolled.png` (drawer panel scrolled to the bottom, so the “Выйти” row is
 visible). `probe/` holds flow-proof screenshots and is not a design reference.
+Secondary states use the `site-<state>.png` / `site-<state>-full.png` / `metrics-<state>.json`
+naming. Some screens add scenario captures (`site-season-3`, `site-comments-scrolled`,
+`site-reply`, `site-composer`, `site-post`, `site-comments`, `site-playing`) with their own
+`metrics-*.json` where useful.
 
 `metrics.json` contains, per block: selector, rect in document/viewport coordinates, visibility,
 computed display/position/z-index/translate, box model, typography, colours, background image,
@@ -146,7 +157,8 @@ Before each frame the harness:
    stable. Layout and static styles are unaffected; marquees are captured at their start offset.
 
 It does **not** freeze the clock or API data. Dynamic values (online counts, seasons, dates, chat,
-player lists, achievements, BLD, nickname) are listed in each spec and must not be compared
+player lists, achievements, BLD, nicknames, profile customisation/layout, gallery photos,
+lightbox comments/likes, audio/photo counts) are listed in each spec and must not be compared
 literally. The dev overlay is hidden because it is tooling, not site UI; production has none.
 
 Full-page screenshots of the Menu capture the fixed drawer only in the first 812 px. The drawer’s

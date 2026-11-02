@@ -40,17 +40,32 @@ if (selected.length === 0) {
 }
 
 await assertSiteUp();
-const needsAuth = selected.some((screen) => screen.states.includes("user"));
+const needsAuth = selected.some(
+  (screen) => screen.requiresAuth ?? screen.states.includes("user")
+);
 if (needsAuth) {
   await ensureAuthState({ force: forceAuth });
 }
 
 const browser = await chromium.launch({ headless: true });
+const summaryPath = path.join(SPECS_DIR, "capture-summary.json");
+let previousSummary = {};
+try {
+  previousSummary = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+} catch {
+  previousSummary = {};
+}
+const selectedKeys = new Set(
+  selected.flatMap((screen) => screen.states.map((state) => `${screen.name}:${state}`))
+);
 const summary = {
   baseURL: BASE_URL,
   viewport: { width: 375, height: 812, deviceScaleFactor: 2 },
   capturedAt: new Date().toISOString(),
-  screens: [],
+  // Не теряем записи предыдущих экранов при частичном прогоне.
+  screens: (previousSummary.screens ?? []).filter(
+    (entry) => !selectedKeys.has(`${entry.name}:${entry.state}`)
+  ),
 };
 
 try {
@@ -58,7 +73,7 @@ try {
     const outDir = screenDir(screen.name);
     fs.mkdirSync(outDir, { recursive: true });
     for (const state of screen.states) {
-      const storageState = state === "user" ? AUTH_STATE_PATH : undefined;
+      const storageState = state === "guest" ? undefined : AUTH_STATE_PATH;
       const context = await createContext(browser, { storageState });
       const page = await openPage(context);
       try {
@@ -66,7 +81,7 @@ try {
         const result = await screen.run({ page, outDir, state });
         summary.screens.push({
           name: screen.name,
-          route: screen.route,
+          route: result.route ?? screen.route,
           state,
           primary: state === screen.primary,
           ...result,
@@ -86,5 +101,5 @@ try {
   await browser.close();
 }
 
-writeJson(path.join(SPECS_DIR, "capture-summary.json"), summary);
-console.log(`\nГотово. Сводка: ${path.relative(process.cwd(), path.join(SPECS_DIR, "capture-summary.json"))}`);
+writeJson(summaryPath, summary);
+console.log(`\nГотово. Сводка: ${path.relative(process.cwd(), summaryPath)}`);

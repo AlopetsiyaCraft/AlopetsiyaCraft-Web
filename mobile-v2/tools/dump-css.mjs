@@ -52,7 +52,10 @@ const selectors = rawSelectors.map((raw, index) => {
 });
 
 await assertSiteUp();
-if (withAuth) await ensureAuthState();
+if (withAuth) {
+  // В JSON-режиме служебный лог входа не должен попадать в stdout.
+  await ensureAuthState({ log: asJson ? (...args) => console.error(...args) : console.log });
+}
 
 const browser = await chromium.launch({ headless: true });
 try {
