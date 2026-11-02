@@ -2,6 +2,8 @@ package ru.alopetsiyacraft.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,9 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,27 +29,40 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +78,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -78,12 +96,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -91,44 +108,35 @@ import kotlinx.coroutines.launch
 import ru.alopetsiyacraft.app.R
 import ru.alopetsiyacraft.app.data.AchievementRow
 import ru.alopetsiyacraft.app.data.Api
+import ru.alopetsiyacraft.app.data.AudioTrack
 import ru.alopetsiyacraft.app.data.ChatMessage
+import ru.alopetsiyacraft.app.data.Friend
+import ru.alopetsiyacraft.app.data.GalleryItem
 import ru.alopetsiyacraft.app.data.HeadTransformation
+import ru.alopetsiyacraft.app.data.MarketItem
+import ru.alopetsiyacraft.app.data.Me
+import ru.alopetsiyacraft.app.data.NotificationItem
 import ru.alopetsiyacraft.app.data.PlayerRow
 import ru.alopetsiyacraft.app.data.Prefs
-import ru.alopetsiyacraft.app.data.Session
+import ru.alopetsiyacraft.app.data.SeasonItem
+import ru.alopetsiyacraft.app.data.ShopItem
 import ru.alopetsiyacraft.app.data.Summary
+import ru.alopetsiyacraft.app.data.WalletEntry
 import ru.alopetsiyacraft.app.widget.SummaryUpdateWorker
 import kotlin.random.Random
-
-private enum class Stage { SETUP, LOGIN, MAIN }
 
 @Composable
 fun AppRoot() {
     val context = LocalContext.current
-    var stage by remember {
-        mutableStateOf(if (Prefs.serverUrl(context) == null) Stage.SETUP else Stage.MAIN)
-    }
+    var setupDone by remember { mutableStateOf(Prefs.serverUrl(context) != null) }
 
-    when (stage) {
-        Stage.SETUP -> SetupScreen(
+    if (!setupDone) {
+        SetupScreen(
             initial = Prefs.serverUrl(context).orEmpty(),
-            onConnected = { stage = Stage.LOGIN },
+            onConnected = { setupDone = true },
         )
-
-        Stage.LOGIN -> LoginScreen(
-            onDone = { stage = Stage.MAIN },
-            onSkip = { stage = Stage.MAIN },
-            onBack = { stage = Stage.SETUP },
-        )
-
-        Stage.MAIN -> MainScreen(
-            onLoginRequest = { stage = Stage.LOGIN },
-            onChangeServer = { stage = Stage.SETUP },
-            onLogout = {
-                Api.logout(context)
-                stage = Stage.LOGIN
-            },
-        )
+    } else {
+        MainScreen()
     }
 }
 
@@ -169,61 +177,6 @@ private fun LogoBlock(size: Int = 22) {
     ) {
         Box(Modifier.fillMaxWidth().weight(1f).background(Green))
         Box(Modifier.fillMaxWidth().weight(1f).background(Dirt))
-    }
-}
-
-@Composable
-private fun AppHeader(
-    loggedIn: Boolean,
-    nickname: String?,
-    skinUrl: String?,
-    onLogin: () -> Unit,
-    onProfile: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Green))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .background(BgAlt)
-                .border(2.dp, Line)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LogoBlock()
-            Spacer(Modifier.width(8.dp))
-            Text(
-                buildAnnotatedString {
-                    append("АЛОПЕЦИЯ")
-                    withStyle(SpanStyle(color = GreenLight)) { append("КРАФТ") }
-                },
-                color = TextMain,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                maxLines = 1,
-            )
-            Spacer(Modifier.weight(1f))
-            if (loggedIn) {
-                Row(
-                    Modifier.clickable { onProfile() },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HeadAvatar(skinUrl, 26, nickname)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        nickname.orEmpty(),
-                        color = TextSecondary,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.width(72.dp),
-                    )
-                }
-            } else {
-                PixelButton("Войти", onLogin)
-            }
-        }
     }
 }
 
@@ -328,6 +281,11 @@ private fun LoadingBox() {
     }
 }
 
+@Composable
+private fun EmptyLine(text: String) {
+    Text(text, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
+}
+
 private fun formatPlayTime(ticks: Long): String {
     val minutes = ticks / 20 / 60
     val hours = minutes / 60
@@ -339,10 +297,7 @@ private fun achievementIconPath(icon: String?): String? {
     if (icon.isNullOrBlank()) return null
     val parts = icon.split(":")
     if (parts.size < 2) return null
-    val namespace = parts.first()
-    val path = parts.drop(1).joinToString("/")
-    if (namespace.isBlank() || path.isBlank()) return null
-    return "/api/mc-icon/$namespace/$path"
+    return "/api/mc-icon/${parts.first()}/${parts.drop(1).joinToString("/")}"
 }
 
 /* ------------------------------ аватары ------------------------------- */
@@ -351,7 +306,7 @@ private fun achievementIconPath(icon: String?): String? {
 private fun HeadAvatar(path: String?, size: Int = 24, label: String? = null) {
     val context = LocalContext.current
     val url = Api.absolute(context, path)
-    val px = with(LocalDensity.current) { size.dp.roundToPx() }.coerceAtLeast(1)
+    val px = with(LocalDensity.current) { (size - 4).dp.roundToPx() }.coerceAtLeast(1)
 
     var image by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(url) {
@@ -369,17 +324,13 @@ private fun HeadAvatar(path: String?, size: Int = 24, label: String? = null) {
     }
 
     Box(
-        Modifier.size(size.dp).border(2.dp, Line).background(CardAlt),
+        Modifier.size(size.dp).border(2.dp, Line).background(CardAlt).padding(2.dp),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = image
         if (bitmap != null) {
             Canvas(Modifier.fillMaxSize()) {
-                drawImage(
-                    image = bitmap,
-                    dstSize = IntSize(px, px),
-                    filterQuality = FilterQuality.None,
-                )
+                drawImage(bitmap, dstSize = IntSize(px, px), filterQuality = FilterQuality.None)
             }
         } else if (!label.isNullOrBlank()) {
             Text(
@@ -634,128 +585,338 @@ private fun LoginScreen(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> Un
 
 /* ------------------------------- main --------------------------------- */
 
-private data class Tab(
-    val route: String,
-    val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+private data class DrawerItem(val label: String, val route: String, val icon: ImageVector)
+
+private val DRAWER_MAIN = listOf(
+    DrawerItem("Главная", "home", Icons.Filled.Home),
+    DrawerItem("Статистика", "stats", Icons.Filled.BarChart),
+    DrawerItem("Галерея", "gallery", Icons.Filled.PhotoLibrary),
+    DrawerItem("Маркет", "market", Icons.Filled.ShoppingCart),
+    DrawerItem("Магазин", "shop", Icons.Filled.Store),
+    DrawerItem("Сезоны", "seasons", Icons.Filled.DateRange),
+    DrawerItem("Чат", "chat", Icons.Filled.Chat),
 )
 
-private val TABS = listOf(
-    Tab("home", "Главная", Icons.Filled.Home),
-    Tab("stats", "Статистика", Icons.Filled.BarChart),
-    Tab("chat", "Чат", Icons.Filled.Chat),
-    Tab("profile", "Профиль", Icons.Filled.Person),
+private val DRAWER_ACCOUNT = listOf(
+    DrawerItem("Профиль", "profile", Icons.Filled.Person),
+    DrawerItem("Друзья", "friends", Icons.Filled.People),
+    DrawerItem("Инвентарь", "inventory", Icons.Filled.Inventory2),
+    DrawerItem("Кошелёк", "wallet", Icons.Filled.AccountBalanceWallet),
+    DrawerItem("Мои аудио", "music", Icons.Filled.MusicNote),
+    DrawerItem("Уведомления", "notifications", Icons.Filled.Notifications),
 )
 
 @Composable
-private fun MainScreen(
-    onLoginRequest: () -> Unit,
-    onChangeServer: () -> Unit,
-    onLogout: () -> Unit,
-) {
+private fun MainScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val navController = rememberNavController()
-    val backStack by navController.currentBackStackEntryAsState()
-    val current = backStack?.destination
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
 
-    var nickname by remember { mutableStateOf<String?>(null) }
-    var skinUrl by remember { mutableStateOf<String?>(null) }
+    var me by remember { mutableStateOf<Me?>(null) }
+    var showLogin by remember { mutableStateOf(false) }
+    var changingServer by remember { mutableStateOf(false) }
+    var loginTick by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
-        val session = Api.session(context)
-        nickname = session?.user?.name
-        val name = nickname
-        if (!name.isNullOrBlank()) skinUrl = Api.skinUrl(context, name)
+    LaunchedEffect(loginTick) {
+        me = Api.me(context)
     }
 
-    Column(Modifier.fillMaxSize().background(Bg)) {
-        AppHeader(
-            loggedIn = !nickname.isNullOrBlank(),
-            nickname = nickname,
-            skinUrl = skinUrl,
-            onLogin = onLoginRequest,
-            onProfile = {
-                navController.navigate("profile") {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
+    fun refreshMe() {
+        loginTick++
+    }
+
+    fun go(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    if (changingServer) {
+        SetupScreen(
+            initial = Prefs.serverUrl(context).orEmpty(),
+            onConnected = {
+                changingServer = false
+                refreshMe()
+                go("home")
             },
         )
+        return
+    }
 
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.weight(1f),
-        ) {
-            composable("home") {
-                HomeScreen(
-                    onLoginRequest = onLoginRequest,
-                    onOpenMap = {
-                        val server = Prefs.serverUrl(context).orEmpty()
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$server/#map")))
+    if (showLogin) {
+        LoginScreen(
+            onDone = {
+                showLogin = false
+                refreshMe()
+                go("profile")
+            },
+            onSkip = { showLogin = false },
+            onBack = { showLogin = false },
+        )
+        return
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                modifier = Modifier.width(290.dp),
+                drawerContainerColor = Card,
+                drawerShape = RoundedCornerShape(0.dp),
+            ) {
+                Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(Green))
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LogoBlock(26)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            buildAnnotatedString {
+                                append("АЛОПЕЦИЯ")
+                                withStyle(SpanStyle(color = GreenLight)) { append("КРАФТ") }
+                            },
+                            color = TextMain,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                        )
+                    }
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
+
+                    LazyColumn(Modifier.weight(1f)) {
+                        item { DrawerSection("Разделы") }
+                        items(DRAWER_MAIN) { item ->
+                            DrawerRow(item) {
+                                scope.launch { drawerState.close() }
+                                go(item.route)
+                            }
                         }
-                    },
-                )
+                        item { DrawerSection("Аккаунт") }
+                        items(DRAWER_ACCOUNT) { item ->
+                            DrawerRow(item) {
+                                scope.launch { drawerState.close() }
+                                go(item.route)
+                            }
+                        }
+                    }
+
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
+                    if (me != null) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch { drawerState.close() }
+                                    go("profile")
+                                }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            HeadAvatar(me?.skinUrl, 26, me?.nickname)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                me?.nickname.orEmpty(),
+                                color = TextMain,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(
+                                Icons.Filled.Logout,
+                                contentDescription = "Выйти",
+                                tint = Red,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable {
+                                        Api.logout(context)
+                                        me = null
+                                        refreshMe()
+                                        scope.launch { drawerState.close() }
+                                    },
+                            )
+                        }
+                    } else {
+                        Text(
+                            "ВОЙТИ",
+                            color = GreenLight,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch { drawerState.close() }
+                                    showLogin = true
+                                }
+                                .padding(14.dp),
+                        )
+                    }
+                }
             }
-            composable("stats") { StatsScreen() }
-            composable("chat") { ChatScreen(onLoginRequest = onLoginRequest) }
-            composable("profile") {
-                ProfileScreen(
-                    onLoginRequest = onLoginRequest,
-                    onChangeServer = onChangeServer,
-                    onLogout = onLogout,
-                )
+        },
+    ) {
+        Column(Modifier.fillMaxSize().background(Bg)) {
+            AppHeader(
+                loggedIn = me != null,
+                nickname = me?.nickname,
+                skinUrl = me?.skinUrl,
+                onLogin = { showLogin = true },
+                onProfile = { go("profile") },
+                onMenu = { scope.launch { drawerState.open() } },
+            )
+
+            NavHost(
+                navController = navController,
+                startDestination = "home",
+                modifier = Modifier.weight(1f).navigationBarsPadding(),
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+            ) {
+                composable("home") {
+                    HomeScreen(
+                        onLoginRequest = { showLogin = true },
+                        onOpenMap = {
+                            val server = Prefs.serverUrl(context).orEmpty()
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$server/#map")))
+                            }
+                        },
+                    )
+                }
+                composable("stats") { StatsScreen() }
+                composable("gallery") { GalleryScreen() }
+                composable("market") { MarketScreen() }
+                composable("shop") { ShopScreen() }
+                composable("seasons") { SeasonsScreen() }
+                composable("chat") { ChatScreen(onLoginRequest = { showLogin = true }) }
+                composable("friends") { FriendsScreen(me, onLogin = { showLogin = true }) }
+                composable("inventory") { InventoryScreen(me, onLogin = { showLogin = true }) }
+                composable("wallet") { WalletScreen(me, onLogin = { showLogin = true }) }
+                composable("music") { MusicScreen(me, onLogin = { showLogin = true }) }
+                composable("notifications") { NotificationsScreen(me, onLogin = { showLogin = true }) }
+                composable("profile") {
+                    ProfileScreen(
+                        me = me,
+                        onLoginRequest = { showLogin = true },
+                        onChangeServer = { changingServer = true },
+                        onLogout = {
+                            Api.logout(context)
+                            me = null
+                            refreshMe()
+                            go("home")
+                        },
+                        onRefresh = { refreshMe() },
+                    )
+                }
             }
         }
-
-        BottomBar(
-            currentRoute = current?.route,
-            onSelect = { route ->
-                navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-        )
     }
 }
 
 @Composable
-private fun BottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(BgAlt).navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
-        Row(Modifier.fillMaxWidth()) {
-            TABS.forEach { tab ->
-                val active = currentRoute == tab.route ||
-                    (tab.route == "home" && currentRoute == null)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable { onSelect(tab.route) }
-                        .padding(vertical = 7.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.height(2.dp).width(18.dp).background(if (active) GreenLight else Color.Transparent))
-                    Spacer(Modifier.height(4.dp))
-                    Icon(
-                        tab.icon,
-                        contentDescription = tab.label,
-                        tint = if (active) GreenLight else Muted,
-                        modifier = Modifier.size(19.dp),
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        tab.label,
-                        color = if (active) GreenLight else Muted,
-                        fontSize = 9.sp,
-                        maxLines = 1,
-                    )
-                }
+private fun AppHeader(
+    loggedIn: Boolean,
+    nickname: String?,
+    skinUrl: String?,
+    onLogin: () -> Unit,
+    onProfile: () -> Unit,
+    onMenu: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Green))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .background(BgAlt)
+                .border(2.dp, Line)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LogoBlock()
+            Spacer(Modifier.width(8.dp))
+            Text(
+                buildAnnotatedString {
+                    append("АЛОПЕЦИЯ")
+                    withStyle(SpanStyle(color = GreenLight)) { append("КРАФТ") }
+                },
+                color = TextMain,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            if (loggedIn) {
+                HeadAvatar(skinUrl, 26, nickname)
+                Spacer(Modifier.width(8.dp))
+            } else {
+                PixelButton("Войти", onLogin)
+                Spacer(Modifier.width(8.dp))
             }
+            Icon(
+                Icons.Filled.Menu,
+                contentDescription = "Меню",
+                tint = TextMain,
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable { onMenu() },
+            )
         }
+    }
+}
+
+@Composable
+private fun DrawerSection(title: String) {
+    Text(
+        title.uppercase(),
+        color = Muted,
+        fontSize = 9.sp,
+        letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun DrawerRow(item: DrawerItem, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(item.icon, contentDescription = null, tint = GreenLight, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(item.label, color = TextMain, fontSize = 12.sp)
+    }
+}
+
+/* -------------------------- общий каркас экрана ------------------------ */
+
+@Composable
+private fun Screen(title: String, content: @Composable ColumnScope.() -> Unit) {
+    StarryBackground {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+        ) {
+            Text(title.uppercase(), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun LoginPrompt(onLogin: () -> Unit, text: String = "Для этого раздела нужен вход в аккаунт.") {
+    McPanel("Аккаунт", accent = true) {
+        Text(text, color = TextSecondary, fontSize = 11.sp)
+        Spacer(Modifier.height(10.dp))
+        PixelButton("Войти", onClick = onLogin, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -785,7 +946,7 @@ private fun HomeScreen(onLoginRequest: () -> Unit, onOpenMap: () -> Unit) {
     StarryBackground {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -889,18 +1050,6 @@ private fun HomeScreen(onLoginRequest: () -> Unit, onOpenMap: () -> Unit) {
                     }
                 }
 
-                val onlinePlayers = data.players.filter { it.online }
-                if (onlinePlayers.isNotEmpty()) {
-                    item {
-                        McPanel("Сейчас на сервере") {
-                            onlinePlayers.take(6).forEachIndexed { index, player ->
-                                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-                                PlayerRowView(player)
-                            }
-                        }
-                    }
-                }
-
                 if (data.achievements.isNotEmpty()) {
                     item {
                         McPanel("Последние достижения") {
@@ -909,17 +1058,6 @@ private fun HomeScreen(onLoginRequest: () -> Unit, onOpenMap: () -> Unit) {
                                 AchievementRowView(achievement)
                             }
                         }
-                    }
-                }
-
-                if (data.online == 0) {
-                    item {
-                        Text(
-                            "Сейчас на сервере никого нет — заходи первым.",
-                            color = Muted,
-                            fontSize = 10.sp,
-                            modifier = Modifier.padding(horizontal = 2.dp),
-                        )
                     }
                 }
             }
@@ -956,9 +1094,7 @@ private fun PlayerRowView(player: PlayerRow) {
             Text(player.nickname, color = TextMain, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(formatPlayTime(player.playTime), color = Muted, fontSize = 9.sp)
         }
-        if (player.online) {
-            Box(Modifier.size(8.dp).background(GreenLight))
-        }
+        if (player.online) Box(Modifier.size(8.dp).background(GreenLight))
     }
 }
 
@@ -1009,87 +1145,61 @@ private fun StatsScreen() {
     }
 
     StarryBackground {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item {
-                Text(
-                    "СТАТИСТИКА",
-                    color = TextMain,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text("Поиск игрока", fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(0.dp),
-                    colors = fieldColors(),
-                )
-            }
-            item {
-                McPanel("Рейтинг игроков") {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                        Text("#", color = Muted, fontSize = 9.sp, modifier = Modifier.width(20.dp))
-                        Spacer(Modifier.width(28.dp))
-                        Text("ИГРОК", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
-                        Text("ВРЕМЯ", color = Muted, fontSize = 9.sp, modifier = Modifier.width(52.dp))
-                        Text("БЛОКИ", color = Muted, fontSize = 9.sp, modifier = Modifier.width(38.dp))
-                        Text("СМ.", color = Muted, fontSize = 9.sp, modifier = Modifier.width(30.dp))
-                    }
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
-                    if (loading) LoadingBox()
-                    ErrorLine(error)
-                    filtered.forEachIndexed { index, player ->
-                        val rank = players.indexOf(player) + 1
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "$rank",
-                                color = if (rank <= 3) Gold else Muted,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.width(20.dp),
-                            )
-                            HeadAvatar(player.skinUrl, 22, player.nickname)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                player.nickname,
-                                color = TextMain,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                formatPlayTime(player.playTime),
-                                color = TextSecondary,
-                                fontSize = 10.sp,
-                                modifier = Modifier.width(52.dp),
-                            )
-                            Text(
-                                "${player.blocksMined}",
-                                color = TextSecondary,
-                                fontSize = 10.sp,
-                                modifier = Modifier.width(38.dp),
-                            )
-                            Text(
-                                "${player.deaths}",
-                                color = TextSecondary,
-                                fontSize = 10.sp,
-                                modifier = Modifier.width(30.dp),
-                            )
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Text("СТАТИСТИКА", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                placeholder = { Text("Поиск игрока", fontSize = 12.sp) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(0.dp),
+                colors = fieldColors(),
+            )
+            Spacer(Modifier.height(10.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    McPanel("Рейтинг игроков") {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                            Text("#", color = Muted, fontSize = 9.sp, modifier = Modifier.width(20.dp))
+                            Spacer(Modifier.width(28.dp))
+                            Text("ИГРОК", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                            Text("ВРЕМЯ", color = Muted, fontSize = 9.sp, modifier = Modifier.width(52.dp))
+                            Text("БЛОКИ", color = Muted, fontSize = 9.sp, modifier = Modifier.width(38.dp))
+                            Text("СМ.", color = Muted, fontSize = 9.sp, modifier = Modifier.width(30.dp))
                         }
-                        if (index < filtered.lastIndex) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
+                        if (loading) LoadingBox()
+                        ErrorLine(error)
+                        filtered.forEachIndexed { index, player ->
+                            val rank = players.indexOf(player) + 1
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "$rank",
+                                    color = if (rank <= 3) Gold else Muted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.width(20.dp),
+                                )
+                                HeadAvatar(player.skinUrl, 22, player.nickname)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    player.nickname,
+                                    color = TextMain,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(formatPlayTime(player.playTime), color = TextSecondary, fontSize = 10.sp, modifier = Modifier.width(52.dp))
+                                Text("${player.blocksMined}", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.width(38.dp))
+                                Text("${player.deaths}", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.width(30.dp))
+                            }
+                            if (index < filtered.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
                         }
                     }
                 }
@@ -1153,19 +1263,14 @@ private fun ChatScreen(onLoginRequest: () -> Unit) {
                 Text("СООБЩЕНИЯ", color = TextSecondary, fontSize = 10.sp, letterSpacing = 1.2.sp)
                 Spacer(Modifier.weight(1f))
                 if (needsLogin) {
-                    Text(
-                        "ВОЙТИ",
-                        color = Gold,
-                        fontSize = 10.sp,
-                        modifier = Modifier.clickable { onLoginRequest() },
-                    )
+                    Text("ВОЙТИ", color = Gold, fontSize = 10.sp, modifier = Modifier.clickable { onLoginRequest() })
                 }
             }
             Box(Modifier.fillMaxWidth().height(2.dp).background(Line))
 
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+                contentPadding = PaddingValues(8.dp),
             ) {
                 if (loading) item { LoadingBox() }
                 items(messages) { message ->
@@ -1226,52 +1331,433 @@ private fun ChatScreen(onLoginRequest: () -> Unit) {
     }
 }
 
-/* ------------------------------- profile ------------------------------ */
+/* ------------------------------ галерея ------------------------------- */
 
 @Composable
-private fun ProfileScreen(
-    onLoginRequest: () -> Unit,
-    onChangeServer: () -> Unit,
-    onLogout: () -> Unit,
-) {
+private fun GalleryScreen() {
     val context = LocalContext.current
-    var session by remember { mutableStateOf<Session?>(null) }
-    var skinUrl by remember { mutableStateOf<String?>(null) }
+    var photos by remember { mutableStateOf<List<GalleryItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    val server = Prefs.serverUrl(context).orEmpty()
+    var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        val current = Api.session(context)
-        session = current
-        val name = current?.user?.name
-        if (!name.isNullOrBlank()) skinUrl = Api.skinUrl(context, name)
+        try {
+            photos = Api.gallery(context) ?: emptyList()
+        } catch (e: Exception) {
+            error = e.message ?: "Ошибка сети"
+        } finally {
+            loading = false
+        }
+    }
+
+    StarryBackground {
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Text("ГАЛЕРЕЯ", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            if (loading) LoadingBox()
+            ErrorLine(error)
+            if (!loading && photos.isEmpty()) EmptyLine("Пока нет публичных фотографий.")
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(photos) { item ->
+                    Column(Modifier.border(2.dp, Line).background(Card)) {
+                        AsyncImage(
+                            model = Api.absolute(context, item.thumbUrl ?: item.url),
+                            contentDescription = item.caption,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        )
+                        Column(Modifier.padding(6.dp)) {
+                            Text(
+                                item.caption ?: "Скриншот",
+                                color = TextMain,
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(item.nickname.orEmpty(), color = GreenLight, fontSize = 9.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* ------------------------------- маркет ------------------------------- */
+
+@Composable
+private fun MarketScreen() {
+    val context = LocalContext.current
+    var lots by remember { mutableStateOf<List<MarketItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            lots = Api.market(context) ?: emptyList()
+        } catch (e: Exception) {
+            error = e.message ?: "Ошибка сети"
+        } finally {
+            loading = false
+        }
+    }
+
+    StarryBackground {
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Text("МАРКЕТ", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            if (loading) LoadingBox()
+            ErrorLine(error)
+            if (!loading && lots.isEmpty()) EmptyLine("Активных лотов сейчас нет.")
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(lots) { item ->
+                    McPanel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ItemIcon(achievementIconPath(item.icon), 26)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    item.itemName.ifBlank { item.itemKey.orEmpty() },
+                                    color = TextMain,
+                                    fontSize = 12.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text("×${item.count}", color = Muted, fontSize = 9.sp)
+                            }
+                            Text("${item.priceBld.toInt()} BLD", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (!item.seller.isNullOrBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text("Продавец: ${item.seller}", color = TextSecondary, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* -------------------------------- магазин ----------------------------- */
+
+@Composable
+private fun ShopScreen() {
+    val context = LocalContext.current
+    var goods by remember { mutableStateOf<List<ShopItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            goods = Api.shop(context) ?: emptyList()
+        } catch (e: Exception) {
+            error = e.message ?: "Ошибка сети"
+        } finally {
+            loading = false
+        }
+    }
+
+    StarryBackground {
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Text("МАГАЗИН", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            if (loading) LoadingBox()
+            ErrorLine(error)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(goods) { item ->
+                    McPanel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!item.imageUrl.isNullOrBlank()) {
+                                ItemIcon(item.imageUrl, 28)
+                            } else {
+                                Text(item.icon ?: "★", fontSize = 22.sp)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(item.name, color = TextMain, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (!item.description.isNullOrBlank()) {
+                                    Text(item.description, color = TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Text(
+                                "${(item.priceBld ?: item.priceChips ?: 0.0).toInt()} BLD",
+                                color = Gold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* ------------------------------- сезоны ------------------------------- */
+
+@Composable
+private fun SeasonsScreen() {
+    val context = LocalContext.current
+    var seasons by remember { mutableStateOf<List<SeasonItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        seasons = Api.seasons(context) ?: emptyList()
         loading = false
     }
 
-    val name = session?.user?.name
+    StarryBackground {
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Text("СЕЗОНЫ", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            Spacer(Modifier.height(10.dp))
+            if (loading) LoadingBox()
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(seasons) { season ->
+                    McPanel("Сезон ${season.number}") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(season.name, color = TextMain, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            if (season.isActive) Chip("Активный", dot = GreenLight)
+                        }
+                        if (!season.description.isNullOrBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(season.description, color = TextSecondary, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* ------------------------------- друзья ------------------------------- */
+
+@Composable
+private fun FriendsScreen(me: Me?, onLogin: () -> Unit) {
+    Screen("Друзья") {
+        if (me == null) {
+            LoginPrompt(onLogin)
+            return@Screen
+        }
+        McPanel("Друзья (${me.friends.size})") {
+            if (me.friends.isEmpty()) EmptyLine("Пока никого нет. Добавляй друзей на сайте.")
+            me.friends.forEachIndexed { index, friend ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                FriendRow(friend)
+            }
+        }
+        if (me.friendRequests > 0) {
+            Spacer(Modifier.height(8.dp))
+            Text("Заявок в друзья: ${me.friendRequests}", color = Gold, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun FriendRow(friend: Friend) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        HeadAvatar(friend.skinUrl, 24, friend.nickname)
+        Spacer(Modifier.width(8.dp))
+        Text(friend.nickname, color = TextMain, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        if (friend.online) Box(Modifier.size(8.dp).background(GreenLight))
+    }
+}
+
+/* ------------------------------ инвентарь ----------------------------- */
+
+@Composable
+private fun InventoryScreen(me: Me?, onLogin: () -> Unit) {
+    Screen("Инвентарь") {
+        if (me == null) {
+            LoginPrompt(onLogin)
+            return@Screen
+        }
+        McPanel("Снимок инвентаря") {
+            val labels = mapOf(
+                "main" to "Основной",
+                "armor" to "Броня",
+                "offhand" to "Оффхенд",
+                "enderChest" to "Эндер-сундук",
+            )
+            labels.forEach { (key, label) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(label, color = TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Text("${me.inventory[key] ?: 0}", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Полный инвентарь с предметами — на сайте.",
+                color = Muted,
+                fontSize = 9.sp,
+            )
+        }
+    }
+}
+
+/* ------------------------------- кошелёк ------------------------------ */
+
+@Composable
+private fun WalletScreen(me: Me?, onLogin: () -> Unit) {
+    Screen("Кошелёк") {
+        if (me == null) {
+            LoginPrompt(onLogin)
+            return@Screen
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCell("BLD", "${me.bld.toInt()}", Gold, Modifier.weight(1f))
+            StatCell("Фишки", "${me.chips.toInt()}", GreenLight, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        McPanel("Последние операции") {
+            if (me.wallet.isEmpty()) EmptyLine("Операций пока нет.")
+            me.wallet.forEachIndexed { index, entry ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                WalletRow(entry)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletRow(entry: WalletEntry) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(entry.reason ?: "Операция", color = TextMain, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.currency.uppercase(), color = Muted, fontSize = 9.sp)
+        }
+        Text(
+            (if (entry.amount > 0) "+" else "") + entry.amount.toInt(),
+            color = if (entry.amount >= 0) GreenLight else Red,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+/* ------------------------------ уведомления --------------------------- */
+
+@Composable
+private fun NotificationsScreen(me: Me?, onLogin: () -> Unit) {
+    Screen("Уведомления") {
+        if (me == null) {
+            LoginPrompt(onLogin)
+            return@Screen
+        }
+        McPanel("Последние (${me.unreadNotifications} новых)") {
+            if (me.notifications.isEmpty()) EmptyLine("Уведомлений нет.")
+            me.notifications.forEachIndexed { index, item ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                NotificationRow(item)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationRow(item: NotificationItem) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!item.read) {
+                Box(Modifier.size(7.dp).background(Gold))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(item.text, color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        if (!item.body.isNullOrBlank()) {
+            Text(item.body, color = TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/* -------------------------------- аудио ------------------------------- */
+
+@Composable
+private fun MusicScreen(me: Me?, onLogin: () -> Unit) {
+    val context = LocalContext.current
+    var tracks by remember { mutableStateOf<List<AudioTrack>?>(null) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(me) {
+        if (me != null) tracks = Api.audio(context)
+        loading = false
+    }
+
+    Screen("Мои аудио") {
+        if (me == null) {
+            LoginPrompt(onLogin)
+            return@Screen
+        }
+        if (loading) LoadingBox()
+        val list = tracks
+        if (list != null) {
+            McPanel("Треки (${list.size})") {
+                if (list.isEmpty()) EmptyLine("Треков пока нет.")
+                list.forEachIndexed { index, track ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = GreenLight, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                track.title ?: track.name ?: "Трек ${track.id}",
+                                color = TextMain,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(track.artist ?: track.author ?: "", color = Muted, fontSize = 9.sp)
+                        }
+                    }
+                }
+            }
+        } else if (!loading) {
+            EmptyLine("Не удалось загрузить треки.")
+        }
+    }
+}
+
+/* ------------------------------- профиль ------------------------------ */
+
+@Composable
+private fun ProfileScreen(
+    me: Me?,
+    onLoginRequest: () -> Unit,
+    onChangeServer: () -> Unit,
+    onLogout: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val context = LocalContext.current
+    val server = Prefs.serverUrl(context).orEmpty()
 
     StarryBackground {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Text("ПРОФИЛЬ", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("ПРОФИЛЬ", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 26.sp, modifier = Modifier.weight(1f))
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = "Обновить",
+                        tint = Muted,
+                        modifier = Modifier.size(22.dp).clickable { onRefresh() },
+                    )
+                }
             }
 
-            if (loading) {
-                item { LoadingBox() }
-            } else if (name.isNullOrBlank()) {
+            if (me == null) {
                 item {
                     McPanel("Аккаунт", accent = true) {
                         Text("Ты не вошёл", color = TextMain, fontSize = 13.sp)
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Войди, чтобы писать в чат и видеть свой профиль.",
-                            color = TextSecondary,
-                            fontSize = 10.sp,
-                        )
+                        Text("Войди, чтобы видеть баланс, друзей и уведомления.", color = TextSecondary, fontSize = 10.sp)
                         Spacer(Modifier.height(10.dp))
                         PixelButton("Войти", onClick = onLoginRequest, modifier = Modifier.fillMaxWidth())
                     }
@@ -1280,12 +1766,17 @@ private fun ProfileScreen(
                 item {
                     McPanel("Аккаунт", accent = true) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            HeadAvatar(skinUrl, 44, name)
+                            HeadAvatar(me.skinUrl, 44, me.nickname)
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text(name, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(me.nickname, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text("Вы вошли в аккаунт", color = GreenLight, fontSize = 10.sp)
                             }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatCell("BLD", "${me.bld.toInt()}", Gold, Modifier.weight(1f))
+                            StatCell("Фишки", "${me.chips.toInt()}", GreenLight, Modifier.weight(1f))
                         }
                     }
                 }
@@ -1317,13 +1808,10 @@ private fun ProfileScreen(
                 }
             }
 
-            if (!name.isNullOrBlank()) {
+            if (me != null) {
                 item {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onLogout() }
-                            .padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().clickable { onLogout() }.padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

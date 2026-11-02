@@ -192,6 +192,36 @@ object Api {
             }
         }
 
+    private suspend inline fun <reified T> getJson(context: Context, path: String, cookies: Boolean): T? =
+        withContext(Dispatchers.IO) {
+            val root = base(context) ?: return@withContext null
+            val req = request(root + path, if (cookies) Prefs.cookies(context) else null).get().build()
+            client.newCall(req).execute().use { response ->
+                if (response.code == 401) return@withContext null
+                if (!response.isSuccessful) error("Сервер ответил ${response.code}")
+                val body = response.body?.string().orEmpty()
+                runCatching { json.decodeFromString<T>(body) }.getOrNull()
+            }
+        }
+
+    suspend fun gallery(context: Context, limit: Int = 48): List<GalleryItem>? =
+        getJson(context, "/api/mobile/gallery?limit=$limit", cookies = false)
+
+    suspend fun market(context: Context, limit: Int = 50): List<MarketItem>? =
+        getJson(context, "/api/mobile/market?limit=$limit", cookies = false)
+
+    suspend fun shop(context: Context): List<ShopItem>? =
+        getJson(context, "/api/mobile/shop", cookies = false)
+
+    suspend fun seasons(context: Context): List<SeasonItem>? =
+        getJson(context, "/api/seasons", cookies = false)
+
+    suspend fun me(context: Context): Me? =
+        getJson(context, "/api/mobile/me", cookies = true)
+
+    suspend fun audio(context: Context): List<AudioTrack>? =
+        getJson(context, "/api/audio", cookies = true)
+
     fun logout(context: Context) {
         Prefs.setCookies(context, null)
     }
