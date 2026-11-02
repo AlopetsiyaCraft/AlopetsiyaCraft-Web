@@ -12,6 +12,20 @@ Built from scratch; no UI code is reused from `mobile/` or `native-android/`.
 - Build: `JAVA_HOME="$HOME/.local/jdk/Contents/Home" ./gradlew assembleDebug`
 - APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
+## QA finish-gate follow-ups
+
+The independent review (`reviews/`) arrived while Gallery/Lightbox were being built. These
+shared foundation issues were fixed and re-checked before packaging:
+
+- `McInput` now sets the text colour explicitly to `#f4f4f4` (entered text previously inherited
+  black from the text field default).
+- All 2 dp borders are inset strokes (`drawInsetBorder` or Compose `border`) so CSS border-box
+  sizing is honoured: panels 343 dp, inputs 44 dp, buttons 39.84/40 dp, menu player card
+  294.5 dp, theme switch 36×20 dp.
+- The grass strip draws its 3 dp top highlight after/above the notches, so the top is solid.
+- Achievement cards only paint a coloured left rail for `goal`/`challenge` frames.
+- Player rows have a 2 dp horizontal inset (head at x=34 dp, status square inside 340.5 dp).
+
 ## Design system
 
 Tokens are copied from `src/app/globals.css`:
@@ -81,8 +95,32 @@ Tokens are copied from `src/app/globals.css`:
 2. Menu drawer (right, 86 %, full height) — logged-in player card + account section, guest CTA.
 3. Login `/auth/login` — NextAuth form, pending/error states.
 4. Register `/auth/register` — validation, API registration, auto-login.
+5. Gallery `/gallery` — season tabs, 16:9 rounded thumbnail cards, infinite-scroll plumbing.
+6. Lightbox — full-screen viewer, prev/next, counter, share intent, comments/replies/likes,
+   mobile comment composer.
 
-Bottom tabs are intentionally absent on Home. They belong only inside the profile screens later.
+Bottom tabs are intentionally absent outside the profile. Gallery is a normal NavHost route
+and the lightbox is a full-screen overlay over the still-mounted gallery.
+
+## Gallery and lightbox
+
+- Gallery uses `/api/mobile/gallery?limit=24` for the guest/all-seasons first page and
+  `/api/photos?limit=24&offset=&seasonId=` for logged-in feeds, season filters and additional
+  pages. This preserves the site's visibility: logged-in users see registered-only photos that
+  the public mobile feed omits (7 vs 6 in the demo DB).
+- Grid thumbnails request 700×394 and are decoded no larger than needed; Coil's memory/disk
+  cache is shared. The card outer radius 6 dp / inner 3 dp and the 4 dp hard shadow are the only
+  non-square surfaces.
+- Lightbox: `GET /api/photos/[id]/comments`, `POST /api/photos/[id]/comments`,
+  `POST /api/photos/[id]/comments/[commentId]/like`. Comments are only shown for a logged-in
+  session (same as `isLoggedIn && <CommentTree>`).
+- Photo image is requested at 800×900 max and `ContentScale.Fit`; the photo area height uses the
+  decoded aspect ratio, capped at 55 % of the screen height.
+- Share launches `Intent.ACTION_SEND` with the configured-origin `/gallery?photo=<id>` link.
+- The mobile composer is a top sheet inside the status-bar safe area; the textarea autofocuses
+  and the keyboard cannot cover it.
+- Debug-only deep start for QA/screenshot work:
+  `adb shell am start -n ru.alopetsiyacraft.app/.MainActivity --es start_route gallery`.
 
 ## Evidence
 
@@ -90,6 +128,8 @@ Bottom tabs are intentionally absent on Home. They belong only inside the profil
 - `specs/menu/{app.png,app-guest.png,compare.png,compare-guest.png,notes.md}`
 - `specs/login/{app.png,compare.png,notes.md}`
 - `specs/register/{app.png,compare.png,notes.md}`
+- `specs/gallery/{app.png,app-season-3.png,compare.png,compare-season-3.png,notes.md}`
+- `specs/lightbox/{app.png,app-reply.png,app-composer.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. The emulator was restored
@@ -101,6 +141,13 @@ to 1080×2400 / density 420 afterwards.
   disables animation); it is not yet animated.
 - Chat is read/send capable, but reactions/replies/linkify are not implemented.
 - Light theme is not implemented; the drawer row is dark-only and says so when tapped.
-- Profile, gallery, market, shop, seasons pages, notifications and the global data wiring are the
-  next screens; drawer links currently show a “Раздел в разработке” note rather than navigating.
-- Achievements/player/chat content is live, so it will differ from the captured references.
+- Comment hearts are only visible when `likeCount > 0` (the site's mobile behavior). The like
+  tooltip with mini heads and hover affordances are web-only.
+- Gallery pagination is implemented but the demo has only 7 photos, so no second page was
+  exercised. Zero-like comment hearts cannot be liked on Android because they are hidden, as on
+  the site at mobile width.
+- Verification added one real comment (`test`) to photo id 12 in the dev DB; comments there go
+  from 0 to 1. No production data/source was touched.
+- Profile, market, shop, seasons, notifications and the remaining screens are next; unimplemented
+  drawer rows show a “Раздел в разработке” note.
+- Achievements/player/chat/gallery/comment content is live, so it will differ from captures.

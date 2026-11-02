@@ -20,10 +20,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
         )
         val container = (application as AlopetsiyaApp).container
+        val startRoute = if (BuildConfig.DEBUG) intent?.getStringExtra("start_route") else null
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 AlopetsiyaCraftTheme {
-                    AppRoot()
+                    AppRoot(startRoute = startRoute)
                 }
             }
         }

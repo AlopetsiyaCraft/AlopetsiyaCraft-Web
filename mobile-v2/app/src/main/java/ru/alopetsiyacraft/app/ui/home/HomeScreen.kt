@@ -74,9 +74,11 @@ import ru.alopetsiyacraft.app.ui.components.McLoadingState
 import ru.alopetsiyacraft.app.ui.components.McPanel
 import ru.alopetsiyacraft.app.ui.components.McPanelHead
 import ru.alopetsiyacraft.app.ui.components.PlayerHead
+import ru.alopetsiyacraft.app.ui.components.ProfileColors
 import ru.alopetsiyacraft.app.ui.components.SiteHeader
 import ru.alopetsiyacraft.app.ui.components.mcHeroBackground
 import ru.alopetsiyacraft.app.ui.components.mcInset
+import ru.alopetsiyacraft.app.ui.components.drawInsetBorder
 import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
@@ -398,9 +400,7 @@ private fun JoinSection(address: String, modifier: Modifier = Modifier) {
                         Modifier
                             .size(32.dp)
                             .background(McColors.Green)
-                            .drawBehind {
-                                drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                            },
+                            .drawBehind { drawInsetBorder() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(n, style = McText.Base.copy(fontWeight = FontWeight.Bold), color = McColors.GreenInk)
@@ -626,15 +626,8 @@ private fun ChatMessages(messages: List<ChatMessageDto>) {
 @Composable
 private fun ChatRow(msg: ChatMessageDto) {
     val system = msg.nickname == "System"
-    val nickColor = parseHexColor(msg.nickColor)
-    val frameColor = when (msg.frame) {
-        "gold" -> McColors.Gold
-        "blue" -> McColors.Blue
-        "green" -> McColors.GreenLight
-        "red" -> McColors.Red
-        "purple" -> McColors.Purple
-        else -> null
-    }
+    val nickColor = ProfileColors.nickColor(msg.nickColor)
+    val frameColor = ProfileColors.frameColor(msg.frame)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier
@@ -677,9 +670,7 @@ private fun ChatRow(msg: ChatMessageDto) {
             Box(
                 Modifier
                     .background(if (system) Color(0x1FF2C94C) else McColors.Bubble)
-                    .drawBehind {
-                        drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                    }
+                    .drawBehind { drawInsetBorder() }
                     .padding(2.dp)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
@@ -691,11 +682,6 @@ private fun ChatRow(msg: ChatMessageDto) {
             }
         }
     }
-}
-
-private fun parseHexColor(value: String?): Color? {
-    if (value.isNullOrBlank() || !value.startsWith("#")) return null
-    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrNull()
 }
 
 private fun formatTime(iso: String): String = runCatching {
@@ -894,6 +880,7 @@ private fun PlayersPanel(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
+                                    .padding(horizontal = 2.dp)
                                     .clickable { onPlayerClick(player) }
                                     .padding(horizontal = 6.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1005,8 +992,10 @@ private fun AchievementCard(item: AchievementDto) {
                 drawRect(McColors.PixelHi, topLeft = Offset(bw, bw), size = androidx.compose.ui.geometry.Size(w - bw * 2, bw))
                 drawRect(McColors.PixelSh, topLeft = Offset(bw, h - bw * 2), size = androidx.compose.ui.geometry.Size(w - bw * 2, bw))
                 drawRect(McColors.PixelSh, topLeft = Offset(w - bw * 2, bw), size = androidx.compose.ui.geometry.Size(bw, h - bw * 2))
-                drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(bw))
-                drawRect(color, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), h))
+                drawInsetBorder()
+                if (item.frame == "goal" || item.frame == "challenge") {
+                    drawRect(color, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), h))
+                }
             }
             .padding(2.dp)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -1035,9 +1024,7 @@ private fun AchievementCard(item: AchievementDto) {
                 Modifier
                     .size(28.dp)
                     .background(McColors.Bg)
-                    .drawBehind {
-                        drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                    },
+                    .drawBehind { drawInsetBorder(width = 1.dp) },
                 contentAlignment = Alignment.Center,
             ) {
                 AsyncImage(

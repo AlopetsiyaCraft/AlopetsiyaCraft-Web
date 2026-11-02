@@ -154,6 +154,34 @@ class ApiClient(
     }
     suspend fun getMe(): MeDto = getJson("/api/mobile/me")
 
+    suspend fun getMobileGallery(limit: Int = 24): List<MobileGalleryItemDto> =
+        getJson("/api/mobile/gallery?limit=$limit")
+
+    suspend fun getPhotos(limit: Int = 24, offset: Int = 0, seasonId: Long? = null): List<PhotoDto> {
+        val query = buildString {
+            append("/api/photos?limit=$limit&offset=$offset")
+            if (seasonId != null) append("&seasonId=$seasonId")
+        }
+        return getJson(query)
+    }
+
+    suspend fun getPhotoComments(photoId: Long): List<PhotoCommentDto> =
+        getJson("/api/photos/$photoId/comments")
+
+    suspend fun postPhotoComment(photoId: Long, text: String, parentId: Long?): PhotoCommentDto {
+        val body = json.encodeToString(CommentPostBody(text = text, parentId = parentId))
+        val response = postJson("/api/photos/$photoId/comments", body)
+        val error = runCatching { json.decodeFromString<ApiError>(response.body).error }.getOrNull()
+        if (response.code !in 200..299) throw IOException(error ?: "Не удалось отправить комментарий")
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun togglePhotoCommentLike(photoId: Long, commentId: Long): CommentLikeResult {
+        val response = postJson("/api/photos/$photoId/comments/$commentId/like", "{}")
+        if (response.code !in 200..299) throw IOException("Не удалось поставить оценку")
+        return json.decodeFromString(response.body)
+    }
+
     suspend fun login(nickname: String, password: String): SessionState {
         val csrf = runCatching { getJson<CsrfResponse>("/api/auth/csrf").csrfToken }
             .getOrElse { throw IOException("Не удалось получить CSRF-токен") }

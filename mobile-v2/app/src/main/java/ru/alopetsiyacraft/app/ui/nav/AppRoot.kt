@@ -45,13 +45,14 @@ import ru.alopetsiyacraft.app.ui.components.McPanel
 import ru.alopetsiyacraft.app.ui.components.mcBodyBackground
 import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.home.HomeScreen
+import ru.alopetsiyacraft.app.ui.gallery.GalleryScreen
 import ru.alopetsiyacraft.app.ui.home.HomeViewModel
 import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
 @Composable
-fun AppRoot() {
+fun AppRoot(startRoute: String? = null) {
     val vm: AppViewModel = viewModel()
     val homeVm: HomeViewModel = viewModel()
     val context = LocalContext.current
@@ -61,7 +62,8 @@ fun AppRoot() {
     var showBaseUrl by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().mcBodyBackground()) {
-        NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
+        val start = if (startRoute == "gallery") "gallery" else "home"
+        NavHost(navController = nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
             composable("home") {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     HomeScreen(
@@ -98,6 +100,23 @@ fun AppRoot() {
                         },
                     )
                 }
+            }
+            composable("gallery") {
+                GalleryScreen(
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onLogin = { nav.navigate("login") },
+                )
             }
             composable("login") {
                 LoginScreen(
@@ -136,7 +155,11 @@ fun AppRoot() {
             onClose = { menuOpen = false },
             onNavigate = { route ->
                 menuOpen = false
-                Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+                if (route == "gallery") {
+                    nav.navigate("gallery") { launchSingleTop = true }
+                } else {
+                    Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+                }
             },
             onLogin = {
                 menuOpen = false

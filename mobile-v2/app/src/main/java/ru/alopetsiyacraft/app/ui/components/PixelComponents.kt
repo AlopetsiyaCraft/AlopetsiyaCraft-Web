@@ -65,6 +65,15 @@ import ru.alopetsiyacraft.app.ui.theme.Monocraft
 /* Surfaces                                                               */
 /* --------------------------------------------------------------------- */
 
+/** Stroke a 2dp border fully inside the layout box (CSS border-box). */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawInsetBorder(
+    color: Color = McColors.Border,
+    width: androidx.compose.ui.unit.Dp = 2.dp,
+) {
+    val w = width.toPx()
+    drawRect(color, topLeft = Offset(w / 2f, w / 2f), size = Size(size.width - w, size.height - w), style = Stroke(w))
+}
+
 fun Modifier.mcSurface(flat: Boolean = false, shadow: Boolean = !flat): Modifier = drawBehind {
     val bw = 2.dp.toPx()
     val s = 4.dp.toPx()
@@ -80,7 +89,7 @@ fun Modifier.mcSurface(flat: Boolean = false, shadow: Boolean = !flat): Modifier
     // inset -2px -2px 0 sh
     drawRect(McColors.PixelSh, topLeft = Offset(bw, h - bw * 2), size = Size(w - bw * 2, bw))
     drawRect(McColors.PixelSh, topLeft = Offset(w - bw * 2, bw), size = Size(bw, h - bw * 2))
-    drawRect(McColors.Border, style = Stroke(bw))
+    drawInsetBorder()
 }
 
 /** Body background: #121212 with the site's 1px grid every 32dp. */
@@ -110,7 +119,7 @@ fun Modifier.mcInset(): Modifier = drawBehind {
     drawRect(McColors.PixelSh, topLeft = Offset(bw, bw), size = Size(bw, h - bw * 2))
     drawRect(Color(0x12FFFFFF), topLeft = Offset(bw, h - bw * 2), size = Size(w - bw * 2, bw))
     drawRect(Color(0x12FFFFFF), topLeft = Offset(w - bw * 2, bw), size = Size(bw, h - bw * 2))
-    drawRect(McColors.Border, style = Stroke(bw))
+    drawInsetBorder()
 }
 
 /** Panel in the inventory style: 2dp black border + inset bevel + hard offset shadow. */
@@ -181,8 +190,13 @@ fun GrassLine(modifier: Modifier = Modifier) {
         var x = 0f
         val step = 8.dp.toPx()
         val stripe = 4.dp.toPx()
+        val top = 3.dp.toPx()
         while (x < size.width) {
-            drawRect(Color(0x2E000000), topLeft = Offset(x, 0f), size = Size(stripe, size.height - 2.dp.toPx()))
+            drawRect(
+                Color(0x2E000000),
+                topLeft = Offset(x, top),
+                size = Size(stripe, size.height - top - 2.dp.toPx()),
+            )
             x += step
         }
         drawRect(McColors.Border, topLeft = Offset(0f, size.height - 2.dp.toPx()), size = Size(size.width, 2.dp.toPx()))
@@ -197,7 +211,7 @@ fun GrassBlock(size: Dp = 26.dp, modifier: Modifier = Modifier, inset: Boolean =
         drawRect(McColors.GreenLight, size = Size(this.size.width, h * 0.32f))
         drawRect(McColors.Green, topLeft = Offset(0f, h * 0.32f), size = Size(this.size.width, h * 0.13f))
         drawRect(McColors.Dirt, topLeft = Offset(0f, h * 0.45f), size = Size(this.size.width, h * 0.55f))
-        drawRect(McColors.Border, style = Stroke(bw))
+        drawInsetBorder()
         if (inset) {
             drawRect(Color(0x40FFFFFF), topLeft = Offset(bw, bw), size = Size(this.size.width - bw * 2, bw))
             drawRect(Color(0x40FFFFFF), topLeft = Offset(bw, bw), size = Size(bw, h - bw * 2))
@@ -336,7 +350,7 @@ fun McButtonSurface(
                 drawRect(hi, topLeft = Offset(bw, bw), size = Size(bw, h - bw * 2))
                 drawRect(sh, topLeft = Offset(bw, h - bw * 2), size = Size(w - bw * 2, bw))
                 drawRect(sh, topLeft = Offset(w - bw * 2, bw), size = Size(bw, h - bw * 2))
-                drawRect(McColors.Border, style = Stroke(bw))
+                drawInsetBorder()
             }
             .clickable(
                 interactionSource = interaction,
@@ -412,13 +426,13 @@ fun McInput(
                 drawRect(McColors.PixelSh, topLeft = Offset(bw, bw), size = Size(bw, h - bw * 2))
                 drawRect(Color(0x12FFFFFF), topLeft = Offset(bw, h - bw * 2), size = Size(w - bw * 2, bw))
                 drawRect(Color(0x12FFFFFF), topLeft = Offset(w - bw * 2, bw), size = Size(bw, h - bw * 2))
-                drawRect(McColors.Border, style = Stroke(bw))
+                drawInsetBorder()
             }
             .padding(2.dp)
             .padding(horizontal = 11.2.dp, vertical = 8.dp),
         enabled = enabled,
         singleLine = true,
-        textStyle = McText.Base,
+        textStyle = McText.Base.copy(color = McColors.Text),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(McColors.Text),
         visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),

@@ -45,6 +45,7 @@ import ru.alopetsiyacraft.app.ui.components.McButton
 import ru.alopetsiyacraft.app.ui.components.McChip
 import ru.alopetsiyacraft.app.ui.components.McInput
 import ru.alopetsiyacraft.app.ui.components.McPanel
+import ru.alopetsiyacraft.app.ui.components.drawInsetBorder
 import ru.alopetsiyacraft.app.ui.components.mcHeroBackground
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
@@ -395,9 +396,7 @@ private fun AuthError(message: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Color(0x2ED64545))
-            .drawBehind {
-                drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-            }
+            .drawBehind { drawInsetBorder() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }

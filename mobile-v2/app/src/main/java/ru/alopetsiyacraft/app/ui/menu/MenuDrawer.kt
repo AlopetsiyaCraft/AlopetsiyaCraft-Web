@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,7 @@ import ru.alopetsiyacraft.app.ui.components.GrassBlock
 import ru.alopetsiyacraft.app.ui.components.McButton
 import ru.alopetsiyacraft.app.ui.components.McIconButton
 import ru.alopetsiyacraft.app.ui.components.PlayerHead
+import ru.alopetsiyacraft.app.ui.components.drawInsetBorder
 import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
@@ -184,9 +186,7 @@ fun MenuDrawer(
                                 .fillMaxWidth()
                                 .height(44.dp)
                                 .background(McColors.Card)
-                                .drawBehind {
-                                    drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                                }
+                                .drawBehind { drawInsetBorder() }
                                 .clickable(onClick = onLogout)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -247,10 +247,7 @@ private fun DrawerHead(onClose: () -> Unit) {
             Modifier
                 .size(32.dp)
                 .background(McColors.Card)
-                .drawBehind {
-                    val bw = 2.dp.toPx()
-                    drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(bw))
-                }
+                .drawBehind { drawInsetBorder() }
                 .clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
@@ -386,10 +383,7 @@ private fun ThemeRow(onClick: () -> Unit) {
             Modifier
                 .size(width = 36.dp, height = 20.dp)
                 .background(McColors.Green)
-                .drawBehind {
-                    val bw = 2.dp.toPx()
-                    drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(bw))
-                },
+                .border(2.dp, McColors.Border),
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(
@@ -397,9 +391,7 @@ private fun ThemeRow(onClick: () -> Unit) {
                     .padding(start = 16.dp)
                     .size(14.dp)
                     .background(McColors.Text)
-                    .drawBehind {
-                        drawRect(McColors.Border, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                    },
+                    .border(1.dp, McColors.Border),
             )
         }
     }

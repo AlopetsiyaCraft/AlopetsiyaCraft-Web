@@ -24,16 +24,27 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
   missing; no floating chat or reply UI at 375; wall has one post; no viewer-liked comment.
   Web layout defects to review: notification panel clips 17px off-screen; market search sorts
   overlap the input at 375; settings layout hints are squeezed by the select.
-- Mobile engineer: **done for phase 1.** Gradle scaffold, design tokens, component library,
-  cached starfield, `PlayerHead` face+hat crop with initial fallback, persistent cookie auth
-  (NextAuth CSRF form + session), configurable base URL (long-press wordmark), adaptive
-  System-head icon, guest and logged-in Home, menu drawer, Login, Register.
+- Mobile engineer: **phase 1 + Gallery/Lightbox done.**
+  Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
+  face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
+  adaptive System-head icon, Home/Menu/Login/Register.
+  New: Gallery (`/gallery`) and full-screen Lightbox (prev/next, counter, share intent,
+  comments/replies/likes, reply banner, top comment composer, safe-area/keyboard handling,
+  guest comments hidden).
   Build: `JAVA_HOME="$HOME/.local/jdk/Contents/Home" ./gradlew assembleDebug` → OK.
   APK: `mobile-v2/app/build/outputs/apk/debug/app-debug.apk`.
-  Evidence + side-by-sides: `specs/{home,menu,login,register}/{app*.png,compare*.png,notes.md}`;
+  Evidence: `specs/{home,menu,login,register,gallery,lightbox}/{app*.png,compare*.png,notes.md}`;
   implementation notes: `docs/ui-notes.md`; icon check: `docs/app-icon-check.png`.
-  Verified: login, cookie persistence across restart, logout, duplicate-nickname registration
-  error, external map launch, 375×812 comparison at density 320.
+  Verified: login, cookie persistence, logout, duplicate-nickname error, external map/share
+  intents, season filter, lightbox prev/next, comment like toggle+restore, reply banner,
+  composer + keyboard, posted comment, guest comments hidden, 375×812 comparisons.
+  Note: verification posted one `test` comment to dev photo id 12 (not production).
+  QA finish-gate review arrived during this phase; fixed its foundation findings:
+  typed `McInput` text is now `#f4f4f4`; all 2 dp borders are inset (panel 343 dp,
+  input 44 dp, button 39.84/40 dp, menu card 294.5 dp, switch 36×20 dp); grass top highlight
+  is solid; achievement rails only for goal/challenge; players rows inset 2 dp.
+  Re-verified: filled input glyphs, panel/input/button pixel widths, menu player card width,
+  players head at x68 px, achievement rail removal, solid grass top 3 dp.
 - QA: Home/Menu/Login/Register references are ready; all remaining screen references are now
   in `mobile-v2/specs/` for the next implementation batch.
 
@@ -67,3 +78,25 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
 
 - Dev origin `127.0.0.1:3001` does not hydrate (HMR/dev-origin rejected); the harness uses
   `localhost:3001`. No site code changed; production build is unaffected.
+
+## QA — finish gate
+
+Reviewed 2026-11-03 with a fresh install of `app-debug.apk` at 375×812 dp (750×1624 px,
+density 320); emulator restored to 1080×2400 / density 420. Full reviews and independent
+captures: `mobile-v2/reviews/{home,menu,login,register,summary}.md` and
+`mobile-v2/reviews/evidence/`.
+
+- Verdicts: **Home mismatch, Menu mismatch, Login mismatch, Register mismatch.**
+- Top blockers:
+  1. Login/Register typed input text renders `#000000` on `#1b1b1b` instead of `#f4f4f4`.
+  2. All 2 dp borders are stroked centred; visible surfaces are 2 dp larger (panels 345 vs
+     343 dp, inputs 46 vs 44 dp, buttons 42 vs 39.84 dp, menu CTA 42 vs 40 dp, switch
+     38×22 vs 36×20 dp).
+  3. Home common achievement cards get a 4 dp green rail absent on the site.
+  4. Home players list row content is 4 dp wider (head 32 vs 34 dp, status right edge 342.5
+     vs 340.5 dp).
+  5. Grass strips: notches cover the site’s solid 3 dp top highlight.
+- Passing: right-side full-height menu with “МЕНЮ”/X/player card (not a bottom sheet); app
+  icon without letterboxing; no-skin PlayerHead fallback and unclipped head framing; safe
+  areas at 375×812. Font advance differences (~1.6 %) with identical line breaks were
+  accepted as rasterisation; starfield is an approximation.
