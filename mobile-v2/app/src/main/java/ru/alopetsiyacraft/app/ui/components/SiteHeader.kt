@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import ru.alopetsiyacraft.app.R
 import ru.alopetsiyacraft.app.core.net.MeDto
 import ru.alopetsiyacraft.app.core.net.SessionState
+import ru.alopetsiyacraft.app.ui.notifications.NotificationsBell
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -107,20 +108,7 @@ fun SiteHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .mcSurface(flat = true, shadow = false)
-                                .combinedClickable(onClick = onNotifications),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            androidx.compose.material3.Icon(
-                                painterResource(R.drawable.ic_bell),
-                                contentDescription = "Уведомления",
-                                tint = McColors.Text,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        NotificationsBell(onFallbackClick = onNotifications)
                         Row(
                             Modifier
                                 .size(width = 48.dp, height = 44.dp)
