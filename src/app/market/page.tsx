@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { marketListings, marketOrders, marketSales, seasons, users } from "@/lib/db/schema";
+import { seasons, users } from "@/lib/db/schema";
 import Header from "@/components/Header";
 import { MARKET_FEE_PERCENT } from "@/lib/market";
+import {
+  filterAndSortMarketCatalog,
+  loadMarketOverview,
+} from "@/lib/marketOverview";
 
 /** /market — витрина предметов: предложение, спрос и последние сделки. */
 export default async function MarketPage({
@@ -19,73 +23,21 @@ export default async function MarketPage({
   const session = await auth();
   const userId = session?.user?.id ? parseInt(session.user.id, 10) : null;
 
-  const [allSeasons, me, catalog, demandRows, recentSales, listingTotal, orderTotal] =
-    await Promise.all([
-      db.select().from(seasons).orderBy(desc(seasons.number)).all(),
-      userId
-        ? db
-            .select({ name: users.nickname, skinUrl: users.skinUrl, bld: users.bld })
-            .from(users)
-            .where(eq(users.id, userId))
-            .get()
-        : null,
-      db
-        .select({
-          itemKey: marketListings.itemKey,
-          title: sql<string>`min(${marketListings.title})`,
-          icon: sql<string>`min(${marketListings.icon})`,
-          material: sql<string>`min(${marketListings.material})`,
-          supply: count(),
-          floor: sql<number>`min(${marketListings.priceBld})`,
-        })
-        .from(marketListings)
-        .where(eq(marketListings.status, "active"))
-        .groupBy(marketListings.itemKey)
-        .all(),
-      db
-        .select({ itemKey: marketOrders.itemKey, demand: count() })
-        .from(marketOrders)
-        .where(eq(marketOrders.status, "active"))
-        .groupBy(marketOrders.itemKey)
-        .all(),
-      db.select().from(marketSales).orderBy(desc(marketSales.createdAt)).limit(60).all(),
-      db
-        .select({ total: count() })
-        .from(marketListings)
-        .where(eq(marketListings.status, "active"))
-        .get(),
-      db
-        .select({ total: count() })
-        .from(marketOrders)
-        .where(eq(marketOrders.status, "active"))
-        .get(),
-    ]);
+  const [allSeasons, me, overview] = await Promise.all([
+    db.select().from(seasons).orderBy(desc(seasons.number)).all(),
+    userId
+      ? db
+          .select({ name: users.nickname, skinUrl: users.skinUrl, bld: users.bld })
+          .from(users)
+          .where(eq(users.id, userId))
+          .get()
+      : null,
+    loadMarketOverview(),
+  ]);
 
-  const demandByKey = new Map(demandRows.map((row) => [row.itemKey, row.demand]));
-  const lastSaleByKey = new Map<string, number>();
-  for (const sale of recentSales) {
-    if (!lastSaleByKey.has(sale.itemKey)) lastSaleByKey.set(sale.itemKey, sale.priceBld);
-  }
-
-  const filtered = catalog.filter((item) => {
-    if (!q) return true;
-    return (
-      item.title.toLowerCase().includes(q) ||
-      item.material.toLowerCase().includes(q) ||
-      item.itemKey.toLowerCase().includes(q)
-    );
-  });
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === "price") return Number(a.floor) - Number(b.floor);
-    if (sort === "name") return a.title.localeCompare(b.title, "ru");
-    if (sort === "new") return 0;
-    return Number(b.supply) - Number(a.supply);
-  });
-
-  const volume = recentSales.reduce((sum, sale) => sum + sale.priceBld, 0);
-  const avgSale =
-    recentSales.length > 0 ? Math.round(volume / recentSales.length) : 0;
+  const { catalog, recentSales, stats } = overview;
+  const { listingTotal, orderTotal, averageSale: avgSale } = stats;
+  const sorted = filterAndSortMarketCatalog(catalog, q, sort);
 
   const sortHref = (value: string) => {
     const query = new URLSearchParams();
@@ -127,8 +79,8 @@ export default async function MarketPage({
         </div>
 
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Лотов" value={(listingTotal?.total ?? 0).toLocaleString("ru-RU")} />
-          <Stat label="Заявок" value={(orderTotal?.total ?? 0).toLocaleString("ru-RU")} />
+          <Stat label="Лотов" value={listingTotal.toLocaleString("ru-RU")} />
+          <Stat label="Заявок" value={orderTotal.toLocaleString("ru-RU")} />
           <Stat label="Сделок (лента)" value={recentSales.length.toLocaleString("ru-RU")} />
           <Stat
             label="Средняя сделка"
@@ -179,8 +131,7 @@ export default async function MarketPage({
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sorted.map((item) => {
-              const demand = demandByKey.get(item.itemKey) ?? 0;
-              const lastSale = lastSaleByKey.get(item.itemKey);
+              const { demand, lastSale } = item;
               return (
                 <Link
                   key={item.itemKey}

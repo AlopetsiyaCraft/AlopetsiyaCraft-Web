@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/schema";
 import Header from "@/components/Header";
 import MarketCancelButton from "@/components/market/MarketCancelButton";
+import { marketTotalsForUser } from "@/lib/market";
 
 /** /market/my — мои лоты, заявки и история сделок. */
 export default async function MyMarketPage() {
@@ -50,12 +51,7 @@ export default async function MyMarketPage() {
   ]);
   if (!me) redirect("/auth/login");
 
-  const earned = sales
-    .filter((sale) => sale.sellerId === userId)
-    .reduce((sum, sale) => sum + sale.priceBld - sale.feeBld, 0);
-  const spent = sales
-    .filter((sale) => sale.buyerId === userId)
-    .reduce((sum, sale) => sum + sale.priceBld, 0);
+  const { earned, spent } = marketTotalsForUser(sales, userId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)]">

@@ -390,6 +390,368 @@ Android emulator/phone, the client must use a host reachable from the device (th
 same host as the site API, usually with port `8100`). Photo counts respect photo
 visibility: guests see the public count, authenticated users see all.
 
+## 8. `GET /api/mobile/market/[key]`
+
+Auth required. `key` is decoded and lowercased. Same data as `/market/[key]`:
+active listings (cheapest first), active buy orders (highest first), last 40 sales.
+Unknown item (not in listings/sales/orders) → `404`.
+
+`category` and `description` are always `null`: the market tables do not store
+them. `bld` is the current viewer's balance. `canBuy` is `true` only when the lot
+is not the viewer's and the viewer has enough BLD; `canCancel` marks own lots/orders.
+`floorPrice` is the cheapest active listing, `lastSalePrice` is the newest sale in
+the returned history, `averagePrice` is rounded over the returned sales, and
+`bestOrderPrice` is the highest active buy order.
+
+Active listing rows include `sellerSkinUrl` for a seller head and `itemCount`
+parsed from the listing's `item_data.count` (default 1), using the same
+`listingItemCount` helper as `/api/mobile/market`. Sales-history and buy-order rows
+on `/market/[key]` show nicknames only (no player heads on the site), so they
+intentionally do not include seller/buyer skin URLs.
+
+```json
+{
+  "itemKey": "charta:jungle_game_chair",
+  "name": "Jungle Game Chair",
+  "icon": "/api/mc-icon/charta/jungle_game_chair?name=Jungle%20Game%20Chair",
+  "material": "charta:jungle_game_chair",
+  "category": null,
+  "description": null,
+  "activeListingCount": 1,
+  "floorPrice": 50,
+  "lastSalePrice": 30,
+  "averagePrice": 43,
+  "maxPrice": 55,
+  "bestOrderPrice": 60,
+  "feePercent": 5,
+  "bld": 100,
+  "listings": [
+    {
+      "id": 22,
+      "itemKey": "charta:jungle_game_chair",
+      "sellerId": 9,
+      "sellerNickname": "testik123",
+      "sellerSkinUrl": "/uploads/skins/skin-9-1790093457506-9203cec2.png",
+      "title": "Jungle Game Chair",
+      "icon": null,
+      "itemCount": 64,
+      "priceBld": 50,
+      "createdAt": "2026-11-02T09:00:01.000Z",
+      "isOwn": false,
+      "canBuy": true,
+      "canCancel": false
+    }
+  ],
+  "sales": [
+    {
+      "id": 18,
+      "itemKey": "charta:jungle_game_chair",
+      "title": "Jungle Game Chair",
+      "icon": null,
+      "sellerId": 9,
+      "sellerNickname": "testik123",
+      "buyerId": 1,
+      "buyerNickname": "AlexMilash",
+      "priceBld": 55,
+      "feeBld": 3,
+      "createdAt": "2026-11-02T09:00:05.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": 5,
+      "itemKey": "charta:jungle_game_chair",
+      "userId": 271,
+      "nickname": "e2e_runner",
+      "title": "Jungle Game Chair",
+      "icon": null,
+      "priceBld": 60,
+      "status": "active",
+      "createdAt": "2026-11-02T09:00:03.000Z",
+      "isOwn": true,
+      "canCancel": true
+    }
+  ]
+}
+```
+
+## 9. `GET /api/mobile/market/my`
+
+Auth required. Mirrors `/market/my`: active listings, active and cancelled buy
+orders, and the last 30 sales where the viewer is seller or buyer.
+`totalEarned`/`totalSpent` are computed over those 30 returned sales, exactly like
+the page stats. `counts.sold`/`counts.bought` are all-time, `counts.active*` reflect
+the returned active rows, and `cancelledOrders` counts all cancelled orders.
+`canCancel` is a UI hint for active rows; the cancel endpoints still validate owner,
+status and inventory space.
+
+```json
+{
+  "bld": 100,
+  "listings": [
+    {
+      "id": 23,
+      "itemKey": "charta:jungle_game_chair",
+      "sellerId": 271,
+      "sellerNickname": "e2e_runner",
+      "sellerSkinUrl": null,
+      "title": "Jungle Game Chair",
+      "icon": null,
+      "itemCount": 1,
+      "priceBld": 70,
+      "createdAt": "2026-11-02T09:00:02.000Z",
+      "isOwn": true,
+      "canBuy": false,
+      "canCancel": true
+    }
+  ],
+  "orders": {
+    "active": [
+      {
+        "id": 5,
+        "itemKey": "charta:jungle_game_chair",
+        "userId": 271,
+        "nickname": "e2e_runner",
+        "title": "Jungle Game Chair",
+        "icon": null,
+        "priceBld": 60,
+        "status": "active",
+        "createdAt": "2026-11-02T09:00:03.000Z",
+        "isOwn": true,
+        "canCancel": true
+      }
+    ],
+    "cancelled": [
+      {
+        "id": 6,
+        "itemKey": "charta:jungle_game_chair",
+        "userId": 271,
+        "nickname": "e2e_runner",
+        "title": "Jungle Game Chair",
+        "icon": null,
+        "priceBld": 40,
+        "status": "cancelled",
+        "createdAt": "2026-11-02T09:00:04.000Z",
+        "isOwn": true,
+        "canCancel": false
+      }
+    ]
+  },
+  "sales": [
+    {
+      "id": 19,
+      "itemKey": "charta:jungle_game_chair",
+      "title": "Jungle Game Chair",
+      "icon": null,
+      "sellerId": 271,
+      "sellerNickname": "e2e_runner",
+      "buyerId": 9,
+      "buyerNickname": "testik123",
+      "priceBld": 30,
+      "feeBld": 2,
+      "createdAt": "2026-11-02T09:00:06.000Z",
+      "role": "sold",
+      "counterparty": "testik123",
+      "amountBld": 28
+    }
+  ],
+  "totalEarned": 28,
+  "totalSpent": 55,
+  "counts": {
+    "activeListings": 1,
+    "activeOrders": 1,
+    "cancelledOrders": 1,
+    "sold": 1,
+    "bought": 1
+  }
+}
+```
+
+## 9a. `GET /api/mobile/market/main?q=&sort=supply|price|name`
+
+Auth optional. The same data as `/market`: global stats, catalog grouped by
+`itemKey`, and up to 60 recent sales. `q` is matched against title, material and
+itemKey; `sort` accepts `supply` (default), `price`, `name` and `new` (preserves
+the DB order). Invalid sort falls back to `supply`.
+
+`stats` are global, not filtered by `q`: active listings/orders totals and
+`averageSale`/`volume` over the recent-sales feed. Each catalog row contains its
+own `supply`, cheapest `floor`, latest `lastSale` from that feed, and active
+`demand`. `viewer` is `null` for guests, otherwise `{ "bld": number }`.
+
+```json
+{
+  "q": "e2e",
+  "sort": "price",
+  "stats": {
+    "listingTotal": 5,
+    "orderTotal": 1,
+    "recentSalesCount": 16,
+    "averageSale": 99,
+    "volume": 1583
+  },
+  "catalog": [
+    {
+      "itemKey": "e2e:zulu",
+      "title": "E2E MOBILE MAIN Aardvark Gem",
+      "icon": null,
+      "material": "e2e:zulu",
+      "supply": 1,
+      "floor": 5,
+      "lastSale": 7,
+      "demand": 0
+    },
+    {
+      "itemKey": "e2e:alpha",
+      "title": "E2E MOBILE MAIN Alpha Ore",
+      "icon": null,
+      "material": "e2e:alpha",
+      "supply": 3,
+      "floor": 10,
+      "lastSale": 30,
+      "demand": 1
+    }
+  ],
+  "recentSales": [
+    {
+      "id": 27,
+      "itemKey": "e2e:beta",
+      "title": "E2E MOBILE MAIN Beta Wood",
+      "icon": null,
+      "sellerNickname": "testik123",
+      "buyerNickname": "e2e_runner",
+      "priceBld": 90,
+      "createdAt": "2026-11-02T09:01:47.000Z"
+    }
+  ],
+  "viewer": { "bld": 50 }
+}
+```
+
+## 10. `GET /api/mobile/shop/orders?limit=50&offset=0`
+
+Auth required. Paginated shop orders, newest first. `limit` 1..100 (default 50),
+`offset` >= 0. `total` is all orders; `totalSpent` is the sum of `price_bld` for
+`pending` and `delivered` orders (`refunded`/`failed` are not counted as spent).
+Statuses are raw: `pending`, `delivered`, `failed`, `refunded`.
+
+The paginated list also supplies max-per-user counts: count `pending` + `delivered`
+orders per `productId` while paging through all `total` rows.
+
+```json
+{
+  "orders": [
+    {
+      "id": 53,
+      "productId": 11,
+      "title": "Алмазная рамка",
+      "kind": "frame",
+      "priceBld": 80,
+      "status": "delivered",
+      "createdAt": "2026-10-25T18:24:43.000Z",
+      "error": null
+    }
+  ],
+  "total": 3,
+  "totalSpent": 80,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+## 11. `GET /api/mobile/shop/state`
+
+Auth required. Current balances and the daily bonus wheel state.
+`dailySpin.available` uses the same `isDailySpinAvailable` rule as `/shop` and
+`POST /api/daily-bonus/spin` (reset at midnight `Europe/Moscow`).
+`nextAt` is ISO or `null` when available. `streak` is always `null` — the site does
+not track a streak. `prizes` mirrors `DAILY_PRIZES`: index, kind, amount, label and
+weight (weights sum to 100). Per-product max-per-user counts are intentionally not
+here; page through `GET /api/mobile/shop/orders` and count `pending`/`delivered`
+rows per `productId`.
+
+```json
+{
+  "bld": 12,
+  "chips": 34,
+  "dailySpin": {
+    "available": false,
+    "nextAt": "2026-11-03T21:00:00.000Z",
+    "streak": null,
+    "prizes": [
+      { "index": 0, "kind": "bld", "amount": 1, "label": "1 BLD", "weight": 23 },
+      { "index": 1, "kind": "chips", "amount": 25, "label": "25 фишек", "weight": 20 }
+    ]
+  }
+}
+```
+
+## 11a. `GET /api/mobile/shop` (extended)
+
+Public catalog. Existing fields are unchanged; each product now also returns:
+
+- `category` — `cosmetic`, `service`, `currency` or `custom`.
+- `maxPerUser` — number or `null`.
+- `casePrizes` — only for `kind: "case"`: `[{ label, chance }]` where `chance` is a
+  percentage with one decimal, computed by the same `casePrizeChances` helper as
+  the `/shop` page.
+
+```json
+{
+  "id": 79,
+  "name": "Кейс «Рудный»",
+  "description": "…",
+  "priceChips": null,
+  "priceBld": 50,
+  "imageUrl": null,
+  "kind": "case",
+  "icon": "🎁",
+  "category": "custom",
+  "maxPerUser": null,
+  "casePrizes": [
+    { "label": "40 BLD", "chance": 34 },
+    { "label": "100 BLD", "chance": 20 }
+  ]
+}
+```
+
+## 11b. `POST /api/shop/buy` (response extension)
+
+The successful response keeps `bld`, `order` and `reward`. The `order` object now
+also contains `createdAt` as an ISO string, so the client does not need to stamp
+local time. The value is the server/DB timestamp truncated to seconds, matching
+subsequent `GET /api/mobile/shop/orders` rows.
+
+```json
+{
+  "bld": 75,
+  "order": {
+    "id": 65,
+    "title": "Титул в чате",
+    "kind": "title",
+    "priceBld": 25,
+    "status": "pending",
+    "createdAt": "2026-11-03T11:58:03.000Z"
+  },
+  "reward": null
+}
+```
+
+## Market sell data
+
+`/market/sell` does not need another inventory endpoint. It can use:
+
+- `GET /api/mobile/inventory` — each item has `key`, `name`, `icon`, `count`, and
+  its `slot`; the container is the object key (`main`, `armor`, `offhand`,
+  `enderChest`). These are exactly the `container` + `slot` fields accepted by
+  `POST /api/market/listings`.
+- `GET /api/mobile/market/my` — `counts.activeListings` for the “Мои лоты (N)”
+  chip.
+- `GET /api/mobile/me` — `bld` for the header, if needed.
+
+`POST /api/market/listings` remains the listing action; no mobile duplicate is
+added.
+
 ## Testing
 
 Use a cookie jar and the test account against `http://127.0.0.1:3001`:

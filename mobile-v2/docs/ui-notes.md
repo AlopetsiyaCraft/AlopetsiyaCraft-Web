@@ -295,12 +295,15 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/stats/{app.png,app-sorted.png,app-scrolled.png,app-guest.png,app-compare.png,app-achievements.png,compare*.png,notes.md}`
 - `specs/my-audio/{app.png,app-upload.png,app-upload-selected.png,app-populated.png,app-playing.png,compare*.png,notes.md}`
 - `specs/settings/{app.png,app-appearance*.png,app-customization*.png,app-blocks.png,app-discord.png,app-layout*.png,compare*.png,notes.md}`
+- `specs/market/{app-main.png,app-feed.png,app-detail*.png,app-my*.png,app-sell*.png,app-buy*.png,compare*.png,notes.md}`
+- `specs/shop/{app-wheel.png,app-catalog*.png,app-services.png,app-balance-100.png,app-balance-1000.png,app-buy*.png,app-purchases.png,app-spin*.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
 true 1:1 crops: only the Android status bar (87 px) and gesture area (48 px) are removed from
 the app; the site is cropped to the same 1489 px from its top. Each half is 750×1489 and every
-profile comparison is 1504×1489, with no resizing or vertical rescaling. The fixed profile tab
+profile comparison is 1504×1489, with no resizing or vertical rescaling. Market/Shop
+comparisons use the same 750×1489 halves in 1520×1549 canvases. The fixed profile tab
 bar remains in the app half because only system insets are cropped. The emulator was restored
 to 1080×2400 / density 420 afterwards.
 
@@ -356,6 +359,25 @@ to 1080×2400 / density 420 afterwards.
 - Wall was recaptured with the corrected header and real previews. Its comparisons use the
   same 1:1 system-bar-only crop as the Overview (app 87 px status + 48 px gesture; site
   1489 px from top; 1504×1489 canvases, no resize).
-- Market, shop, seasons, notifications and the remaining screens are next; unimplemented
+- Market search/sort is deliberately not redesigned: the 26.38 dp query field, 71.61 dp
+  submit and overlapping sort chips reproduce the 375 px web defect. Tapping the field or
+  `НАЙТИ` opens a working dialog. The feed row now uses the site metrics exactly: 67.25 dp
+  row, 58.19 dp truncated title, inline seller/price and a wrapped date line. Detail,
+  sales history and My use `GET /api/mobile/market/{key}` and `/api/mobile/market/my`; main
+  stats/catalog/sales use `/api/mobile/market/main?q=&sort=`. JSoup and all market/shop HTML
+  reading are gone. Item icons use Coil sampling and can look slightly softer than the web
+  `pixelated` images. Active-lot rows use `sellerSkinUrl` (`PlayerHead` fallback) and real
+  `itemCount`; verified with temporary 64/7-item listings. Buy/order/sell/cancel were tested
+  with temporary DB fixtures and fully reverted.
+- Shop products, orders and daily-availability now use `/api/mobile/shop`,
+  paginated `/api/mobile/shop/orders` and `/api/mobile/shop/state`; the RSC extractor is
+  deleted. Server `category`, `maxPerUser` and `casePrizes` are rendered directly, including
+  all eight case prize rows. Balance auto-sizes from 127.38 to **154.03×42.92 at 100 BLD**
+  and 167.36 at 1000, one line. Buy/spin still use `/api/shop/buy` and
+  `/api/daily-bonus/spin`; `createdAt` now comes from the buy response. The wheel is a Canvas
+  approximation with server-provided sectors and simplified token glyphs. The 0 BLD
+  reference is captured; populated purchases/spin used temporary fixtures and were reverted.
+
+- Seasons, notifications, inventory, wallet and the remaining screens are next; unimplemented
   drawer rows show a “Раздел в разработке” note.
 - Achievements/player/chat/gallery/comment content is live, so it will differ from captures.

@@ -15,7 +15,7 @@ import MarketBuyButton from "@/components/market/MarketBuyButton";
 import MarketCancelButton from "@/components/market/MarketCancelButton";
 import MarketOrderForm from "@/components/market/MarketOrderForm";
 import MarketPriceChart from "@/components/market/MarketPriceChart";
-import { MARKET_FEE_PERCENT } from "@/lib/market";
+import { MARKET_FEE_PERCENT, marketPriceStats } from "@/lib/market";
 
 /** /market/<itemKey> — лоты, заявки и история цены по предмету. */
 export default async function MarketItemPage({
@@ -70,12 +70,8 @@ export default async function MarketItemPage({
   const title = known.title;
   const icon = known.icon;
   const material = known.material;
-  const floor = listings[0]?.priceBld ?? null;
-  const lastSale = sales[0]?.priceBld ?? null;
-  const avg = sales.length
-    ? Math.round(sales.reduce((sum, sale) => sum + sale.priceBld, 0) / sales.length)
-    : null;
-  const max = sales.length ? Math.max(...sales.map((sale) => sale.priceBld)) : null;
+  const { floorPrice: floor, lastSalePrice: lastSale, averagePrice: avg, maxPrice: max } =
+    marketPriceStats(listings, sales);
   const chartSales = [...sales]
     .reverse()
     .map((sale) => ({ priceBld: sale.priceBld, createdAt: sale.createdAt.getTime() }));

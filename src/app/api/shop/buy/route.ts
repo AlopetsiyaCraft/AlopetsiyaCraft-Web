@@ -235,6 +235,9 @@ export async function POST(request: NextRequest) {
   let rewardLabel: string | null = prize?.label ?? null;
 
   try {
+    // SQLite timestamp mode хранит секунды; обрезаем, чтобы ответ совпадал
+    // с createdAt из последующих выборок /shop/orders.
+    const orderCreatedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
     const orderTitle =
       product.kind === "case" && prize
         ? `${product.title}: ${prize.label}`
@@ -260,7 +263,8 @@ export async function POST(request: NextRequest) {
             ? JSON.stringify(prize.payload ?? {})
             : product.payload,
         status: orderStatus,
-        completedAt: orderStatus === "delivered" ? new Date() : null,
+        createdAt: orderCreatedAt,
+        completedAt: orderStatus === "delivered" ? orderCreatedAt : null,
       })
       .run();
     orderId = Number(inserted.lastInsertRowid);
@@ -405,6 +409,7 @@ export async function POST(request: NextRequest) {
         kind: prize && product.kind === "case" ? prize.kind : product.kind,
         priceBld: product.priceBld,
         status: orderStatus,
+        createdAt: orderCreatedAt.toISOString(),
       },
       reward:
         product.kind === "case" || product.kind === "name_change"

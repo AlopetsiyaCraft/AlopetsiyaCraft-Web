@@ -1,7 +1,7 @@
-# UI finish gate — phase 1 screens, profile tabs, stats, my audio + settings
+# UI finish gate — phase 1 screens, profile, stats, audio, settings, market + shop
 
 Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
-2026-11-03 10:48) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
+2026-11-03 15:23) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
 (375×812 dp), content below the status bar; emulator restored to 1080×2400 / density 420.
 
 ## Verdicts
@@ -22,6 +22,8 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Statistics](stats.md) | **match** | 900 dp table/339 dp port, sticky player, sort/scrollbar/compare/achievements verified. |
 | [My Audio](my-audio.md) | **match** | Selected cover full label, auto button, 64×64 preview, 32×32 clear, 341 dp modal; idle 269 dp/empty unchanged. |
 | [Profile Settings](settings.md) | **match** | Viewer 300×400 at x42–342; dirty save 239.5×40 full label; idle 168.27; `/me` values correct. |
+| [Market](market.md) | **match** | Feed row/head/seller/dates fixed; active-lot seller heads + item counts verified. |
+| [Shop](shop.md) | **match** | Balance auto-sizes 127.5/154/167.5; case prizes and JSON purchases/orders verified. |
 
 ## Part A — foundation blockers (verified)
 
@@ -160,6 +162,39 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 - Layout list +1.2 dp vs site and actions +1.2 dp remain an accepted line-box rounding; row
   heights and controls match.
 
+## Market
+
+- Shell/header, title at 112, action row, 2×2 stats (`0/0/13/112 BLD`), empty inset
+  **343×128**, and the documented search/sort overlap are preserved (26.38 dp field,
+  71.61 dp button at x50.38, sort at x80.13).
+- **Fixed:** sales feed rows are now **67.25 dp** with 32 icon, **12 px/58.19 dp**
+  ellipsized title, **9.6 px seller→buyer inline**, 12 px price and **9.28 px date** on the
+  second line; feed head **43.89**. The search/sort overlap remains as documented.
+- Detail: chart **550/279/7** and dates, stats, lots, 12-row compact history and
+  **156.91×33.33 / 150.09×32** order form match. Active detail lot shows the real seller
+  head and **`3 шт.`**; My active shows the real e2e head and **`3 шт.`**.
+  Main feed icons are slightly softer than site `pixelated`; detail icons use
+  `FilterQuality.None`.
+- Real actions verified with fixtures: sell diamond lot 100 BLD, my active/cancel (stock
+  returned), sold history `+9 BLD`, active jungle lot buy at 10 BLD (buyer 100→90, seller
+  +9, sale/delivery created). Fixtures cleaned; baseline counts restored.
+
+## Shop
+
+- Shell, title/subtitle, wheel panel **343×615.14** (app top 230.5 vs site 228.5, +2 dp),
+  303 dp wheel, **72 dp hub**, eight 45° sectors/labels and spin states/countdown match.
+  The Canvas token glyphs (`B`/`≡`) are a documented simplification of the site's stacked
+  chips.
+- **Fixed:** balance panel auto-sizes **127.5 / 154.0 / 167.5 dp** at 0/100/1000 BLD
+  (source 127.38 / 154.03 / 167.36); label/value/`BLD` stay on one line. Site at 100 is
+  154.03×42.92. Case cards show both 8-row prize lists.
+- Categories **52.38/101.13/76.75/76.75**, 14 products, case prize rows, `до 1 шт.`
+  limits and disabled `НЕ ХВАТАЕТ N BLD` controls match. Purchases/orders/state come from
+  `/api/mobile/shop/*` JSON; no SSR/RSC parser. Services match.
+- Real purchase (100→75 BLD, order row `#67`) and daily spin (+3 BLD, `ЖДИ`, countdown,
+  result) verified. Temporary BLD/chips/orders/spins restored; no fake states. Only the
+  accepted +2 dp H1 line-box offset at wheel/catalog top remains.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -204,6 +239,18 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 `settings-layout-bottom-375.png`, `settings-layout-actions-375.png`,
 `settings-skin-2d-375.png`, `settings-compare-375.png`,
 `settings-layout-compare-375.png`, `settings-viewer-compare-1to1.png`,
+`market-375.png`, `market-feed-375.png`, `market-detail-375.png`,
+`market-detail-history-375.png`, `market-detail-lot-375.png`, `market-my-375.png`, `market-my-active-375.png`,
+`market-my-cancelled-375.png`, `market-my-sold-375.png`, `market-sell-375.png`,
+`market-sell-form-375.png`, `market-buy-dialog-375.png`, `market-buy-result-375.png`,
+`market-compare-main-375.png`, `market-compare-detail-375.png`,
+`market-compare-my-375.png`, `market-compare-sell-375.png`,
+`shop-wheel-375.png`, `shop-wheel-bottom-375.png`, `shop-catalog-375.png`,
+`shop-balance-100-375.png`, `shop-balance-1000-375.png`, `shop-balance-site-100-375.png`,
+`shop-cases-375.png`, `shop-services-375.png`,
+`shop-purchases-375.png`, `shop-buy-dialog-375.png`, `shop-buy-success-375.png`,
+`shop-spin-result-375.png`, `shop-spin-bottom-375.png`,
+`shop-compare-wheel-375.png`, `shop-compare-services-375.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.

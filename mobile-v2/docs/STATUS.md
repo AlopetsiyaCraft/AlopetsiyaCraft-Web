@@ -4,8 +4,8 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 4 — Profile settings and layout editor on top of the completed profile batch,
-Statistics and My Audio, and the phase-1 foundation/Gallery/Lightbox.
+Phase 5 — Market and Shop on top of the completed profile batch, Statistics, My Audio,
+settings/layout editor and the phase-1 foundation/Gallery/Lightbox.
 
 ## Owners and current tasks
 
@@ -32,7 +32,7 @@ Statistics and My Audio, and the phase-1 foundation/Gallery/Lightbox.
   selects are 88px and clip the selected names; the default active `В ИГРЕ` sort header is
   off-screen at `scrollLeft = 0`.
 - Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch + Statistics + My Audio +
-  Settings/layout editor done.**
+  Settings/layout editor + Market + Shop done.**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -121,6 +121,27 @@ Statistics and My Audio, and the phase-1 foundation/Gallery/Lightbox.
   1504×1489 with no rescaling. Friends follow-up: the non-empty body uses 4 dp top/bottom
   padding (not 12), so the 56 dp tile row fits in a 64 dp body and the outer panel is
   108.38 dp (raw 216.5 px = 108.25 dp at 2× rounding); the previous 126.5 dp build is gone.
+  Market + Shop: routes `market`, `market/detail/{key}`, `market/my`, `market/sell`, `shop`
+  (drawer links wired). Market feed now matches the site row exactly: 67.25 dp, 32 dp icon,
+  58.19 dp title (`Jungle...`), seller at 144.19, price at 297, date wrapped at x30; head
+  43.89 dp and list starts aligned. Search/sort keeps the documented 375 px overlap but the
+  field/`НАЙТИ` still opens a working dialog. Shop balance auto-grows: 127.38 at 0/75,
+  **154.03×42.92 at 100 BLD**, 167.36 at 1000, all one line.
+  JSON refactor: main -> `GET /api/mobile/market/main?q=&sort=`, detail ->
+  `/api/mobile/market/{key}`, my/sales -> `/api/mobile/market/my`, products ->
+  `/api/mobile/shop` (category/maxPerUser/casePrizes), purchases -> paginated
+  `/api/mobile/shop/orders?limit=50&offset=N`, balances/spin ->
+  `/api/mobile/shop/state`. `ShopRepository.kt`, JSoup, RSC parsing and all market/shop
+  HTML reads are deleted; grep for the old parser/HTML symbols returns none.
+  Verified with temporary fixtures: market sell/list, cancel (item returned), buy
+  (100→90 buyer, +9 seller, sale/delivery), buy-order reserve/cancel, `КУПИЛ`/`ПРОДАЛ`
+  history; shop buy («Титул в чате», 100→75), server `createdAt` order rows, daily spin
+  (+25 chips, countdown after reload), category filters and all eight case prize rows.
+  Cleaned to 14 listings / 1 order / 13 sales / 28 shop orders / 67 wallet rows / 8 spins,
+  0 BLD/0 chips/no snapshot. Active-lot rows now use server `sellerSkinUrl` in `PlayerHead`
+  and real `itemCount`; verified with temporary 64- and 7-item lots (real/fallback heads).
+  Build OK; emulator restored to 1080×2400/density 420.
+
 - QA: Home/Menu/Login/Register references are ready; all remaining screen references are now
   in `mobile-v2/specs/` for the next implementation batch.
 

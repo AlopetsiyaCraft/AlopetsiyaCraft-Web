@@ -62,6 +62,13 @@ import ru.alopetsiyacraft.app.ui.settings.LayoutViewModel
 import ru.alopetsiyacraft.app.ui.settings.ProfileLayoutScreen
 import ru.alopetsiyacraft.app.ui.settings.SettingsScreen
 import ru.alopetsiyacraft.app.ui.settings.SettingsViewModel
+import ru.alopetsiyacraft.app.ui.market.MarketDetailScreen
+import ru.alopetsiyacraft.app.ui.market.MarketMainScreen
+import ru.alopetsiyacraft.app.ui.market.MarketMyScreen
+import ru.alopetsiyacraft.app.ui.market.MarketSellScreen
+import ru.alopetsiyacraft.app.ui.market.MarketViewModel
+import ru.alopetsiyacraft.app.ui.shop.ShopScreen
+import ru.alopetsiyacraft.app.ui.shop.ShopViewModel
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -81,6 +88,13 @@ fun AppRoot(startRoute: String? = null) {
             startRoute == "gallery" -> "gallery"
             startRoute == "stats" -> "stats"
             startRoute == "music" -> "music"
+            startRoute == "market" -> "market"
+            startRoute == "market/my" -> "market/my"
+            startRoute == "market/sell" -> "market/sell"
+            startRoute == "shop" -> "shop"
+            !startRoute.isNullOrBlank() && startRoute.startsWith("market/detail/") -> startRoute
+            !startRoute.isNullOrBlank() && startRoute.startsWith("market/") ->
+                "market/detail/" + Uri.encode(Uri.decode(startRoute.removePrefix("market/")))
             !startRoute.isNullOrBlank() && startRoute.startsWith("profile/") -> startRoute
             else -> "home"
         }
@@ -124,6 +138,89 @@ fun AppRoot(startRoute: String? = null) {
                         },
                     )
                 }
+            }
+            composable("market") {
+                val marketVm: MarketViewModel = viewModel()
+                MarketMainScreen(
+                    vm = marketVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenDetail = { key -> nav.navigate("market/detail/${Uri.encode(key)}") { launchSingleTop = true } },
+                    onOpenMy = { nav.navigate("market/my") { launchSingleTop = true } },
+                    onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
+                )
+            }
+            composable("market/my") {
+                val marketVm: MarketViewModel = viewModel()
+                MarketMyScreen(
+                    vm = marketVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenMarket = { nav.navigate("market") { launchSingleTop = true } },
+                    onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
+                )
+            }
+            composable("market/sell") {
+                val marketVm: MarketViewModel = viewModel()
+                MarketSellScreen(
+                    vm = marketVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenMy = { nav.navigate("market/my") { launchSingleTop = true } },
+                    onOpenMarket = { nav.navigate("market") { launchSingleTop = true } },
+                )
+            }
+            composable(
+                route = "market/detail/{key}",
+                arguments = listOf(navArgument("key") { type = NavType.StringType }),
+            ) { entry ->
+                val marketVm: MarketViewModel = viewModel()
+                MarketDetailScreen(
+                    vm = marketVm,
+                    itemKey = entry.arguments?.getString("key").orEmpty(),
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onBack = { nav.popBackStack() },
+                    onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
+                )
+            }
+            composable("shop") {
+                val shopVm: ShopViewModel = viewModel()
+                ShopScreen(
+                    vm = shopVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenMusic = { nav.navigate("music") { launchSingleTop = true } },
+                    onOpenWallet = {
+                        val target = (vm.baseUrl.trimEnd('/')) + "/wallet"
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
+                    },
+                )
             }
             composable("profile/settings") {
                 LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn) {
@@ -357,6 +454,8 @@ fun AppRoot(startRoute: String? = null) {
                 when {
                     route == "gallery" -> nav.navigate("gallery") { launchSingleTop = true }
                     route == "stats" -> nav.navigate("stats") { launchSingleTop = true }
+                    route == "market" -> nav.navigate("market") { launchSingleTop = true }
+                    route == "shop" -> nav.navigate("shop") { launchSingleTop = true }
                     route == "profile" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }
                     route == "music" ->

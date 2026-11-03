@@ -26,6 +26,45 @@ export function feeFor(priceBld: number): number {
   return Math.max(0, Math.round((priceBld * MARKET_FEE_PERCENT) / 100));
 }
 
+/** Статистика цены предмета — те же цифры, что на /market/[key]. */
+export function marketPriceStats(
+  listings: readonly { priceBld: number }[],
+  sales: readonly { priceBld: number }[]
+): {
+  floorPrice: number | null;
+  lastSalePrice: number | null;
+  averagePrice: number | null;
+  maxPrice: number | null;
+} {
+  return {
+    floorPrice: listings[0]?.priceBld ?? null,
+    lastSalePrice: sales[0]?.priceBld ?? null,
+    averagePrice: sales.length
+      ? Math.round(sales.reduce((sum, sale) => sum + sale.priceBld, 0) / sales.length)
+      : null,
+    maxPrice: sales.length ? Math.max(...sales.map((sale) => sale.priceBld)) : null,
+  };
+}
+
+/** Итоги продавца/покупателя по списку сделок — как на /market/my. */
+export function marketTotalsForUser(
+  sales: readonly {
+    sellerId: number;
+    buyerId: number;
+    priceBld: number;
+    feeBld: number;
+  }[],
+  userId: number
+): { earned: number; spent: number } {
+  let earned = 0;
+  let spent = 0;
+  for (const sale of sales) {
+    if (sale.sellerId === userId) earned += sale.priceBld - sale.feeBld;
+    if (sale.buyerId === userId) spent += sale.priceBld;
+  }
+  return { earned, spent };
+}
+
 export function marketItemKey(material: string): string {
   return material.trim().toLowerCase();
 }

@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { shopProducts } from "@/lib/db/schema";
 import { itemRenderIconUrl } from "@/lib/mcAssets";
+import { casePrizeChances } from "@/lib/shop";
 import type { MobileShopProduct } from "@/lib/mobileApi";
 
 /**
@@ -39,6 +40,10 @@ export async function GET() {
       imageUrl: productImageUrl(row.kind, row.payload),
       kind: row.kind,
       icon: row.icon,
+      category: row.category,
+      maxPerUser: row.maxPerUser ?? null,
+      casePrizes:
+        row.kind === "case" ? casePrizeChances(row.payload) : undefined,
     }));
 
     return NextResponse.json(items, {

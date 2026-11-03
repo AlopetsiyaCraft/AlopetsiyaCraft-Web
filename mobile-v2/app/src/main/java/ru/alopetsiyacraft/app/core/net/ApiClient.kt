@@ -230,6 +230,100 @@ class ApiClient(
     suspend fun getMobileStats(sort: String = "play_time"): MobileStatsDto =
         getJson("/api/mobile/stats?sort=${encodeSegment(sort)}")
 
+    suspend fun getMobileMarket(limit: Int = 50): List<MobileMarketItemDto> =
+        getJson("/api/mobile/market?limit=$limit")
+
+    suspend fun getMobileMarketMain(q: String = "", sort: String = "supply"): MobileMarketMainDto {
+        val query = buildString {
+            append("/api/mobile/market/main?sort=")
+            append(encodeSegment(sort))
+            if (q.isNotBlank()) {
+                append("&q=")
+                append(encodeSegment(q))
+            }
+        }
+        return getJson(query)
+    }
+
+    suspend fun getMobileMarketDetail(itemKey: String): MobileMarketDetailDto =
+        getJson("/api/mobile/market/${encodeSegment(itemKey)}")
+
+    suspend fun getMobileMarketMy(): MobileMarketMyDto =
+        getJson("/api/mobile/market/my")
+
+    suspend fun getMobileShopProducts(): List<ShopProductDto> =
+        getJson("/api/mobile/shop")
+
+    suspend fun getMobileShopOrders(limit: Int = 50, offset: Int = 0): ShopOrdersDto =
+        getJson("/api/mobile/shop/orders?limit=$limit&offset=$offset")
+
+    suspend fun getMobileShopState(): ShopStateDto =
+        getJson("/api/mobile/shop/state")
+
+    suspend fun getMobileInventoryJson(): String {
+        val response = get("/api/mobile/inventory")
+        if (response.code !in 200..299) throw IOException("Не удалось загрузить инвентарь")
+        return response.body
+    }
+
+    suspend fun buyMarketListing(listingId: Long): TradeActionResponse {
+        val response = postJson("/api/market/listings/$listingId/buy", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось купить лот")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun cancelMarketListing(listingId: Long): TradeActionResponse {
+        val response = postJson("/api/market/listings/$listingId/cancel", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось снять лот")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun createMarketListing(container: String, slot: Int, priceBld: Int): TradeActionResponse {
+        val body = json.encodeToString(MarketListingRequest(container, slot, priceBld))
+        val response = postJson("/api/market/listings", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось выставить лот")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun createMarketOrder(itemKey: String, priceBld: Int): TradeActionResponse {
+        val body = json.encodeToString(MarketOrderRequest(itemKey, priceBld))
+        val response = postJson("/api/market/orders", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось создать заявку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun cancelMarketOrder(orderId: Long): TradeActionResponse {
+        val response = postJson("/api/market/orders/$orderId/cancel", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось отменить заявку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun buyShopProduct(productId: Long): ShopBuyResponse {
+        val response = postJson("/api/shop/buy", json.encodeToString(ShopBuyRequest(productId)))
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось купить товар")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun spinDailyBonus(): DailySpinResponse {
+        val response = postJson("/api/daily-bonus/spin", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось прокрутить колесо")
+        }
+        return json.decodeFromString(response.body)
+    }
+
     suspend fun changeName(nickname: String): MessageResponse {
         val response = postJson("/api/user/name", json.encodeToString(NameRequest(nickname)))
         if (response.code !in 200..299) {

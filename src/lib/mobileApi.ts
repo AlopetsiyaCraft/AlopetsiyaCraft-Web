@@ -82,6 +82,178 @@ export interface MobileMarketItem {
   icon: string | null;
 }
 
+export interface MobileMarketListing {
+  id: number;
+  itemKey: string;
+  sellerId: number;
+  sellerNickname: string;
+  sellerSkinUrl: string | null;
+  title: string;
+  icon: string | null;
+  /** Количество предметов в лоте (из item_data.count, по умолчанию 1). */
+  itemCount: number;
+  priceBld: number;
+  createdAt: string;
+  isOwn: boolean;
+  canBuy: boolean;
+  canCancel: boolean;
+}
+
+export interface MobileMarketOrder {
+  id: number;
+  itemKey: string;
+  userId: number;
+  nickname: string;
+  title: string;
+  icon: string | null;
+  priceBld: number;
+  status: string;
+  createdAt: string;
+  isOwn: boolean;
+  canCancel: boolean;
+}
+
+export interface MobileMarketSale {
+  id: number;
+  itemKey: string;
+  title: string;
+  icon: string | null;
+  sellerId: number;
+  sellerNickname: string;
+  buyerId: number;
+  buyerNickname: string;
+  priceBld: number;
+  feeBld: number;
+  createdAt: string;
+}
+
+export interface MobileMarketCatalogRow {
+  itemKey: string;
+  title: string;
+  icon: string | null;
+  material: string;
+  supply: number;
+  floor: number;
+  lastSale: number | null;
+  demand: number;
+}
+
+export interface MobileMarketRecentSale {
+  id: number;
+  itemKey: string;
+  title: string;
+  icon: string | null;
+  sellerNickname: string;
+  buyerNickname: string;
+  priceBld: number;
+  createdAt: string;
+}
+
+export interface MobileMarketMain {
+  q: string;
+  sort: string;
+  stats: {
+    listingTotal: number;
+    orderTotal: number;
+    recentSalesCount: number;
+    averageSale: number;
+    volume: number;
+  };
+  catalog: MobileMarketCatalogRow[];
+  recentSales: MobileMarketRecentSale[];
+  /** null для гостя. */
+  viewer: { bld: number } | null;
+}
+
+export interface MobileMarketDetail {
+  itemKey: string;
+  name: string;
+  icon: string | null;
+  material: string;
+  /** В market_listings/market_sales этих полей нет — всегда null. */
+  category: string | null;
+  description: string | null;
+  activeListingCount: number;
+  floorPrice: number | null;
+  lastSalePrice: number | null;
+  averagePrice: number | null;
+  maxPrice: number | null;
+  bestOrderPrice: number | null;
+  feePercent: number;
+  /** Баланс текущего зрителя. */
+  bld: number;
+  listings: MobileMarketListing[];
+  sales: MobileMarketSale[];
+  orders: MobileMarketOrder[];
+}
+
+export interface MobileMarketMySale extends MobileMarketSale {
+  role: "sold" | "bought";
+  counterparty: string;
+  /** Продавцу — цена минус комиссия, покупателю — полная цена. */
+  amountBld: number;
+}
+
+export interface MobileMarketMy {
+  bld: number;
+  listings: MobileMarketListing[];
+  orders: {
+    active: MobileMarketOrder[];
+    cancelled: MobileMarketOrder[];
+  };
+  sales: MobileMarketMySale[];
+  totalEarned: number;
+  totalSpent: number;
+  counts: {
+    activeListings: number;
+    activeOrders: number;
+    cancelledOrders: number;
+    sold: number;
+    bought: number;
+  };
+}
+
+export interface MobileShopOrder {
+  id: number;
+  productId: number | null;
+  title: string;
+  kind: string;
+  priceBld: number;
+  status: "pending" | "delivered" | "failed" | "refunded" | string;
+  createdAt: string;
+  error: string | null;
+}
+
+export interface MobileShopOrders {
+  orders: MobileShopOrder[];
+  /** Всего заказов у пользователя. */
+  total: number;
+  /** Сумма price_bld по заказам pending/delivered (возвраты не считаются). */
+  totalSpent: number;
+  limit: number;
+  offset: number;
+}
+
+export interface MobileDailyPrizeSector {
+  index: number;
+  kind: "bld" | "chips";
+  amount: number;
+  label: string;
+  weight: number;
+}
+
+export interface MobileShopState {
+  bld: number;
+  chips: number;
+  dailySpin: {
+    available: boolean;
+    nextAt: string | null;
+    /** Стрик сайт не считает — всегда null. */
+    streak: number | null;
+    prizes: MobileDailyPrizeSector[];
+  };
+}
+
 export interface MobileShopProduct {
   id: number;
   name: string;
@@ -94,6 +266,10 @@ export interface MobileShopProduct {
   kind: string;
   /** Эмодзи-иконка из shop_products.icon (дополнительное поле для UI). */
   icon: string;
+  category: "cosmetic" | "service" | "currency" | "custom";
+  maxPerUser: number | null;
+  /** Только для kind="case": призы и шансы в процентах. */
+  casePrizes?: Array<{ label: string; chance: number }>;
 }
 
 export interface MobileFriend {
