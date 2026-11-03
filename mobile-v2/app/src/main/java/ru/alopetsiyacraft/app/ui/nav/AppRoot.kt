@@ -52,6 +52,8 @@ import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.home.HomeScreen
 import ru.alopetsiyacraft.app.ui.gallery.GalleryScreen
 import ru.alopetsiyacraft.app.ui.home.HomeViewModel
+import ru.alopetsiyacraft.app.ui.inventory.InventoryScreen
+import ru.alopetsiyacraft.app.ui.inventory.InventoryViewModel
 import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
 import ru.alopetsiyacraft.app.ui.profile.ProfileScreen
 import ru.alopetsiyacraft.app.ui.profile.ProfileTab
@@ -96,6 +98,7 @@ fun AppRoot(startRoute: String? = null) {
             startRoute == "market/my" -> "market/my"
             startRoute == "market/sell" -> "market/sell"
             startRoute == "shop" -> "shop"
+            startRoute == "inventory" -> "inventory"
             startRoute == "seasons" -> "seasons"
             !startRoute.isNullOrBlank() && startRoute.startsWith("seasons/") -> startRoute
             !startRoute.isNullOrBlank() && startRoute.startsWith("market/detail/") -> startRoute
@@ -284,6 +287,27 @@ fun AppRoot(startRoute: String? = null) {
                         val target = (vm.baseUrl.trimEnd('/')) + "/wallet"
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
                     },
+                )
+            }
+            composable("inventory") {
+                LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn) {
+                    if (vm.sessionReady && !vm.session.isLoggedIn) {
+                        nav.navigate("login") {
+                            popUpTo("inventory") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                val inventoryVm: InventoryViewModel = viewModel()
+                InventoryScreen(
+                    vm = inventoryVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
                 )
             }
             composable("profile/settings") {
@@ -520,6 +544,7 @@ fun AppRoot(startRoute: String? = null) {
                     route == "stats" -> nav.navigate("stats") { launchSingleTop = true }
                     route == "market" -> nav.navigate("market") { launchSingleTop = true }
                     route == "shop" -> nav.navigate("shop") { launchSingleTop = true }
+                    route == "inventory" -> nav.navigate("inventory") { launchSingleTop = true }
                     route == "seasons" -> nav.navigate("seasons") { launchSingleTop = true }
                     route == "profile" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }

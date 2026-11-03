@@ -299,6 +299,9 @@ class ApiClient(
     suspend fun getMobileShopState(): ShopStateDto =
         getJson("/api/mobile/shop/state")
 
+    suspend fun getMobileInventory(): MobileInventoryDto =
+        getJson("/api/mobile/inventory")
+
     suspend fun getMobileInventoryJson(): String {
         val response = get("/api/mobile/inventory")
         if (response.code !in 200..299) throw IOException("Не удалось загрузить инвентарь")
