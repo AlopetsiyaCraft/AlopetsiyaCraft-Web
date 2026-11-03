@@ -1,8 +1,10 @@
-# UI finish gate — phase 1 screens, profile, stats, audio, settings, market + shop
+# UI finish gate — phase 1 screens, profile, stats, audio, settings, market, shop, seasons + chat
 
-Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
-2026-11-03 15:23) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
-(375×812 dp), content below the status bar; emulator restored to 1080×2400 / density 420.
+Re-reviewed Seasons and Chat on the latest APK
+(`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built 2026-11-03 18:16) on
+`alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320 (375×812 dp), content
+below the status bar; emulator restored to 1080×2400 / density 420. The Market/Shop and
+earlier rows carry from the **15:23** build; those screens were not re-checked in this pass.
 
 ## Verdicts
 
@@ -24,6 +26,8 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Profile Settings](settings.md) | **match** | Viewer 300×400 at x42–342; dirty save 239.5×40 full label; idle 168.27; `/me` values correct. |
 | [Market](market.md) | **match** | Feed row/head/seller/dates fixed; active-lot seller heads + item counts verified. |
 | [Shop](shop.md) | **match** | Balance auto-sizes 127.5/154/167.5; case prizes and JSON purchases/orders verified. |
+| [Seasons](seasons.md) | **match** | Tabs/map/photos/build fixed; only +1.5 dp build line-box residual. |
+| [Chat](chat.md) | **match** | Placeholder, season empty/filled and live pass; long-URL wrap accepted. |
 
 ## Part A — foundation blockers (verified)
 
@@ -195,6 +199,34 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
   result) verified. Temporary BLD/chips/orders/spins restored; no fake states. Only the
   accepted +2 dp H1 line-box offset at wheel/catalog top remains.
 
+## Seasons
+
+- Fixes verified on the 18:16 APK: tab panel **343×86.5** (source 86.53), rows
+  **248/285.5** vs **248/285.27**, widths **79.02/79.02/70.42/61.81/87.63**, content
+  start **351** vs **350.53**.
+- Map: panel **343×244**, inset **315×216** at x30, grey line-art icon, external Chrome
+  launch via `Intent.ACTION_VIEW`; no WebView.
+- Photos: card **343×201.5** at x16, mat **327×185.69**, image **323×181.69**, 6/3 dp
+  radii, 4 dp shadow; 4 real photos and 1/4 lightbox work.
+- Build: icon **60 dp**, link **16/24**, gaps **32/16**; inset/instructions are **+1.47 dp**
+  (665 vs 663.53; 777 vs 775.53) from the accepted font line box.
+- List is unchanged and correct; results copy/panels match (reward body remains 1.9 dp
+  shorter); no structural regression.
+
+## Chat
+
+- Placeholder now shows single-line `Написать сообщ`; Home logged/guest dimensions are
+  unchanged: head **44.5** vs **44.36**, body **320**, composer **70/66**, input
+  **178.5×44**, send **128.56×44**.
+- Season empty: panel **294**, icon **60**, title two **243 dp** lines with **0.8 sp**
+  spacing/shadow, description **16/24**; only a +1.47 dp description line-box residual.
+- Season filled: newest-first, rows **14/12 sp**, padding **16**, head **40.5** vs
+  **40.375**, body **600** with verified internal scroll. Long URLs wrap in the app while
+  the site clips them; accepted content-specific divergence.
+- Live: app send and SSE each produced one row; no duplicate after the 15 s poll;
+  auto-scroll and keyboard-safe composer verified. Test rows deleted; 567 rows/max 593.
+- No reply/floating UI, no WebView; safe-area placement unchanged.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -251,6 +283,18 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 `shop-purchases-375.png`, `shop-buy-dialog-375.png`, `shop-buy-success-375.png`,
 `shop-spin-result-375.png`, `shop-spin-bottom-375.png`,
 `shop-compare-wheel-375.png`, `shop-compare-services-375.png`,
+`seasons-375.png`, `seasons-map-375.png`, `seasons-results-375.png`,
+`seasons-results-bottom-375.png`, `seasons-photos-375.png`, `seasons-build-375.png`,
+`seasons-build-bottom-375.png`,
+`seasons-lightbox-375.png`, `seasons-chat-empty-375.png`,
+`seasons-chat-filled-375.png`, `seasons-chat-filled-scrolled-375.png`,
+`seasons-compare-list-375.png`, `seasons-compare-map-375.png`,
+`seasons-compare-results-375.png`, `seasons-compare-photos-375.png`,
+`seasons-compare-build-375.png`, `seasons-compare-chat-empty-375.png`,
+`seasons-compare-chat-filled-375.png`, `site-season4-chat-375.png`,
+`chat-logged-375.png`, `chat-guest-375.png`, `chat-keyboard-375.png`,
+`chat-live-send-375.png`, `chat-live-sse-375.png`,
+`chat-compare-logged-375.png`, `chat-compare-guest-375.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.
