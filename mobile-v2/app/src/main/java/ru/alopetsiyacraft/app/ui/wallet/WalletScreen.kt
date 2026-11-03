@@ -1,5 +1,6 @@
 package ru.alopetsiyacraft.app.ui.wallet
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -40,11 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -55,8 +61,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import ru.alopetsiyacraft.app.R
 import ru.alopetsiyacraft.app.core.net.MeDto
 import ru.alopetsiyacraft.app.core.net.MobileWalletEntryDto
@@ -230,6 +238,7 @@ private fun WalletTitleBlock(shadow: Shadow) {
                 ),
                 color = McColors.Text,
                 maxLines = 1,
+                overflow = TextOverflow.Visible,
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -372,12 +381,39 @@ private fun BalanceCard(
 /* Converter                                                           */
 /* ------------------------------------------------------------------ */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ExchangePanel(vm: WalletViewModel) {
     val preview = vm.preview
     val direction = vm.direction
+    var amountFocused by remember { mutableStateOf(false) }
+    var converterSize by remember { mutableStateOf(IntSize.Zero) }
+    val bringRequester = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    // The IME inset excludes the navigation-bar strip that the keyboard also covers.
+    val extraBottomPx = WindowInsets.navigationBars.getBottom(density) + with(density) { 12.dp.roundToPx() }
 
-    McPanel(Modifier.fillMaxWidth()) {
+    LaunchedEffect(amountFocused, imeBottom, converterSize) {
+        if (amountFocused && imeBottom > 0 && converterSize.height > 0) {
+            delay(120)
+            bringRequester.bringIntoView(
+                Rect(
+                    left = 0f,
+                    top = 0f,
+                    right = converterSize.width.toFloat(),
+                    bottom = converterSize.height.toFloat() + extraBottomPx,
+                ),
+            )
+        }
+    }
+
+    McPanel(
+        Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { converterSize = it.size }
+            .bringIntoViewRequester(bringRequester),
+    ) {
         Column(Modifier.fillMaxWidth()) {
             WalletPanelHead(title = "Конвертер")
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -433,6 +469,7 @@ private fun ExchangePanel(vm: WalletViewModel) {
                         onValueChange = vm::updateAmount,
                         placeholder = if (direction == WalletDirection.BLD_TO_CHIPS) "10" else "100",
                         onSubmit = vm::submit,
+                        onFocusChanged = { amountFocused = it },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -505,6 +542,7 @@ private fun WalletAmountInput(
     onValueChange: (String) -> Unit,
     placeholder: String,
     onSubmit: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -514,7 +552,10 @@ private fun WalletAmountInput(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocusChanged(it.isFocused)
+            }
             .drawBehind {
                 val bw = 2.dp.toPx()
                 val w = size.width

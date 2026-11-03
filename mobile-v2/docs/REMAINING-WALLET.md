@@ -22,6 +22,11 @@ Reference: `mobile-v2/specs/wallet/{spec.md,site.png}`; site sources
   guest/loading flash.
 - Safe areas (`statusBars` + `navigationBars`) and IME padding around the scroll
   viewport so the converter stays above the keyboard.
+- Focus handling: `BringIntoViewRequester` on the converter, triggered by field focus,
+  IME and converter-height changes; the request includes the navigation-bar inset +
+  12 dp so the submit/error stay above the keyboard (not just the field).
+- H1 uses `TextOverflow.Visible` so the Ё diaeresis paints outside the fixed 28.5 dp
+  line box without changing the title/subtitle layout.
 - Minimal navigation wiring only: drawer «Кошелёк», shop service card, debug
   `start_route=wallet`.
 
@@ -62,7 +67,8 @@ Modified:
   the site (402 `Недостаточно болдов/фишек`).
 - The site head shows `последние {rows loaded}` (20 max). The app keeps that
   accent for the current page and puts the absolute range/total in the footer.
-- No DB seeding, no exchange submitted, no balance changes in this phase.
+- Pass 1 shipped without DB writes. Pass 2 used temporary balances for the real
+  exchange checks and restored them (see QA pass 2).
 
 ## Build
 
@@ -75,15 +81,39 @@ Result: **BUILD SUCCESSFUL** (2026-11-03, incremental after the final edits).
 APK: `mobile-v2/app/build/outputs/apk/debug/app-debug.apk`.
 Warnings in the build are the pre-existing project ones; the wallet code adds none.
 
-## Needs visual/interaction verification (not done here)
+## QA pass 2 (title + IME)
 
-1. 375 dp screenshot vs `site.png`: title/subtitle wrap, card heights, converter
-   head/body split, input x=102.19, button 104.14×36, empty history 152.38.
+Installed on `emulator-5554`, 750×1624 px @ 320 dpi (375×812 dp), logged in as
+`e2e_runner`. Evidence: `mobile-v2/specs/wallet/{wallet-title-compare-375.png,
+wallet-ime-375.png, wallet-compare-375.png, app.png, app-converter.png,
+wallet-preview-*.png, wallet-error-*.png, notes.md}`.
+
+- **H1 Ё fixed.** `TextOverflow.Visible` on the existing 30/28.5 title style. H1 text
+  bounds are still content y112–140.5 and subtitle y144.5–184.5. Site title ink is
+  y216–279 px; app content ink is y215–278 px (dots included), so the 1 px delta is
+  font rasterisation only.
+- **Focus fixed.** From scrollY 0, focus auto-scrolls ≈348 dp and puts the converter at
+  y236–521 dp with the IME top at y557 (36 dp gap). The field outline is y405–454,
+  the submit is y463–499 (58 dp above the IME). Dynamic preview/error growth re-runs
+  the request, so errors remain visible above the keyboard.
+- Re-verified previews and real POST error paths: `Недостаточно болдов`,
+  `Можно обменять минимум 25 фишек`, `Недостаточно фишек`; the disabled empty-amount
+  state still holds. Also ran both real success exchanges with temporary balances:
+  `100/100 → 4 BLD → 96/200` (`Обменяно 4 BLD → 100 фишек`) and
+  `90 chips → 99/125` (`Обменяно 75 фишек → 3 BLD`, remainder 15 stays). Temporary
+  balances and ledger rows were removed; `e2e_runner` is back to 0/0, 0 rows.
+- Emulator restored to 1080×2400 / density 420.
+
+## Needs visual/interaction verification
+
+1. ~~375 dp screenshot vs `site.png` shell/title/history.~~ Verified in pass 2;
+   `wallet-compare-375.png` is 1504×1489 with only system insets cropped.
 2. Logged-in populated history: 20-row page, pagination next/prev, long reason
    truncation, negative red / positive green amounts, ru number grouping,
-   Europe/Moscow date (compare a known ledger row).
-3. Exchange both directions on a test account: preview values, minimum-25 case,
-   insufficient funds, success copy + refreshed balances/ledger, keyboard action.
-4. Guest invitation, menu/shop entry, back/home, status + navigation bar insets,
-   IME lift and scroll-to-field.
-5. Confirm no bottom tab bar and that the sticky header does not scroll away.
+   Europe/Moscow date (previous QA evidence; unchanged by pass 2).
+3. ~~Exchange success copy + refreshed balances/ledger.~~ Verified in pass 2 with
+   temporary 100/100 balances; both directions, success copy, refreshed ledger and
+   remainder behaviour passed. Account restored to 0/0.
+4. ~~Guest invitation, status/navigation insets, keyboard lift.~~ Guest gate unchanged;
+   focus/IME verified in pass 2. Menu/shop navigation unchanged.
+5. ~~No bottom tab bar / sticky header.~~ Verified in pass 1.
