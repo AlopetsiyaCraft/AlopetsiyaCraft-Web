@@ -225,6 +225,26 @@ class ApiClient(
     }
     suspend fun getMe(): MeDto = getJson("/api/mobile/me")
 
+    suspend fun getMobileNotifications(limit: Int = 20, offset: Int = 0): NotificationsDto =
+        getJson("/api/mobile/notifications?limit=$limit&offset=$offset")
+
+    /**
+     * Mark one page of notifications read. The server keeps `POST
+     * /api/notifications/read` as-is: either `{ids:[…]}` or `{all:true}`.
+     */
+    suspend fun markNotificationsRead(ids: List<Long> = emptyList(), all: Boolean = false) {
+        val body = json.encodeToString(
+            NotificationsReadRequest(
+                ids = if (all) null else ids.takeIf { it.isNotEmpty() },
+                all = if (all) true else null,
+            ),
+        )
+        val response = postJson("/api/notifications/read", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось отметить прочитанным")
+        }
+    }
+
     suspend fun getMobileGallery(limit: Int = 24): List<MobileGalleryItemDto> =
         getJson("/api/mobile/gallery?limit=$limit")
 
