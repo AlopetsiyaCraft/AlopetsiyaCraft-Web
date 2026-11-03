@@ -1,6 +1,9 @@
 package ru.alopetsiyacraft.app.core.net
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -177,8 +180,44 @@ class ApiClient(
     suspend fun getSeason(number: Int): SeasonDetailDto = getJson("/api/mobile/seasons/$number")
     suspend fun getAchievements(limit: Int = 24): List<AchievementDto> =
         getJson("/api/achievements/latest?limit=$limit")
-    suspend fun getChat(limit: Int = 50): List<ChatMessageDto> =
-        getJson("/api/chat?limit=$limit")
+    suspend fun getChat(limit: Int = 50, seasonId: Long? = null): List<ChatMessageDto> {
+        val query = buildString {
+            append("/api/chat?limit=$limit")
+            if (seasonId != null) append("&seasonId=$seasonId")
+        }
+        return getJson(query)
+    }
+
+    /**
+     * SSE chat stream. The server sends `data: {message}` events and keep-alive
+     * comments; the flow ignores comments and emits parsed messages.
+     */
+    fun chatStream(): Flow<ChatMessageDto> = flow {
+        val request = Request.Builder()
+            .url(url("/api/chat/stream"))
+            .get()
+            .header("Accept", "text/event-stream")
+            .build()
+        val streamClient = client.newBuilder()
+            .readTimeout(java.time.Duration.ZERO)
+            .build()
+        val response = streamClient.newCall(request).execute()
+        try {
+            if (!response.isSuccessful) throw IOException("Не удалось открыть чат")
+            val source = response.body?.source() ?: throw IOException("Пустой поток чата")
+            while (!source.exhausted()) {
+                val line = source.readUtf8Line() ?: break
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                if (payload.isEmpty()) continue
+                runCatching { json.decodeFromString<ChatMessageDto>(payload) }
+                    .getOrNull()
+                    ?.let { emit(it) }
+            }
+        } finally {
+            response.close()
+        }
+    }.flowOn(Dispatchers.IO)
 
     suspend fun sendChat(message: String) {
         val response = postJson("/api/chat", json.encodeToString(ChatPostRequest(message)))

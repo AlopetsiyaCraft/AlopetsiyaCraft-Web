@@ -93,6 +93,60 @@ data class SeasonDetailDto(
     val modpackUrl: String? = null,
     val createdAt: String = "",
     val mapUrl: String? = null,
+    val results: SeasonResultsDto = SeasonResultsDto(),
+    val counts: SeasonCountsDto = SeasonCountsDto(),
+    val resources: SeasonResourcesDto = SeasonResourcesDto(),
+)
+
+@Serializable
+data class SeasonResultsDto(
+    val events: List<SeasonEventDto> = emptyList(),
+    val rewards: List<SeasonRewardDto> = emptyList(),
+    val winners: List<SeasonWinnerDto> = emptyList(),
+    val totalRewardBld: Long = 0,
+    val totalRewardChips: Long = 0,
+)
+
+@Serializable
+data class SeasonEventDto(
+    val id: Long = 0,
+    val title: String = "",
+    val description: String? = null,
+    val startsAt: String = "",
+    val endsAt: String? = null,
+    val icon: String? = null,
+)
+
+@Serializable
+data class SeasonRewardDto(
+    val id: Long = 0,
+    val place: Int? = null,
+    val title: String = "",
+    val description: String? = null,
+    val rewardBld: Long = 0,
+    val rewardChips: Long = 0,
+)
+
+@Serializable
+data class SeasonWinnerDto(
+    val id: Long = 0,
+    val place: Int = 0,
+    val nickname: String = "",
+    val note: String? = null,
+    val rewardBld: Long = 0,
+    val rewardChips: Long = 0,
+)
+
+@Serializable
+data class SeasonCountsDto(
+    val photos: Int = 0,
+    val chatMessages: Int = 0,
+)
+
+@Serializable
+data class SeasonResourcesDto(
+    val photos: String = "",
+    val chat: String = "",
 )
 
 @Serializable

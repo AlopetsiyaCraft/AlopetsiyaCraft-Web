@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.UriHandler
@@ -107,7 +109,7 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(McColors.Bg)) {
+    Column(Modifier.fillMaxSize().background(McColors.Bg).imePadding()) {
         SiteHeader(
             session = session,
             me = me,
@@ -516,6 +518,7 @@ private fun ChatPanel(
         Column(Modifier.fillMaxWidth()) {
             McPanelHead(
                 title = "Чат сервера",
+                modifier = Modifier.height(44.36.dp),
                 icon = painterResource(R.drawable.ic_chat),
                 right = {
                     McChip(
@@ -544,6 +547,7 @@ private fun ChatPanel(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .height(70.dp)
                         .background(McColors.CardAlt)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -553,6 +557,7 @@ private fun ChatPanel(
                         value = draft,
                         onValueChange = { draft = it },
                         placeholder = "Написать сообщение…",
+                        placeholderStyle = McText.Base.copy(letterSpacing = 0.8.sp),
                         modifier = Modifier.weight(1f),
                         imeAction = androidx.compose.ui.text.input.ImeAction.Send,
                         onSubmit = {
@@ -580,9 +585,10 @@ private fun ChatPanel(
                         },
                         primary = true,
                         enabled = !sending && draft.isNotBlank(),
+                        modifier = Modifier.width(128.56.dp).height(44.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 15.2.dp,
-                            vertical = 8.dp,
+                            horizontal = 8.dp,
+                            vertical = 6.dp,
                         ),
                     )
                 }
@@ -590,6 +596,7 @@ private fun ChatPanel(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .height(66.dp)
                         .background(McColors.CardAlt)
                         .padding(12.dp)
                         .clickable(onClick = onLogin),
@@ -611,12 +618,28 @@ private fun ChatPanel(
 
 @Composable
 private fun ChatMessages(messages: List<ChatMessageDto>) {
-    // reverseLayout keeps the view pinned to the newest message, like the
-    // site after its initial auto-scroll.
-    val shown = remember(messages) { messages.takeLast(30).asReversed() }
+    val shown = remember(messages) { messages.takeLast(30) }
+    val listState = rememberLazyListState()
+    var autoFollow by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        if (shown.isNotEmpty()) listState.scrollToItem(shown.lastIndex)
+    }
+    LaunchedEffect(listState, shown.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last ->
+                if (last != null) autoFollow = last >= shown.lastIndex - 1
+            }
+    }
+    LaunchedEffect(shown.lastOrNull()?.id) {
+        if (autoFollow && shown.isNotEmpty()) {
+            listState.animateScrollToItem(shown.lastIndex)
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
-        reverseLayout = true,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(shown, key = { it.id }) { msg -> ChatRow(msg) }

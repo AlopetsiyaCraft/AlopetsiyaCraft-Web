@@ -69,6 +69,10 @@ import ru.alopetsiyacraft.app.ui.market.MarketSellScreen
 import ru.alopetsiyacraft.app.ui.market.MarketViewModel
 import ru.alopetsiyacraft.app.ui.shop.ShopScreen
 import ru.alopetsiyacraft.app.ui.shop.ShopViewModel
+import ru.alopetsiyacraft.app.ui.seasons.SeasonDetailScreen
+import ru.alopetsiyacraft.app.ui.seasons.SeasonTab
+import ru.alopetsiyacraft.app.ui.seasons.SeasonsListScreen
+import ru.alopetsiyacraft.app.ui.seasons.SeasonsViewModel
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -92,6 +96,8 @@ fun AppRoot(startRoute: String? = null) {
             startRoute == "market/my" -> "market/my"
             startRoute == "market/sell" -> "market/sell"
             startRoute == "shop" -> "shop"
+            startRoute == "seasons" -> "seasons"
+            !startRoute.isNullOrBlank() && startRoute.startsWith("seasons/") -> startRoute
             !startRoute.isNullOrBlank() && startRoute.startsWith("market/detail/") -> startRoute
             !startRoute.isNullOrBlank() && startRoute.startsWith("market/") ->
                 "market/detail/" + Uri.encode(Uri.decode(startRoute.removePrefix("market/")))
@@ -202,6 +208,64 @@ fun AppRoot(startRoute: String? = null) {
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onBack = { nav.popBackStack() },
                     onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
+                )
+            }
+            composable("seasons") {
+                val seasonsVm: SeasonsViewModel = viewModel()
+                SeasonsListScreen(
+                    vm = seasonsVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenSeason = { number -> nav.navigate("seasons/$number/map") { launchSingleTop = true } },
+                )
+            }
+            composable(
+                route = "seasons/{number}",
+                arguments = listOf(navArgument("number") { type = NavType.StringType }),
+            ) { entry ->
+                val number = entry.arguments?.getString("number")?.toIntOrNull() ?: 1
+                val seasonsVm: SeasonsViewModel = viewModel()
+                SeasonDetailScreen(
+                    vm = seasonsVm,
+                    number = number,
+                    tab = SeasonTab.MAP,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onSelectTab = { tab -> nav.navigate("seasons/$number/${tab.key}") { launchSingleTop = true } },
+                )
+            }
+            composable(
+                route = "seasons/{number}/{tab}",
+                arguments = listOf(
+                    navArgument("number") { type = NavType.StringType },
+                    navArgument("tab") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val number = entry.arguments?.getString("number")?.toIntOrNull() ?: 1
+                val tab = SeasonTab.fromKey(entry.arguments?.getString("tab"))
+                val seasonsVm: SeasonsViewModel = viewModel()
+                SeasonDetailScreen(
+                    vm = seasonsVm,
+                    number = number,
+                    tab = tab,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onSelectTab = { selected -> nav.navigate("seasons/$number/${selected.key}") { launchSingleTop = true } },
                 )
             }
             composable("shop") {
@@ -456,6 +520,7 @@ fun AppRoot(startRoute: String? = null) {
                     route == "stats" -> nav.navigate("stats") { launchSingleTop = true }
                     route == "market" -> nav.navigate("market") { launchSingleTop = true }
                     route == "shop" -> nav.navigate("shop") { launchSingleTop = true }
+                    route == "seasons" -> nav.navigate("seasons") { launchSingleTop = true }
                     route == "profile" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }
                     route == "music" ->

@@ -5,7 +5,7 @@
     "height": 812,
     "deviceScaleFactor": 2
   },
-  "capturedAt": "2026-11-02T20:39:15.323Z",
+  "capturedAt": "2026-11-03T02:11:29.354Z",
   "screens": [
     {
       "name": "home",
@@ -1469,6 +1469,852 @@
       },
       "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/seasons/metrics-build.json",
       "blocks": 18
+    },
+    {
+      "name": "stats",
+      "route": "/stats (+ ?sort=deaths)",
+      "state": "user",
+      "primary": true,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-full.png",
+        "scrolled": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-scrolled.png",
+        "sorted": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-sorted.png",
+        "sortedFull": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-sorted-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/metrics.json",
+      "metricsScrolledFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/metrics-scrolled.json",
+      "metricsSortedFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/metrics-sorted.json",
+      "blocks": 38,
+      "table": {
+        "clientWidth": 339,
+        "scrollWidth": 900,
+        "scrollLeft": 0,
+        "maxScrollLeft": 561,
+        "headHeight": 30.92,
+        "bodyHeight": 418,
+        "rowCount": 11,
+        "rowHeights": [
+          38
+        ],
+        "columns": [
+          {
+            "text": "#",
+            "x": 18,
+            "width": 40,
+            "offsetX": 0,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 40,
+            "fullyVisible": true
+          },
+          {
+            "text": "ИГРОК",
+            "x": 58,
+            "width": 209.48,
+            "offsetX": 40,
+            "sticky": true,
+            "active": false,
+            "visiblePx": 209.48,
+            "fullyVisible": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "x": 267.48,
+            "width": 78.28,
+            "offsetX": 249,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 78.28,
+            "fullyVisible": true
+          },
+          {
+            "text": "МОБОВ",
+            "x": 345.77,
+            "width": 61.56,
+            "offsetX": 328,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 11.23,
+            "fullyVisible": false
+          },
+          {
+            "text": "ИГРОКОВ",
+            "x": 407.33,
+            "width": 78.28,
+            "offsetX": 389,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "БЛОКОВ",
+            "x": 485.61,
+            "width": 69.92,
+            "offsetX": 468,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПЕШКОМ",
+            "x": 555.53,
+            "width": 74.3,
+            "offsetX": 538,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН +",
+            "x": 629.83,
+            "width": 69.92,
+            "offsetX": 612,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН −",
+            "x": 699.75,
+            "width": 69.92,
+            "offsetX": 682,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПРЫЖКОВ",
+            "x": 769.67,
+            "width": 78.28,
+            "offsetX": 752,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "В ИГРЕ",
+            "x": 847.95,
+            "width": 70.05,
+            "offsetX": 830,
+            "sticky": false,
+            "active": true,
+            "visiblePx": 0,
+            "fullyVisible": false
+          }
+        ],
+        "visibleColumns": [
+          {
+            "text": "#",
+            "visiblePx": 40,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "ИГРОК",
+            "visiblePx": 209.48,
+            "fullyVisible": true,
+            "sticky": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "visiblePx": 78.28,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "МОБОВ",
+            "visiblePx": 11.23,
+            "fullyVisible": false,
+            "sticky": false
+          }
+        ],
+        "fullyVisibleColumns": [
+          "#",
+          "ИГРОК",
+          "СМЕРТЕЙ"
+        ],
+        "partiallyVisibleColumns": [
+          "МОБОВ"
+        ],
+        "sticky": {
+          "header": {
+            "rect": {
+              "x": 58,
+              "y": 202.88,
+              "width": 209.48,
+              "height": 30.92,
+              "viewportX": 58,
+              "viewportY": 202.88
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "20",
+            "backgroundColor": "rgb(54, 54, 54)"
+          },
+          "body": {
+            "rect": {
+              "x": 58,
+              "y": 233.8,
+              "width": 209.48,
+              "height": 38,
+              "viewportX": 58,
+              "viewportY": 233.8
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "10",
+            "backgroundColor": "rgb(43, 43, 43)"
+          }
+        },
+        "scrollbarRules": [
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar",
+            "css": "height: 12px;"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-track",
+            "css": "background: var(--input); border-top: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb",
+            "css": "background: var(--mc-stone); border: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb:hover",
+            "css": "background: var(--mc-green);"
+          }
+        ]
+      },
+      "tableScrolled": {
+        "clientWidth": 339,
+        "scrollWidth": 900,
+        "scrollLeft": 561,
+        "maxScrollLeft": 561,
+        "headHeight": 30.92,
+        "bodyHeight": 418,
+        "rowCount": 11,
+        "rowHeights": [
+          38
+        ],
+        "columns": [
+          {
+            "text": "#",
+            "x": -543,
+            "width": 40,
+            "offsetX": 0,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ИГРОК",
+            "x": 18,
+            "width": 209.48,
+            "offsetX": 561,
+            "sticky": true,
+            "active": false,
+            "visiblePx": 209.48,
+            "fullyVisible": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "x": -293.52,
+            "width": 78.28,
+            "offsetX": 249,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "МОБОВ",
+            "x": -215.23,
+            "width": 61.56,
+            "offsetX": 328,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ИГРОКОВ",
+            "x": -153.67,
+            "width": 78.28,
+            "offsetX": 389,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "БЛОКОВ",
+            "x": -75.39,
+            "width": 69.92,
+            "offsetX": 468,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПЕШКОМ",
+            "x": -5.47,
+            "width": 74.3,
+            "offsetX": 538,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН +",
+            "x": 68.83,
+            "width": 69.92,
+            "offsetX": 612,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН −",
+            "x": 138.75,
+            "width": 69.92,
+            "offsetX": 682,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПРЫЖКОВ",
+            "x": 208.67,
+            "width": 78.28,
+            "offsetX": 752,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 59.47,
+            "fullyVisible": false
+          },
+          {
+            "text": "В ИГРЕ",
+            "x": 286.95,
+            "width": 70.05,
+            "offsetX": 830,
+            "sticky": false,
+            "active": true,
+            "visiblePx": 70.05,
+            "fullyVisible": true
+          }
+        ],
+        "visibleColumns": [
+          {
+            "text": "ИГРОК",
+            "visiblePx": 209.48,
+            "fullyVisible": true,
+            "sticky": true
+          },
+          {
+            "text": "ПРЫЖКОВ",
+            "visiblePx": 59.47,
+            "fullyVisible": false,
+            "sticky": false
+          },
+          {
+            "text": "В ИГРЕ",
+            "visiblePx": 70.05,
+            "fullyVisible": true,
+            "sticky": false
+          }
+        ],
+        "fullyVisibleColumns": [
+          "ИГРОК",
+          "В ИГРЕ"
+        ],
+        "partiallyVisibleColumns": [
+          "ПРЫЖКОВ"
+        ],
+        "sticky": {
+          "header": {
+            "rect": {
+              "x": 18,
+              "y": 202.88,
+              "width": 209.48,
+              "height": 30.92,
+              "viewportX": 18,
+              "viewportY": 202.88
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "20",
+            "backgroundColor": "rgb(54, 54, 54)"
+          },
+          "body": {
+            "rect": {
+              "x": 18,
+              "y": 233.8,
+              "width": 209.48,
+              "height": 38,
+              "viewportX": 18,
+              "viewportY": 233.8
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "10",
+            "backgroundColor": "rgb(43, 43, 43)"
+          }
+        },
+        "scrollbarRules": [
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar",
+            "css": "height: 12px;"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-track",
+            "css": "background: var(--input); border-top: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb",
+            "css": "background: var(--mc-stone); border: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb:hover",
+            "css": "background: var(--mc-green);"
+          }
+        ]
+      },
+      "tableSorted": {
+        "clientWidth": 339,
+        "scrollWidth": 900,
+        "scrollLeft": 0,
+        "maxScrollLeft": 561,
+        "headHeight": 30.92,
+        "bodyHeight": 418,
+        "rowCount": 11,
+        "rowHeights": [
+          38
+        ],
+        "columns": [
+          {
+            "text": "#",
+            "x": 18,
+            "width": 40,
+            "offsetX": 0,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 40,
+            "fullyVisible": true
+          },
+          {
+            "text": "ИГРОК",
+            "x": 58,
+            "width": 209.48,
+            "offsetX": 40,
+            "sticky": true,
+            "active": false,
+            "visiblePx": 209.48,
+            "fullyVisible": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "x": 267.48,
+            "width": 78.28,
+            "offsetX": 249,
+            "sticky": false,
+            "active": true,
+            "visiblePx": 78.28,
+            "fullyVisible": true
+          },
+          {
+            "text": "МОБОВ",
+            "x": 345.77,
+            "width": 61.56,
+            "offsetX": 328,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 11.23,
+            "fullyVisible": false
+          },
+          {
+            "text": "ИГРОКОВ",
+            "x": 407.33,
+            "width": 78.28,
+            "offsetX": 389,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "БЛОКОВ",
+            "x": 485.61,
+            "width": 69.92,
+            "offsetX": 468,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПЕШКОМ",
+            "x": 555.53,
+            "width": 74.3,
+            "offsetX": 538,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН +",
+            "x": 629.83,
+            "width": 69.92,
+            "offsetX": 612,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН −",
+            "x": 699.75,
+            "width": 69.92,
+            "offsetX": 682,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПРЫЖКОВ",
+            "x": 769.67,
+            "width": 78.28,
+            "offsetX": 752,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "В ИГРЕ",
+            "x": 847.95,
+            "width": 70.05,
+            "offsetX": 830,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          }
+        ],
+        "visibleColumns": [
+          {
+            "text": "#",
+            "visiblePx": 40,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "ИГРОК",
+            "visiblePx": 209.48,
+            "fullyVisible": true,
+            "sticky": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "visiblePx": 78.28,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "МОБОВ",
+            "visiblePx": 11.23,
+            "fullyVisible": false,
+            "sticky": false
+          }
+        ],
+        "fullyVisibleColumns": [
+          "#",
+          "ИГРОК",
+          "СМЕРТЕЙ"
+        ],
+        "partiallyVisibleColumns": [
+          "МОБОВ"
+        ],
+        "sticky": {
+          "header": {
+            "rect": {
+              "x": 58,
+              "y": 202.88,
+              "width": 209.48,
+              "height": 30.92,
+              "viewportX": 58,
+              "viewportY": 202.88
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "20",
+            "backgroundColor": "rgb(54, 54, 54)"
+          },
+          "body": {
+            "rect": {
+              "x": 58,
+              "y": 233.8,
+              "width": 209.48,
+              "height": 38,
+              "viewportX": 58,
+              "viewportY": 233.8
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "10",
+            "backgroundColor": "rgb(43, 43, 43)"
+          }
+        },
+        "scrollbarRules": [
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar",
+            "css": "height: 12px;"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-track",
+            "css": "background: var(--input); border-top: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb",
+            "css": "background: var(--mc-stone); border: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb:hover",
+            "css": "background: var(--mc-green);"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stats",
+      "route": "/stats",
+      "state": "guest",
+      "primary": false,
+      "screenshots": {
+        "viewport": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-guest.png",
+        "full": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/site-guest-full.png"
+      },
+      "metricsFile": "/Users/dellrain/.local/share/opencode/worktree/6d9e56/shiny-orchid/mobile-v2/specs/stats/metrics-guest.json",
+      "blocks": 38,
+      "table": {
+        "clientWidth": 339,
+        "scrollWidth": 900,
+        "scrollLeft": 0,
+        "maxScrollLeft": 561,
+        "headHeight": 30.92,
+        "bodyHeight": 418,
+        "rowCount": 11,
+        "rowHeights": [
+          38
+        ],
+        "columns": [
+          {
+            "text": "#",
+            "x": 18,
+            "width": 40,
+            "offsetX": 0,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 40,
+            "fullyVisible": true
+          },
+          {
+            "text": "ИГРОК",
+            "x": 58,
+            "width": 176.88,
+            "offsetX": 40,
+            "sticky": true,
+            "active": false,
+            "visiblePx": 176.88,
+            "fullyVisible": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "x": 234.88,
+            "width": 82.22,
+            "offsetX": 217,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 82.22,
+            "fullyVisible": true
+          },
+          {
+            "text": "МОБОВ",
+            "x": 317.09,
+            "width": 64.66,
+            "offsetX": 299,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 39.91,
+            "fullyVisible": false
+          },
+          {
+            "text": "ИГРОКОВ",
+            "x": 381.75,
+            "width": 82.22,
+            "offsetX": 364,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "БЛОКОВ",
+            "x": 463.97,
+            "width": 73.44,
+            "offsetX": 446,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПЕШКОМ",
+            "x": 537.41,
+            "width": 78.03,
+            "offsetX": 519,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН +",
+            "x": 615.44,
+            "width": 73.44,
+            "offsetX": 597,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "УРОН −",
+            "x": 688.88,
+            "width": 73.44,
+            "offsetX": 671,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "ПРЫЖКОВ",
+            "x": 762.31,
+            "width": 82.22,
+            "offsetX": 744,
+            "sticky": false,
+            "active": false,
+            "visiblePx": 0,
+            "fullyVisible": false
+          },
+          {
+            "text": "В ИГРЕ",
+            "x": 844.53,
+            "width": 73.47,
+            "offsetX": 827,
+            "sticky": false,
+            "active": true,
+            "visiblePx": 0,
+            "fullyVisible": false
+          }
+        ],
+        "visibleColumns": [
+          {
+            "text": "#",
+            "visiblePx": 40,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "ИГРОК",
+            "visiblePx": 176.88,
+            "fullyVisible": true,
+            "sticky": true
+          },
+          {
+            "text": "СМЕРТЕЙ",
+            "visiblePx": 82.22,
+            "fullyVisible": true,
+            "sticky": false
+          },
+          {
+            "text": "МОБОВ",
+            "visiblePx": 39.91,
+            "fullyVisible": false,
+            "sticky": false
+          }
+        ],
+        "fullyVisibleColumns": [
+          "#",
+          "ИГРОК",
+          "СМЕРТЕЙ"
+        ],
+        "partiallyVisibleColumns": [
+          "МОБОВ"
+        ],
+        "sticky": {
+          "header": {
+            "rect": {
+              "x": 58,
+              "y": 194.88,
+              "width": 176.88,
+              "height": 30.92,
+              "viewportX": 58,
+              "viewportY": 194.88
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "20",
+            "backgroundColor": "rgb(54, 54, 54)"
+          },
+          "body": {
+            "rect": {
+              "x": 58,
+              "y": 225.8,
+              "width": 176.88,
+              "height": 38,
+              "viewportX": 58,
+              "viewportY": 225.8
+            },
+            "position": "sticky",
+            "left": "0px",
+            "zIndex": "10",
+            "backgroundColor": "rgb(43, 43, 43)"
+          }
+        },
+        "scrollbarRules": [
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar",
+            "css": "height: 12px;"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-track",
+            "css": "background: var(--input); border-top: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb",
+            "css": "background: var(--mc-stone); border: 2px solid rgb(0, 0, 0);"
+          },
+          {
+            "selector": ".stats-scroll::-webkit-scrollbar-thumb:hover",
+            "css": "background: var(--mc-green);"
+          }
+        ]
+      }
     }
   ]
 }

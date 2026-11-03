@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import ru.alopetsiyacraft.app.AlopetsiyaApp
 import ru.alopetsiyacraft.app.core.net.AchievementDto
@@ -40,6 +42,38 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         load()
+        startChatLive()
+    }
+
+    private fun mergeChat(incoming: List<ChatMessageDto>) {
+        if (incoming.isEmpty()) return
+        val merged = LinkedHashMap<Long, ChatMessageDto>()
+        chat.data.orEmpty().forEach { merged[it.id] = it }
+        incoming.forEach { merged[it.id] = it }
+        chat = SectionState(
+            data = merged.values.sortedBy { it.id },
+            loading = false,
+            error = null,
+        )
+    }
+
+    private fun startChatLive() {
+        viewModelScope.launch {
+            api.chatStream()
+                .retryWhen { _, _ ->
+                    delay(3_000)
+                    true
+                }
+                .collect { mergeChat(listOf(it)) }
+        }
+        // Polling fallback: covers proxies that buffer SSE and stream gaps.
+        viewModelScope.launch {
+            while (true) {
+                delay(15_000)
+                runCatching { api.getChat(limit = 50) }
+                    .onSuccess { mergeChat(it) }
+            }
+        }
     }
 
     /**
@@ -60,7 +94,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (message.isBlank()) return false
         return runCatching {
             api.sendChat(message.trim())
-            chat = SectionState(data = api.getChat(), loading = false)
+            mergeChat(api.getChat(limit = 50))
             true
         }.getOrDefault(false)
     }
@@ -105,10 +139,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 },
                 launch {
-                    chat = try {
-                        SectionState(data = api.getChat(), loading = false)
+                    try {
+                        mergeChat(api.getChat(limit = 50))
                     } catch (e: Exception) {
-                        SectionState(loading = false, error = e.message ?: "Ошибка загрузки")
+                        if (chat.data.isNullOrEmpty()) {
+                            chat = SectionState(loading = false, error = e.message ?: "Ошибка загрузки")
+                        }
                     }
                 },
             )

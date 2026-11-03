@@ -4,8 +4,8 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 5 — Market and Shop on top of the completed profile batch, Statistics, My Audio,
-settings/layout editor and the phase-1 foundation/Gallery/Lightbox.
+Phase 6 — Seasons and Chat on top of Market/Shop, profile, Statistics, My Audio and the
+phase-1 foundation/Gallery/Lightbox.
 
 ## Owners and current tasks
 
@@ -32,7 +32,7 @@ settings/layout editor and the phase-1 foundation/Gallery/Lightbox.
   selects are 88px and clip the selected names; the default active `В ИГРЕ` sort header is
   off-screen at `scrollLeft = 0`.
 - Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch + Statistics + My Audio +
-  Settings/layout editor + Market + Shop done.**
+  Settings/layout editor + Market + Shop + Seasons + Chat done.**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -140,6 +140,25 @@ settings/layout editor and the phase-1 foundation/Gallery/Lightbox.
   Cleaned to 14 listings / 1 order / 13 sales / 28 shop orders / 67 wallet rows / 8 spins,
   0 BLD/0 chips/no snapshot. Active-lot rows now use server `sellerSkinUrl` in `PlayerHead`
   and real `itemCount`; verified with temporary 64- and 7-item lots (real/fallback heads).
+  Build OK; emulator restored to 1080×2400/density 420.
+  Seasons: `/seasons` list and `/seasons/{number}/{map|results|screenshots|chat|build}`;
+  `seasons/{number}` defaults to map. Tab panel is **343×86.53 dp** (row tops 248/285.27,
+  widths 79.02/79.02/70.42/61.81/87.63); map inset is **315×216 at x30** with the grey
+  line-art glyph; photo cards are **343×201.69/323×181.69** with inside mat, 6 dp outer
+  radius and 4 dp shadow; build uses a 60 dp emoji box, 16/24 missing-link text, 32 dp gap
+  and 16 dp inset gap. Data from `/api/seasons` and `/api/mobile/seasons/{number}`;
+  screenshots use `/api/photos?seasonId=` and the shared lightbox; season chat uses
+  `/api/chat?seasonId=`. BlueMap port 8100 is down, so the placeholder plus external
+  `ОТКРЫТЬ КАРТУ` launch is shown; no WebView. Season chat empty is 294 dp with two-line
+  title; populated log is newest-first, 14/12 rows, 16 dp padding, 40.375 dp head, 600 dp
+  internal scroll. Evidence: `specs/seasons/{app*.png,compare*.png,notes.md}`.
+  Chat: Home docked panel has the site head/320 dp body/composer dimensions, guest CTA,
+  chronological auto-follow (disabled when scrolled up), 30 dp heads, nick colors, system
+  gold rows, no reply UI. The non-wrapping hint clips to `Написать сообщ` in the 178.44 dp
+  input. History is `/api/chat?limit=50`; live updates use `/api/chat/stream` SSE with a
+  15 s polling fallback; send uses `POST /api/chat` and clears on success. Final retest:
+  app send id 598 and SSE POST id 599 both appeared once; both test rows were deleted
+  (`e2e_` count 0). Evidence: `specs/chat/{app*.png,compare*.png,notes.md}`.
   Build OK; emulator restored to 1080×2400/density 420.
 
 - QA: Home/Menu/Login/Register references are ready; all remaining screen references are now

@@ -393,6 +393,7 @@ fun McInput(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    placeholderStyle: androidx.compose.ui.text.TextStyle = McText.Base,
     isPassword: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
@@ -448,9 +449,12 @@ fun McInput(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        style = McText.Base,
+                        style = placeholderStyle,
                         color = McColors.TextMuted.copy(alpha = 0.45f),
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 innerTextField()

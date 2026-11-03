@@ -297,6 +297,8 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/settings/{app.png,app-appearance*.png,app-customization*.png,app-blocks.png,app-discord.png,app-layout*.png,compare*.png,notes.md}`
 - `specs/market/{app-main.png,app-feed.png,app-detail*.png,app-my*.png,app-sell*.png,app-buy*.png,compare*.png,notes.md}`
 - `specs/shop/{app-wheel.png,app-catalog*.png,app-services.png,app-balance-100.png,app-balance-1000.png,app-buy*.png,app-purchases.png,app-spin*.png,compare*.png,notes.md}`
+- `specs/seasons/{app.png,app-map.png,app-results.png,app-screenshots.png,app-build.png,app-chat.png,app-lightbox.png,compare*.png,notes.md}`
+- `specs/chat/{app.png,app-guest.png,app-season-chat.png,app-season-chat-filled.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
@@ -378,6 +380,23 @@ to 1080×2400 / density 420 afterwards.
   approximation with server-provided sectors and simplified token glyphs. The 0 BLD
   reference is captured; populated purchases/spin used temporary fixtures and were reverted.
 
-- Seasons, notifications, inventory, wallet and the remaining screens are next; unimplemented
-  drawer rows show a “Раздел в разработке” note.
+- Seasons: `/seasons` and all five tabs are implemented; `/seasons/{n}` defaults to map.
+  The list uses 343×136 cards (8 dp strip, 20 dp gaps). The tab panel is **343×86.53 dp**
+  (8/6 padding; widths 79.02/79.02/70.42/61.81/87.63). Map inset is **315×216 at x30** with
+  the grey line-art glyph; photo cards are **343×201.69** (inside mat, 6 dp radius,
+  4 dp shadow); build uses a 60 dp emoji box, 16/24 missing link, 32 dp pre-block gap and
+  16 dp inset gap. Results/build use `/api/mobile/seasons/{number}`, screenshots use
+  `/api/photos?seasonId=` and the existing lightbox; season chat is read-only.
+  BlueMap port 8100 is down, so the map tab is the site placeholder plus external browser
+  launch; no WebView. Season 1 has no events/rewards/winners/modpack URL, so only empty
+  states are referenced; season 4 provides the populated read-only chat log.
+- Chat: Home docked panel is in flow (no floating window at 375), body 320 dp, composer 70 dp
+  logged / 66 guest, 30 dp heads, nick colors, gold SYSTEM rows and no reply UI. The
+  placeholder is non-wrapping and character-clipped to `Написать сообщ`. History is merged
+  by id; SSE `/api/chat/stream` is backed by 15 s polling; the list follows the newest
+  message until the reader scrolls up. Season chat empty is 294 dp with a two-line title;
+  populated season 4 is newest-first with 14/12 rows, 16 dp padding, 40.375 dp head and a
+  600 dp internal scroll. Final send/SSE retest ids 598/599 were deleted (0 e2e rows).
+- Notifications, inventory, wallet and the remaining screens are next; unimplemented drawer
+  rows show a “Раздел в разработке” note.
 - Achievements/player/chat/gallery/comment content is live, so it will differ from captures.
