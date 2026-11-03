@@ -640,7 +640,7 @@ private fun BaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Strin
                     McInput(
                         value = value,
                         onValueChange = { value = it },
-                        placeholder = "http://10.0.2.2:3001",
+                        placeholder = "http://10.0.2.2:3000",
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

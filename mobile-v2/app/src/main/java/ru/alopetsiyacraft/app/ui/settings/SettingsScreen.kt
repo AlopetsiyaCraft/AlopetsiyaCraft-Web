@@ -108,7 +108,7 @@ fun SettingsScreen(
     }
 
     fun openUrl(path: String) {
-        val base = app?.baseUrlStore?.current ?: "http://10.0.2.2:3001"
+        val base = app?.baseUrlStore?.current ?: "http://10.0.2.2:3000"
         val target = if (path.startsWith("http")) path else base.trimEnd('/') + path
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
     }

@@ -12,15 +12,16 @@ import ru.alopetsiyacraft.app.BuildConfig
 private val Context.settingsDataStore by preferencesDataStore(name = "alopetsiya_settings")
 
 /**
- * Base URL is configurable and persisted. Debug builds point at the local dev
- * site (3001); release builds at the production server (3000).
+ * Base URL is configurable and persisted. Both debug and release builds point
+ * at the production server by default; the address can be changed in-app for
+ * a local dev server on port 3001.
  */
 class BaseUrlStore(context: Context) {
     private val dataStore = context.settingsDataStore
     private val key = stringPreferencesKey("base_url")
 
     val default: String =
-        if (BuildConfig.DEBUG) "http://10.0.2.2:3001" else "http://10.0.2.2:3000"
+        "http://10.0.2.2:3000"
 
     @Volatile
     var current: String = default
