@@ -480,6 +480,13 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         wallPublishError = null
     }
 
+    /** Keeps the Overview/Wall friend previews in sync after Friends-tab actions. */
+    fun syncFriends(accepted: List<FriendUserDto>) {
+        val current = profile ?: return
+        friends = accepted
+        profile = current.copy(counts = current.counts.copy(friends = accepted.size))
+    }
+
     fun reset() {
         loadJob?.cancel()
         wallJob?.cancel()

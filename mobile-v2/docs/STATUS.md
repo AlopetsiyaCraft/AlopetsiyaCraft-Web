@@ -4,8 +4,8 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 2 — profile batch: shell, Overview and Wall on top of the phase-1 foundation and
-Gallery/Lightbox.
+Phase 2 — profile batch: shell, Overview, Wall, Music, Photos and Friends on top of the
+phase-1 foundation and Gallery/Lightbox.
 
 ## Owners and current tasks
 
@@ -25,7 +25,8 @@ Gallery/Lightbox.
   missing; no floating chat or reply UI at 375; wall has one post; no viewer-liked comment.
   Web layout defects to review: notification panel clips 17px off-screen; market search sorts
   overlap the input at 375; settings layout hints are squeezed by the select.
-- Mobile engineer: **phase 1 + Gallery/Lightbox + Profile shell/Overview/Wall done.**
+- Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch done (Overview, Wall,
+  Music, Photos, Friends).**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -50,21 +51,31 @@ Gallery/Lightbox.
   photo bar (content y 266.5–268 dp; meta/comments boundary 340.5–344 dp), removed 12 dp of
   composer bottom padding (panel content bottom now 444–447 px), moved close to content
   x329–365 dp and arrows to x14/x317. Lightbox evidence and comparisons regenerated.
-  Profile batch: `profile/{nick}`, `profile/{nick}/wall`, and temporary Audio/Photos/Friends
-  routes; `GET /api/mobile/profile/{nick}`; guest login card (no auto-login), 404 card,
-  profile header (banner/avatar/frame/nick colour/previous names/chips/socials), self edit only
-  (no friend buttons in the header — those move to the Friends tab), fixed profile tab bar with
-  self gear, Overview from `profile.layout` (radar, achievements, audio, stats, photos, top,
-  season, friends), Wall (showcase, post/attachments, comments/replies/likes, comment composer,
-  own text+photo composer, empty state), wall sidebar (audio/friends).
+  Profile batch: `profile/{nick}`, `profile/{nick}/wall|music|foto|friends`;
+  `GET /api/mobile/profile/{nick}`; guest login card (no auto-login), 404 card, profile header
+  (banner/avatar/frame/nick colour/previous names/chips/socials), self edit only (no friend
+  buttons in the header — those live in the Friends tab), fixed profile tab bar with self gear,
+  Overview from `profile.layout` (radar, achievements, audio, stats, photos, top, season,
+  friends), Wall (showcase, post/attachments, comments/replies/likes, comment composer, own
+  text+photo composer, empty state), wall sidebar (audio/friends).
+  Music: real `/api/audio?user=` list, 69 dp rows, one `MediaPlayer` (release on tab leave,
+  green/pause active row, no phone mini-player). Photos: read-only empty/grid + shared lightbox,
+  own multipart upload (file/season/album/visibility/caption), album create/rename/delete,
+  filter chips. Friends: public read-only 2-column grid, self search/add, incoming
+  accept/reject, outgoing cancel, accepted list/remove; Overview/Wall previews sync.
   Build: `JAVA_HOME="$HOME/.local/jdk/Contents/Home" ./gradlew assembleDebug` → OK.
   Evidence: `specs/profile-overview/{app,app-self,compare,compare-self}.png`,
   `specs/profile-wall/{app,app-post,app-comments,app-empty,app-composer,compare*}.png`,
-  both `notes.md`; implementation notes: `docs/ui-notes.md`.
+  `specs/profile-music/{app,app-playing,compare,compare-playing}.png`,
+  `specs/profile-photos/{app,app-self,app-self-scroll,compare,compare-self}.png`,
+  `specs/profile-friends/{app,app-self,app-search,app-requests,app-accepted,compare*}.png`,
+  all `notes.md`; implementation notes: `docs/ui-notes.md`.
   Verified: Home player → profile, drawer “Мой профиль”, all five profile tabs, gear/edit
   placeholder, wall comment expansion, reply, comment like toggle (temporary fixture),
-  own-wall publish, keyboard-safe composer, guest/404, 375×812 comparisons. Dev fixtures used
-  for verification were removed.
+  own-wall publish, keyboard-safe composer, guest/404, 375×812 comparisons.
+  Profile-tab verification: music playback/release, own photo picker+preview+multipart upload,
+  album create, populated grid/lightbox, friend search/add/accept/reject/cancel/remove. All
+  temporary photo/album/friend rows, generated files and notifications were removed.
   Header fix: non-self friend action and its 48 dp row were removed. Alex header is
   343×327.17 with grid start 459.17; self is 343×369.97 with edit at 427.97 and grid 501.97.
   New `/api/mobile/profile/[nick]` fields are wired: real friends/photos/audio previews,

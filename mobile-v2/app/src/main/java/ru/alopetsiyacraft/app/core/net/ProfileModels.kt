@@ -193,3 +193,39 @@ data class MessageResponse(
     val message: String? = null,
     val error: String? = null,
 )
+
+@Serializable
+data class ProfileFriendsDto(
+    val accepted: List<FriendPreviewDto> = emptyList(),
+    val incoming: List<FriendPreviewDto> = emptyList(),
+    val outgoing: List<FriendPreviewDto> = emptyList(),
+    val isOwn: Boolean = false,
+)
+
+@Serializable
+data class AlbumDto(
+    val id: Long = 0,
+    val name: String = "",
+    val photoCount: Int = 0,
+    val createdAt: Long = 0,
+)
+
+@Serializable
+data class AlbumCreateResponse(
+    val id: Long = 0,
+    val name: String = "",
+    val error: String? = null,
+)
+
+@Serializable
+data class PhotoUploadResponse(
+    val id: Long = 0,
+    val url: String = "",
+    val thumbUrl: String = "",
+    val postUrl: String = "",
+    val message: String? = null,
+    val error: String? = null,
+)
+
+@Serializable
+data class NameRequest(val name: String)

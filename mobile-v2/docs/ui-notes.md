@@ -104,6 +104,9 @@ Tokens are copied from `src/app/globals.css`:
    season, friends.
 9. Profile Wall — achievements showcase, post/attachment cards, comment tree, like/reply,
    own-wall composer, empty wall, audio/friend sidebar previews.
+10. Profile Music `/profile/{nick}/music` — real audio list and single-track playback.
+11. Profile Photos `/profile/{nick}/foto` — public empty/grid, own uploader, albums, lightbox.
+12. Profile Friends `/profile/{nick}/friends` — public read-only list, self search/requests.
 
 Bottom tabs are intentionally absent outside the profile. Gallery is a normal NavHost route
 and the lightbox is a full-screen overlay over the still-mounted gallery.
@@ -130,9 +133,9 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 
 ## Profile shell, overview, wall
 
-- Routes: `profile/{nick}`, `profile/{nick}/wall`, plus temporary `music`/`foto`/`friends`
-  destinations. All use one AppRoot-scoped `ProfileViewModel`; switching tabs does not refetch
-  the profile. `profile/{nick}` and `profile/{nick}/wall` share the same payload.
+- Routes: `profile/{nick}` and the five tab suffixes `overview` (bare route), `wall`, `music`,
+  `foto`, `friends`. All use one AppRoot-scoped `ProfileViewModel`; switching tabs does not
+  refetch the profile. `profile/{nick}` and `profile/{nick}/wall` share the same payload.
 - `GET /api/mobile/profile/{nick}`: 401 renders the site-style login invitation (never opens
   Login automatically), 404 renders “ПРОФИЛЬ НЕ НАЙДЕН”; other errors offer retry. The header
   uses `profileBgUrl` first, then `profileBg` presets/hex, 96 dp player head or the “Нет скина”
@@ -185,7 +188,36 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
   (“Who Needs Rockets?” / “A Complete Catalogue” / “Blowback”), matching each site page.
 - Debug deep starts: `--es start_route 'profile/AlexMilash'`,
   `'profile/AlexMilash/wall'`, `'profile/e2e_runner'`.
-- Evidence: `specs/profile-overview/` and `specs/profile-wall/`.
+
+## Profile music, photos, friends
+
+- All three tabs hide the profile header card below 1024 px, like the site: content starts at
+  content y 112, above the fixed 55.59 dp tab bar. The tab bar stays 71 dp per tab on public
+  profiles, 61.8 dp + the 44 × 43.59 dp gear on self.
+- **Music** loads `/api/audio?user={nick}` and keeps the 7-row `mc-panel`: 343 dp wide, rows
+  69 dp with 1 px dividers, last row 68 dp, number/play/cover/text columns at the spec x
+  positions. One `MediaPlayer` exists at a time; tapping another row releases the old one,
+  tapping the active row pauses/resumes, and `DisposableEffect` releases on tab leave. The
+  active row turns `#5d9c3c` with the two-bar pause glyph and appends the real duration before
+  `недавно`. No mini-player/seek/volume UI at 375; that matches the hidden web player.
+- **Photos** is read-only for other profiles (343 × 104 empty inset, no uploader). Own profile
+  renders the 343 × 551 upload panel, 343 × 175 albums panel and 343 × 124 own empty inset,
+  with the measured field positions from `specs/profile-photos/spec.md`. The picker copies the
+  content URI into cache, enforces image types/12 MB, previews locally, then sends multipart
+  `file`, `seasonId`, optional `albumId`, `visibility`, `caption` to `/api/photos`; album CRUD
+  uses `/api/albums`. Populated grids use live data and open the existing `PhotoLightbox`.
+  Season is required; errors and `Фото загружено!` are inline, never fabricated.
+- **Friends** uses `GET /api/mobile/profile/{nick}/friends` for read-only profiles and
+  `/api/friends` for self. Public cards are the 2-column 165.5 × 58.39 dp tiles with 32 dp
+  heads and the `с dd.MM.yyyy` line. Self has the 343 × 110.84 add panel, 307 × 42.84 search
+  row, `НАЙТИ` (disabled below 2 chars), then `Мои друзья (N)`; incoming/outgoing cards show
+  accept/reject/cancel and messages (`Заявка отправлена`, `Вы друзья!`, errors). Accepted self
+  cards are full-width because the site's `sm:grid-cols-2` only starts at 640 px; this keeps
+  the `в друзьях с …` line readable. Every action refreshes the list and calls
+  `vm.syncFriends(...)` so Overview/Wall counts/previews stay current.
+- Debug starts: `--es start_route 'profile/AlexMilash/music'`, `'profile/e2e_runner/foto'`,
+  `'profile/e2e_runner/friends'`.
+- Evidence: `specs/profile-music/`, `specs/profile-photos/`, `specs/profile-friends/`.
 
 ## Evidence
 
@@ -197,6 +229,9 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/lightbox/{app.png,app-reply.png,app-composer.png,compare*.png,notes.md}`
 - `specs/profile-overview/{app.png,app-self.png,compare.png,compare-self.png,notes.md}`
 - `specs/profile-wall/{app.png,app-post.png,app-comments.png,app-empty.png,app-composer.png,compare*.png,notes.md}`
+- `specs/profile-music/{app.png,app-playing.png,compare.png,compare-playing.png,notes.md}`
+- `specs/profile-photos/{app.png,app-self.png,app-self-scroll.png,compare.png,compare-self.png,notes.md}`
+- `specs/profile-friends/{app.png,app-self.png,app-search.png,app-requests.png,app-accepted.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
@@ -231,8 +266,16 @@ to 1080×2400 / density 420 afterwards.
   no photos, so that branch is not captured.
 - The 375 dp layout is single-column; per-block `half`/`third` widths are read from the layout
   but only visible on a future wide layout.
-- Profile Audio/Photos/Friends tabs are wired placeholders; their real screens (profile music,
-  profile photos, friends) are next. Settings/gear is a placeholder.
+- Profile Audio/Photos/Friends are implemented. The site has no populated photo grid/album
+  chip/upload-success reference (both profiles were empty), so those app states are built from
+  `PhotoTab`/Gallery anatomy and marked unreferenced in `specs/profile-photos/notes.md`; the
+  album-name placeholder clips after “Название нового” at the fixed 193.41 dp width.
+- Friends incoming/outgoing and accepted-self states have no site screenshot (no fixtures in
+  the capture); they were exercised with temporary DB rows and removed. The public list stays
+  2-column at 375; the self accepted list is 1-column to match `sm:grid-cols-2` and keep the
+  since-date visible.
+- Settings/gear still opens the settings destination; the profile gear itself is 44 dp and
+  matches the reference.
 - Wall was recaptured with the corrected header and real previews. Its comparisons use the
   same 1:1 system-bar-only crop as the Overview (app 87 px status + 48 px gesture; site
   1489 px from top; 1504×1489 canvases, no resize).

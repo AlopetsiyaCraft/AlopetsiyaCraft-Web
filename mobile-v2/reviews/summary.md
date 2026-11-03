@@ -1,4 +1,4 @@
-# UI finish gate — phase 1 screens + profile shell
+# UI finish gate — phase 1 screens + profile shell and tabs
 
 Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
 2026-11-03) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
@@ -16,6 +16,9 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Lightbox](lightbox.md) | **match** | All three previous layout errors fixed; no regression. |
 | [Profile Overview](profile-overview.md) | **match** | Friends block now 108.5 dp; avatar/audio/tile and all adjacent blocks pass. |
 | [Profile Wall](profile-wall.md) | **match** | Avatar, post heights and comments chip fixed; no regression. |
+| [Profile Music](profile-music.md) | **match** | 343×486 panel, 7 rows, playing/pause and real audio; no mini-player. |
+| [Profile Photos](profile-photos.md) | **match** | Empty/uploader/albums/empty exact; upload, album, grid and lightbox verified. |
+| [Profile Friends](profile-friends.md) | **match** | Public 165.5×58.5 card; self 343×111 panel; full-width accepted cards match live source. |
 
 ## Part A — foundation blockers (verified)
 
@@ -71,6 +74,32 @@ and reply modes. Share/like/send and 7→1 wrap were not re-run; no code path ch
   3 comments/2 replies with 42 dp indent, input 173.06 + send 125.94, empty self composer and
   keyboard-safe composer, active “Стена” tab, safe-area header/tabs.
 
+## Profile tabs — Music, Photos, Friends
+
+All three hide the profile header; content starts at 112 dp, the tabs are 5×71 dp (self
+5×61.8 + 44 dp gear), active states are correct, and the bars sit above the gesture safe area.
+
+- **Music:** panel **343×486 at y 153**; first row 155; six 1 dp dividers; last row 68;
+  36 dp play/cover; 187 dp text column. All seven real tracks render. Playing row turns
+  **`#5d9c3c`** with a pause icon and appends the duration (`3:22` vs site `3:21`, dynamic).
+  `dumpsys audio` confirms `MediaPlayer` / `USAGE_MEDIA` / `CONTENT_TYPE_MUSIC` /
+  `state:started`. No mini-player at 375.
+- **Photos:** Alex empty inset **343×104 at (16,112)**. Self upload panel
+  **343×551.5 at 112** (site 551.22); albums **343×175.5 at y 679.5** (site 175.22); own
+  empty **343×124 at y 871** (site 870.44). Dropzone 307×128 at 170.38; season 334.38;
+  album 410.38; visibility 486.38; caption 550.38; submit 125.94×40 at 605.22. Real upload,
+  album create, filter chips, grid and lightbox were exercised on this APK and then removed;
+  public profile remains read-only.
+- **Friends:** public card **165.5×58.5 at y 153** (site 58.39), 2 columns, 32 dp head,
+  14/20 name, 9.6/14.4 date. Self add panel **343×111 at y 159** (site 110.84 at 158.8);
+  search row 42.84; live search returns five accounts; outgoing add/cancel verified. Self
+  accepted cards are **correctly full width**: live `FriendsTab.tsx` uses
+  `grid sm:grid-cols-2 lg:grid-cols-3`, so below 640 px it is one column. The spec’s self
+  “2 columns at 375” sentence is stale; public cards remain 2 columns.
+- **Shared truncation:** the album input reads `Название нового` on both site and app (the
+  full source placeholder is longer); the selected season also truncates on both. No
+  app-only text clipping was found.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -85,6 +114,15 @@ and reply modes. Share/like/send and 7→1 wrap were not re-run; no code path ch
 `profile-overview-audio-rows-375.png`, `profile-avatar-compare.png`,
 `profile-wall-post-375.png`,
 `profile-wall-comments-375.png`, `profile-wall-empty-375.png`, `profile-wall-composer-375.png`,
+`profile-music-alex-375.png`, `profile-music-playing-375.png`,
+`profile-music-compare-375.png`, `profile-music-compare-playing-375.png`,
+`profile-photos-alex-375.png`, `profile-photos-self-375.png`,
+`profile-photos-self-scroll-375.png`, `profile-photos-uploaded-grid-375.png`,
+`profile-photos-lightbox-375.png`, `profile-photos-compare-alex-375.png`,
+`profile-photos-compare-self-375.png`, `profile-photos-album-placeholder-1to1.png`,
+`profile-friends-alex-375.png`, `profile-friends-self-375.png`,
+`profile-friends-search-375.png`, `profile-friends-outgoing-375.png`,
+`profile-friends-compare-alex-375.png`, `profile-friends-compare-self-375.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.

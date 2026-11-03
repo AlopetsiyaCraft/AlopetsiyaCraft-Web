@@ -184,7 +184,19 @@ fun ProfileScreen(
                                             },
                                             onLink = onLink,
                                         )
-                                        else -> PlaceholderTab(tab)
+                                        ProfileTab.MUSIC -> ProfileMusicTab(profile)
+                                        ProfileTab.PHOTOS -> ProfilePhotosTab(
+                                            profile = profile,
+                                            vm = vm,
+                                            onOpenPhoto = { photos, index ->
+                                                lightbox = LightboxTarget(photos, index)
+                                            },
+                                        )
+                                        ProfileTab.FRIENDS -> ProfileFriendsTab(
+                                            profile = profile,
+                                            vm = vm,
+                                            onOpenProfile = onOpenProfile,
+                                        )
                                     }
                                 }
                             }

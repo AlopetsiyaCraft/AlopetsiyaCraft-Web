@@ -6,13 +6,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import java.io.File
 import java.io.IOException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -99,6 +103,17 @@ class ApiClient(
         val request = Request.Builder()
             .url(url(path))
             .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        execute(request)
+    }
+
+    suspend fun patchJson(path: String, body: String): RawResponse = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url(path))
+            .patch(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .header("Accept", "application/json")
             .header("Origin", baseUrl)
             .header("Referer", baseUrl + "/")
@@ -210,6 +225,73 @@ class ApiClient(
         getJson("/api/mobile/profile/${encodeSegment(nick)}")
 
     suspend fun getMobileStats(): MobileStatsDto = getJson("/api/mobile/stats")
+
+    suspend fun getProfileFriends(nick: String): ProfileFriendsDto =
+        getJson("/api/mobile/profile/${encodeSegment(nick)}/friends")
+
+    suspend fun searchUsers(query: String): List<FriendPreviewDto> =
+        getJson("/api/users/search?q=${encodeSegment(query)}")
+
+    suspend fun getAlbums(userId: Long): List<AlbumDto> =
+        getJson("/api/albums?userId=$userId")
+
+    suspend fun createAlbum(name: String): AlbumCreateResponse {
+        val response = postJson("/api/albums", json.encodeToString(NameRequest(name)))
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось создать альбом")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun renameAlbum(albumId: Long, name: String): MessageResponse {
+        val response = patchJson("/api/albums/$albumId", json.encodeToString(NameRequest(name)))
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось переименовать альбом")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun deleteAlbum(albumId: Long): MessageResponse {
+        val response = delete("/api/albums/$albumId")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось удалить альбом")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun uploadPhoto(
+        file: File,
+        fileName: String,
+        mime: String,
+        seasonId: Long,
+        albumId: Long?,
+        visibility: String,
+        caption: String,
+    ): PhotoUploadResponse = withContext(Dispatchers.IO) {
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", fileName, file.asRequestBody(mime.toMediaType()))
+            .addFormDataPart("seasonId", seasonId.toString())
+            .apply { if (albumId != null) addFormDataPart("albumId", albumId.toString()) }
+            .addFormDataPart("visibility", visibility)
+            .addFormDataPart("caption", caption)
+            .build()
+        val request = Request.Builder()
+            .url(url("/api/photos"))
+            .post(multipart)
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        val response = execute(request)
+        if (response.code !in 200..299) {
+            val message = runCatching {
+                json.decodeFromString<PhotoUploadResponse>(response.body).error
+            }.getOrNull()
+            throw IOException(message ?: "Не удалось загрузить фото")
+        }
+        json.decodeFromString(response.body)
+    }
 
     suspend fun getWall(userId: Long): List<WallPostDto> =
         getJson("/api/wall?userId=$userId")
