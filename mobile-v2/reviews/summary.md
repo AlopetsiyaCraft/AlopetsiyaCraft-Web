@@ -1,10 +1,8 @@
-# UI finish gate — phase 1 screens, profile, stats, audio, settings, market, shop, seasons + chat
+# UI finish gate — all screens
 
-Re-reviewed Seasons and Chat on the latest APK
-(`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built 2026-11-03 18:16) on
-`alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320 (375×812 dp), content
-below the status bar; emulator restored to 1080×2400 / density 420. The Market/Shop and
-earlier rows carry from the **15:23** build; those screens were not re-checked in this pass.
+Final integrated build re-reviewed on `alopetsiya` (`emulator-5554`) and a parallel pass on
+`emulator-5556`. Captures at 750×1624 px / density 320 (375×812 dp), content below the status
+bar; both emulators restored to 1080×2400 / density 420.
 
 ## Verdicts
 
@@ -24,10 +22,13 @@ earlier rows carry from the **15:23** build; those screens were not re-checked i
 | [Statistics](stats.md) | **match** | 900 dp table/339 dp port, sticky player, sort/scrollbar/compare/achievements verified. |
 | [My Audio](my-audio.md) | **match** | Selected cover full label, auto button, 64×64 preview, 32×32 clear, 341 dp modal; idle 269 dp/empty unchanged. |
 | [Profile Settings](settings.md) | **match** | Viewer 300×400 at x42–342; dirty save 239.5×40 full label; idle 168.27; `/me` values correct. |
+| [Inventory](inventory.md) | **match** | Empty/populated 36/4/1/27, armor order, vitals, item details; Back now closes overlay and keeps scroll. |
 | [Market](market.md) | **match** | Feed row/head/seller/dates fixed; active-lot seller heads + item counts verified. |
 | [Shop](shop.md) | **match** | Balance auto-sizes 127.5/154/167.5; case prizes and JSON purchases/orders verified. |
 | [Seasons](seasons.md) | **match** | Tabs/map/photos/build fixed; only +1.5 dp build line-box residual. |
 | [Chat](chat.md) | **match** | Placeholder, season empty/filled and live pass; long-URL wrap accepted. |
+| [Wallet](wallet.md) | **match** | Ё restored with unchanged H1/subtitle layout; focus scrolls converter fully above IME. |
+| [Notifications](notifications.md) | **match** | Bell/badge/panel and all read states match; wallet/inventory links now navigate. |
 
 ## Part A — foundation blockers (verified)
 
@@ -226,6 +227,39 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 - Live: app send and SSE each produced one row; no duplicate after the 15 s poll;
   auto-scroll and keyboard-safe composer verified. Test rows deleted; 567 rows/max 593.
 - No reply/floating UI, no WebView; safe-area placement unchanged.
+## Wallet — fixes verified
+
+- **Ё fixed:** H1 now renders **`КОШЕЛЁК`** with the diaeresis; bounds stay **y112–140.5**
+  and subtitle **y144.5–184.5** (site crop comparison). Guest uses the same block.
+- **IME fixed:** from scrollY=0, focus auto-scrolls the converter to **y236–521**; the
+  amount field outline is **y405–453.5**, `ОБМЕНЯТЬ` **y463–498.5**, IME top **y557** —
+  36 dp panel clearance, no manual swipe. Error and success messages remain fully visible
+  when the panel grows (`wallet-ime-error-375.png`, `wallet-ime-success-375.png`).
+- Idle geometry unchanged: balances **343×156 / 343×140**, converter **343×284.5** (source
+  284.48), history empty **343×152.5**; input/submit/disabled states unchanged. BLD→chips
+  success re-run **100/100→96/200**; errors and chips preview rechecked. Temporary balance
+  and 2 ledger rows removed; final **0 BLD / 0 chips / 0 rows**.
+- Guest, drawer and Shop entry points still work; no bottom bar. Pagination rechecked on
+  this build with a 44-row fixture (1–20 / 21–40 / 41–44, disabled ends, 58.5 dp rows).
+
+## Notifications — match
+
+- Header 80 dp logged/72 guest, bell **36×36 at x267, y26** (relative), icon 16; bell is
+  absent for guests and present on Home/Profile/Shop/Market/Seasons.
+- Panel **320 dp wide at x8** (the documented 8 dp clamp; site starts at −17), top
+  **bell bottom +8** (header-relative y70), 2 dp border + 4 dp hard shadow; empty
+  **113.5 dp**, list max **320 dp**. Head 37.5 dp, 10.88/16.32 700, exact
+  `УВЕДОМЛЕНИЯ`; empty copy exact.
+- Badge **16×16**, #d64545, 8.8 sp white, 4 dp offset; 1/9/`9+` verified at 1/9/10
+  unread. Unread tint is exactly `rgba(93,156,60,.08)`; read rows transparent;
+  8 dp type dot, 6 dp unread dot, 2 dp divider, 2-line body clamp.
+- 20-row page and scroll, per-item read (inline and link), mark-all (8→0, server-backed),
+  loading `Загрузка…`, error + `ПОВТОРИТЬ`/retry, outside/Back dismissal, and link
+  navigation to profile/shop/market/seasons verified. `/wallet` and `/inventory` links now
+  navigate to the merged screens; the earlier toast gap was fixed in integration.
+- No persistent custom scrollbar (Android scroll); title/time line boxes follow the live
+  source (`leading-snug`, `text-[0.58rem]`) rather than the spec's rounded sizes.
+  Fixtures cleaned; unread restored to 0.
 
 ## Evidence index
 
@@ -295,6 +329,24 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 `chat-logged-375.png`, `chat-guest-375.png`, `chat-keyboard-375.png`,
 `chat-live-send-375.png`, `chat-live-sse-375.png`,
 `chat-compare-logged-375.png`, `chat-compare-guest-375.png`,
+`wallet-375.png`, `wallet-history-empty-375.png`, `wallet-balances-100-375.png`,
+`wallet-balances-after-bld-375.png`, `wallet-preview-bld-375.png`,
+`wallet-preview-chips-375.png`, `wallet-preview-chips-min-375.png`,
+`wallet-success-bld-375.png`, `wallet-success-chips-375.png`,
+`wallet-error-bld-375.png`, `wallet-error-chips-375.png`,
+`wallet-history-page1-375.png`, `wallet-history-page2-375.png`,
+`wallet-history-page3-375.png`, `wallet-guest-375.png`, `wallet-drawer-375.png`,
+`wallet-from-shop-375.png`, `wallet-ime-375.png`, `wallet-ime-error-375.png`, `wallet-ime-success-375.png`,
+`wallet-compare-375.png`, `wallet-title-compare-375.png`,
+`notif-01-empty.png`, `notif-02-badge1.png`, `notif-03-badge1-closed.png`,
+`notif-05-read-both.png`, `notif-06-badge0-closed.png`, `notif-07-badge9.png`,
+`notif-08-list-scrolled.png`, `notif-09-item-read-inline.png`, `notif-10-mark-all.png`,
+`notif-11-badge9plus-closed.png`, `notif-12-badge9plus-panel.png`,
+`notif-13-long-body.png`, `notif-14-link-shop.png`, `notif-15-link-market.png`,
+`notif-16-link-seasons.png`, `notif-17-link-wallet-toast.png`,
+`notif-18-link-profile-pomya.png`, `notif-19-link-inventory-toast.png`,
+`notif-20-empty-after-cleanup.png`, `notif-22-loading.png`, `notif-23-error.png`,
+`notif-24-retry-ok.png`, `notif-26-guest-header.png`, `notif-28-final-empty-home.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.

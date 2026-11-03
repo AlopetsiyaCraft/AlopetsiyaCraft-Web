@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,12 @@ import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.home.HomeScreen
 import ru.alopetsiyacraft.app.ui.gallery.GalleryScreen
 import ru.alopetsiyacraft.app.ui.home.HomeViewModel
+import ru.alopetsiyacraft.app.ui.inventory.InventoryScreen
+import ru.alopetsiyacraft.app.ui.inventory.InventoryViewModel
 import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
+import ru.alopetsiyacraft.app.ui.notifications.LocalNotificationLink
+import ru.alopetsiyacraft.app.ui.notifications.LocalNotifications
+import ru.alopetsiyacraft.app.ui.notifications.NotificationsViewModel
 import ru.alopetsiyacraft.app.ui.profile.ProfileScreen
 import ru.alopetsiyacraft.app.ui.profile.ProfileTab
 import ru.alopetsiyacraft.app.ui.profile.ProfileViewModel
@@ -69,6 +75,8 @@ import ru.alopetsiyacraft.app.ui.market.MarketSellScreen
 import ru.alopetsiyacraft.app.ui.market.MarketViewModel
 import ru.alopetsiyacraft.app.ui.shop.ShopScreen
 import ru.alopetsiyacraft.app.ui.shop.ShopViewModel
+import ru.alopetsiyacraft.app.ui.wallet.WalletScreen
+import ru.alopetsiyacraft.app.ui.wallet.WalletViewModel
 import ru.alopetsiyacraft.app.ui.seasons.SeasonDetailScreen
 import ru.alopetsiyacraft.app.ui.seasons.SeasonTab
 import ru.alopetsiyacraft.app.ui.seasons.SeasonsListScreen
@@ -81,11 +89,24 @@ fun AppRoot(startRoute: String? = null) {
     val vm: AppViewModel = viewModel()
     val homeVm: HomeViewModel = viewModel()
     val profileVm: ProfileViewModel = viewModel()
+    val notificationsVm: NotificationsViewModel = viewModel()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val nav = rememberNavController()
     var menuOpen by remember { mutableStateOf(false) }
     var showBaseUrl by remember { mutableStateOf(false) }
+
+    val notificationLink: (String) -> Unit = remember(nav, context) {
+        { link -> openNotificationLink(nav, context, link) }
+    }
+
+    LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn, vm.baseUrl) {
+        if (vm.sessionReady && vm.session.isLoggedIn) {
+            notificationsVm.refresh()
+        } else {
+            notificationsVm.clear()
+        }
+    }
 
     Box(Modifier.fillMaxSize().mcBodyBackground()) {
         val start = when {
@@ -96,6 +117,8 @@ fun AppRoot(startRoute: String? = null) {
             startRoute == "market/my" -> "market/my"
             startRoute == "market/sell" -> "market/sell"
             startRoute == "shop" -> "shop"
+            startRoute == "inventory" -> "inventory"
+            startRoute == "wallet" -> "wallet"
             startRoute == "seasons" -> "seasons"
             !startRoute.isNullOrBlank() && startRoute.startsWith("seasons/") -> startRoute
             !startRoute.isNullOrBlank() && startRoute.startsWith("market/detail/") -> startRoute
@@ -104,7 +127,14 @@ fun AppRoot(startRoute: String? = null) {
             !startRoute.isNullOrBlank() && startRoute.startsWith("profile/") -> startRoute
             else -> "home"
         }
-        NavHost(navController = nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(
+            LocalNotifications provides notificationsVm,
+            LocalNotificationLink provides notificationLink,
+        ) { NavHost(
+            navController = nav,
+            startDestination = start,
+            modifier = Modifier.fillMaxSize(),
+        ) {
             composable("home") {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     HomeScreen(
@@ -114,9 +144,7 @@ fun AppRoot(startRoute: String? = null) {
                         onOpenMenu = { menuOpen = true },
                         onLogin = { nav.navigate("login") },
                         onRegister = { nav.navigate("register") },
-                        onNotifications = {
-                            Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                        },
+                        onNotifications = {},
                         onNavigate = { route ->
                             if (route.startsWith("profile/")) {
                                 val target = route.removePrefix("profile/")
@@ -152,9 +180,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onOpenDetail = { key -> nav.navigate("market/detail/${Uri.encode(key)}") { launchSingleTop = true } },
                     onOpenMy = { nav.navigate("market/my") { launchSingleTop = true } },
@@ -168,9 +194,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onOpenMarket = { nav.navigate("market") { launchSingleTop = true } },
                     onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
@@ -183,9 +207,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onOpenMy = { nav.navigate("market/my") { launchSingleTop = true } },
                     onOpenMarket = { nav.navigate("market") { launchSingleTop = true } },
@@ -202,9 +224,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onBack = { nav.popBackStack() },
                     onOpenSell = { nav.navigate("market/sell") { launchSingleTop = true } },
@@ -217,9 +237,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onOpenSeason = { number -> nav.navigate("seasons/$number/map") { launchSingleTop = true } },
                 )
@@ -237,9 +255,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onSelectTab = { tab -> nav.navigate("seasons/$number/${tab.key}") { launchSingleTop = true } },
                 )
@@ -261,9 +277,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
                     onSelectTab = { selected -> nav.navigate("seasons/$number/${selected.key}") { launchSingleTop = true } },
                 )
@@ -275,15 +289,51 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
+                    onNotifications = {},
+                    onHome = { nav.navigate("home") { launchSingleTop = true } },
+                    onOpenMusic = { nav.navigate("music") { launchSingleTop = true } },
+                    onOpenWallet = { nav.navigate("wallet") { launchSingleTop = true } },
+                )
+            }
+            composable("wallet") {
+                val walletVm: WalletViewModel = viewModel()
+                WalletScreen(
+                    vm = walletVm,
+                    session = vm.session,
+                    sessionReady = vm.sessionReady,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onLogin = { nav.navigate("login") },
+                )
+            }
+            composable("inventory") {
+                LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn) {
+                    if (vm.sessionReady && !vm.session.isLoggedIn) {
+                        nav.navigate("login") {
+                            popUpTo("inventory") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                val inventoryVm: InventoryViewModel = viewModel()
+                InventoryScreen(
+                    vm = inventoryVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
                     onNotifications = {
                         Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
                     },
                     onHome = { nav.navigate("home") { launchSingleTop = true } },
-                    onOpenMusic = { nav.navigate("music") { launchSingleTop = true } },
-                    onOpenWallet = {
-                        val target = (vm.baseUrl.trimEnd('/')) + "/wallet"
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
-                    },
                 )
             }
             composable("profile/settings") {
@@ -301,9 +351,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = {
                         nav.navigate("home") {
                             popUpTo("home") { inclusive = false }
@@ -337,9 +385,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = {
                         nav.navigate("home") {
                             popUpTo("home") { inclusive = false }
@@ -360,9 +406,7 @@ fun AppRoot(startRoute: String? = null) {
                     appVm = vm,
                     nav = nav,
                     menuOpen = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onSettings = {
                         nav.navigate("profile/settings") { launchSingleTop = true }
                     },
@@ -380,9 +424,7 @@ fun AppRoot(startRoute: String? = null) {
                     appVm = vm,
                     nav = nav,
                     menuOpen = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onSettings = {
                         nav.navigate("profile/settings") { launchSingleTop = true }
                     },
@@ -405,9 +447,7 @@ fun AppRoot(startRoute: String? = null) {
                         appVm = vm,
                         nav = nav,
                         menuOpen = { menuOpen = true },
-                        onNotifications = {
-                            Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                        },
+                        onNotifications = {},
                         onSettings = {
                             nav.navigate("profile/settings") { launchSingleTop = true }
                         },
@@ -422,9 +462,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = {
                         nav.navigate("home") {
                             popUpTo("home") { inclusive = false }
@@ -465,9 +503,7 @@ fun AppRoot(startRoute: String? = null) {
                     session = vm.session,
                     me = vm.me,
                     onOpenMenu = { menuOpen = true },
-                    onNotifications = {
-                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
-                    },
+                    onNotifications = {},
                     onHome = {
                         nav.navigate("home") {
                             popUpTo("home") { inclusive = false }
@@ -505,7 +541,8 @@ fun AppRoot(startRoute: String? = null) {
                     },
                 )
             }
-        }
+        } // NavHost
+        } // notification state for the shared header
 
         MenuDrawer(
             open = menuOpen,
@@ -520,6 +557,8 @@ fun AppRoot(startRoute: String? = null) {
                     route == "stats" -> nav.navigate("stats") { launchSingleTop = true }
                     route == "market" -> nav.navigate("market") { launchSingleTop = true }
                     route == "shop" -> nav.navigate("shop") { launchSingleTop = true }
+                    route == "inventory" -> nav.navigate("inventory") { launchSingleTop = true }
+                    route == "wallet" -> nav.navigate("wallet") { launchSingleTop = true }
                     route == "seasons" -> nav.navigate("seasons") { launchSingleTop = true }
                     route == "profile" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }
@@ -666,6 +705,68 @@ private fun navigateProfileTab(nav: NavHostController, nick: String, tab: Profil
     val base = "profile/${Uri.encode(nick)}"
     val route = if (tab == ProfileTab.OVERVIEW) base else "$base/${tab.key}"
     nav.navigate(route) { launchSingleTop = true }
+}
+
+/**
+ * Notification `link` values are site paths (`/profile/x/friends`, `/shop`,
+ * `/wallet`, …). Map the routes this app already has.
+ */
+private fun openNotificationLink(nav: NavHostController, context: Context, rawLink: String) {
+    val cleaned = rawLink.trim().substringBefore('#').substringBefore('?')
+    if (cleaned.isBlank()) return
+    val path = if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+        runCatching { Uri.parse(cleaned).path }.getOrNull().orEmpty().trim('/')
+    } else {
+        cleaned.trim('/')
+    }
+    if (path.isBlank()) return
+
+    when {
+        path == "profile/settings/layout" ->
+            nav.navigate("profile/settings/layout") { launchSingleTop = true }
+        path == "profile/settings" ->
+            nav.navigate("profile/settings") { launchSingleTop = true }
+        path.startsWith("profile/") -> {
+            val segments = path.split('/').filter { it.isNotBlank() }
+            val nick = Uri.decode(segments.getOrNull(1).orEmpty())
+            if (nick.isBlank()) return
+            val tab = segments.getOrNull(2)
+            val target = when (tab) {
+                "wall", "music", "foto", "friends" -> "profile/${Uri.encode(nick)}/$tab"
+                else -> "profile/${Uri.encode(nick)}"
+            }
+            nav.navigate(target) { launchSingleTop = true }
+        }
+        path == "gallery" -> nav.navigate("gallery") { launchSingleTop = true }
+        path == "stats" -> nav.navigate("stats") { launchSingleTop = true }
+        path == "shop" -> nav.navigate("shop") { launchSingleTop = true }
+        path == "seasons" -> nav.navigate("seasons") { launchSingleTop = true }
+        path.startsWith("seasons/") -> {
+            val segments = path.split('/').filter { it.isNotBlank() }
+            val number = segments.getOrNull(1)?.toIntOrNull() ?: return
+            val tab = when (segments.getOrNull(2)) {
+                "results", "map", "build", "chat" -> segments[2]
+                "screenshots", "photos" -> "screenshots"
+                else -> "map"
+            }
+            nav.navigate("seasons/$number/$tab") { launchSingleTop = true }
+        }
+        path == "market" -> nav.navigate("market") { launchSingleTop = true }
+        path == "market/my" -> nav.navigate("market/my") { launchSingleTop = true }
+        path == "market/sell" -> nav.navigate("market/sell") { launchSingleTop = true }
+        path.startsWith("market/detail/") -> {
+            val key = Uri.decode(path.removePrefix("market/detail/"))
+            nav.navigate("market/detail/${Uri.encode(key)}") { launchSingleTop = true }
+        }
+        path.startsWith("market/") -> {
+            val key = Uri.decode(path.removePrefix("market/"))
+            nav.navigate("market/detail/${Uri.encode(key)}") { launchSingleTop = true }
+        }
+        path == "music" -> nav.navigate("music") { launchSingleTop = true }
+        path == "wallet" -> nav.navigate("wallet") { launchSingleTop = true }
+        path == "inventory" -> nav.navigate("inventory") { launchSingleTop = true }
+        else -> Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+    }
 }
 
 private fun handleProfileLink(
