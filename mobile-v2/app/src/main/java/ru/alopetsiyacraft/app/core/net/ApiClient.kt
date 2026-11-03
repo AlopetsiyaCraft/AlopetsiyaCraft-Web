@@ -106,6 +106,20 @@ class ApiClient(
         execute(request)
     }
 
+    suspend fun delete(path: String): RawResponse = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url(path))
+            .delete()
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        execute(request)
+    }
+
+    private fun encodeSegment(value: String): String =
+        java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
     private fun execute(request: Request): RawResponse {
         val response: Response = client.newCall(request).execute()
         response.use {
@@ -157,10 +171,16 @@ class ApiClient(
     suspend fun getMobileGallery(limit: Int = 24): List<MobileGalleryItemDto> =
         getJson("/api/mobile/gallery?limit=$limit")
 
-    suspend fun getPhotos(limit: Int = 24, offset: Int = 0, seasonId: Long? = null): List<PhotoDto> {
+    suspend fun getPhotos(
+        limit: Int = 24,
+        offset: Int = 0,
+        seasonId: Long? = null,
+        userId: Long? = null,
+    ): List<PhotoDto> {
         val query = buildString {
             append("/api/photos?limit=$limit&offset=$offset")
             if (seasonId != null) append("&seasonId=$seasonId")
+            if (userId != null) append("&userId=$userId")
         }
         return getJson(query)
     }
@@ -181,6 +201,81 @@ class ApiClient(
         if (response.code !in 200..299) throw IOException("Не удалось поставить оценку")
         return json.decodeFromString(response.body)
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Profile + wall                                                      */
+    /* ------------------------------------------------------------------ */
+
+    suspend fun getMobileProfile(nick: String): MobileProfileDto =
+        getJson("/api/mobile/profile/${encodeSegment(nick)}")
+
+    suspend fun getMobileStats(): MobileStatsDto = getJson("/api/mobile/stats")
+
+    suspend fun getWall(userId: Long): List<WallPostDto> =
+        getJson("/api/wall?userId=$userId")
+
+    suspend fun getWallComments(postId: Long): List<WallCommentDto> =
+        getJson("/api/wall/$postId/comments")
+
+    suspend fun postWall(text: String, photoIds: List<Long>): WallPostDto {
+        val body = json.encodeToString(WallPostRequest(text = text, photoIds = photoIds))
+        val response = postJson("/api/wall", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось опубликовать запись")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun postWallComment(postId: Long, text: String, parentId: Long?): WallCommentDto {
+        val body = json.encodeToString(WallCommentRequest(text = text, parentId = parentId))
+        val response = postJson("/api/wall/$postId/comments", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось отправить комментарий")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun toggleWallCommentLike(postId: Long, commentId: Long): CommentLikeResult {
+        val response = postJson("/api/wall/$postId/comments/$commentId/like", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось поставить оценку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun getFriends(): FriendsResponseDto = getJson("/api/friends")
+
+    suspend fun getAudio(user: String): List<AudioTrackDto> =
+        getJson("/api/audio?user=${encodeSegment(user)}")
+
+    suspend fun requestFriend(nickname: String): MessageResponse {
+        val body = json.encodeToString(FriendRequestBody(nickname))
+        val response = postJson("/api/friends/request", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось отправить заявку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun respondFriend(userId: Long, accept: Boolean): MessageResponse {
+        val body = json.encodeToString(FriendRespondBody(friendUserId = userId, accept = accept))
+        val response = postJson("/api/friends/respond", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось ответить на заявку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun deleteFriend(userId: Long): MessageResponse {
+        val response = delete("/api/friends/$userId")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось удалить из друзей")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    private fun parseError(body: String): String? =
+        runCatching { json.decodeFromString<ApiError>(body).error }.getOrNull()
 
     suspend fun login(nickname: String, password: String): SessionState {
         val csrf = runCatching { getJson<CsrfResponse>("/api/auth/csrf").csrfToken }

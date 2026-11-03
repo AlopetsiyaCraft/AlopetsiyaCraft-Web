@@ -4,7 +4,8 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Register).
+Phase 2 — profile batch: shell, Overview and Wall on top of the phase-1 foundation and
+Gallery/Lightbox.
 
 ## Owners and current tasks
 
@@ -24,7 +25,7 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
   missing; no floating chat or reply UI at 375; wall has one post; no viewer-liked comment.
   Web layout defects to review: notification panel clips 17px off-screen; market search sorts
   overlap the input at 375; settings layout hints are squeezed by the select.
-- Mobile engineer: **phase 1 + Gallery/Lightbox done.**
+- Mobile engineer: **phase 1 + Gallery/Lightbox + Profile shell/Overview/Wall done.**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -49,6 +50,39 @@ Phase 1 — foundation, backend contracts, first screens (Home, Menu, Login, Reg
   photo bar (content y 266.5–268 dp; meta/comments boundary 340.5–344 dp), removed 12 dp of
   composer bottom padding (panel content bottom now 444–447 px), moved close to content
   x329–365 dp and arrows to x14/x317. Lightbox evidence and comparisons regenerated.
+  Profile batch: `profile/{nick}`, `profile/{nick}/wall`, and temporary Audio/Photos/Friends
+  routes; `GET /api/mobile/profile/{nick}`; guest login card (no auto-login), 404 card,
+  profile header (banner/avatar/frame/nick colour/previous names/chips/socials), self edit only
+  (no friend buttons in the header — those move to the Friends tab), fixed profile tab bar with
+  self gear, Overview from `profile.layout` (radar, achievements, audio, stats, photos, top,
+  season, friends), Wall (showcase, post/attachments, comments/replies/likes, comment composer,
+  own text+photo composer, empty state), wall sidebar (audio/friends).
+  Build: `JAVA_HOME="$HOME/.local/jdk/Contents/Home" ./gradlew assembleDebug` → OK.
+  Evidence: `specs/profile-overview/{app,app-self,compare,compare-self}.png`,
+  `specs/profile-wall/{app,app-post,app-comments,app-empty,app-composer,compare*}.png`,
+  both `notes.md`; implementation notes: `docs/ui-notes.md`.
+  Verified: Home player → profile, drawer “Мой профиль”, all five profile tabs, gear/edit
+  placeholder, wall comment expansion, reply, comment like toggle (temporary fixture),
+  own-wall publish, keyboard-safe composer, guest/404, 375×812 comparisons. Dev fixtures used
+  for verification were removed.
+  Header fix: non-self friend action and its 48 dp row were removed. Alex header is
+  343×327.17 with grid start 459.17; self is 343×369.97 with edit at 427.97 and grid 501.97.
+  New `/api/mobile/profile/[nick]` fields are wired: real friends/photos/audio previews,
+  `statsUpdatedAt` footer, target `featuredAchievements` (localized by id), and real
+  `topRanks`. No placeholder friend rows or guessed “обновлено недавно” remain.
+  Wall was recaptured after the shared header/preview fixes: app.png/app-post.png/
+  app-comments.png/app-empty.png/app-composer.png regenerated at 375×812; comparisons are
+  1504×1489 true 1:1 system-bar-only crops (no resize). Alex wall header is 343×327.17 with
+  content at 459.17; friends sidebar is real testik123; audio and showcase use previews/raw
+  titles. No wall placeholders remain.
+  Profile QA fixes: avatar now renders 96×96 (frame 104×104, self no-skin 96×96), not 96×48;
+  Overview audio rows use 44 covers / 14-20 title / 12-16 artist; Friends is a 3-column grid
+  with 36 dp heads and names below (outer 108.38); wall collapsed/expanded post is
+  157.5/436.25 measured (site 157.66/436.5); comments chip is 172.56×26.05 with the 💬 emoji.
+  Overview evidence now also includes app-audio.png/app-friends.png; all comparisons are
+  1504×1489 with no rescaling. Friends follow-up: the non-empty body uses 4 dp top/bottom
+  padding (not 12), so the 56 dp tile row fits in a 64 dp body and the outer panel is
+  108.38 dp (raw 216.5 px = 108.25 dp at 2× rounding); the previous 126.5 dp build is gone.
 - QA: Home/Menu/Login/Register references are ready; all remaining screen references are now
   in `mobile-v2/specs/` for the next implementation batch.
 

@@ -1,5 +1,6 @@
 package ru.alopetsiyacraft.app.ui.nav
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -31,9 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 import ru.alopetsiyacraft.app.AppViewModel
 import ru.alopetsiyacraft.app.ui.auth.LoginScreen
@@ -48,6 +52,9 @@ import ru.alopetsiyacraft.app.ui.home.HomeScreen
 import ru.alopetsiyacraft.app.ui.gallery.GalleryScreen
 import ru.alopetsiyacraft.app.ui.home.HomeViewModel
 import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
+import ru.alopetsiyacraft.app.ui.profile.ProfileScreen
+import ru.alopetsiyacraft.app.ui.profile.ProfileTab
+import ru.alopetsiyacraft.app.ui.profile.ProfileViewModel
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -55,6 +62,7 @@ import ru.alopetsiyacraft.app.ui.theme.McText
 fun AppRoot(startRoute: String? = null) {
     val vm: AppViewModel = viewModel()
     val homeVm: HomeViewModel = viewModel()
+    val profileVm: ProfileViewModel = viewModel()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val nav = rememberNavController()
@@ -62,7 +70,11 @@ fun AppRoot(startRoute: String? = null) {
     var showBaseUrl by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().mcBodyBackground()) {
-        val start = if (startRoute == "gallery") "gallery" else "home"
+        val start = when {
+            startRoute == "gallery" -> "gallery"
+            !startRoute.isNullOrBlank() && startRoute.startsWith("profile/") -> startRoute
+            else -> "home"
+        }
         NavHost(navController = nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
             composable("home") {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -78,7 +90,10 @@ fun AppRoot(startRoute: String? = null) {
                         },
                         onNavigate = { route ->
                             if (route.startsWith("profile/")) {
-                                Toast.makeText(context, "Профили появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                                val target = route.removePrefix("profile/")
+                                nav.navigate("profile/${android.net.Uri.encode(target)}") {
+                                    launchSingleTop = true
+                                }
                             } else {
                                 Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
                             }
@@ -98,6 +113,72 @@ fun AppRoot(startRoute: String? = null) {
                                 }
                             }
                         },
+                    )
+                }
+            }
+            composable(
+                route = "profile/{nick}",
+                arguments = listOf(navArgument("nick") { type = NavType.StringType }),
+            ) { entry ->
+                ProfileRoute(
+                    vm = profileVm,
+                    nick = entry.arguments?.getString("nick").orEmpty(),
+                    tab = ProfileTab.OVERVIEW,
+                    appVm = vm,
+                    nav = nav,
+                    menuOpen = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onSettings = {
+                        Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                    },
+                    onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
+                )
+            }
+            composable(
+                route = "profile/{nick}/wall",
+                arguments = listOf(navArgument("nick") { type = NavType.StringType }),
+            ) { entry ->
+                ProfileRoute(
+                    vm = profileVm,
+                    nick = entry.arguments?.getString("nick").orEmpty(),
+                    tab = ProfileTab.WALL,
+                    appVm = vm,
+                    nav = nav,
+                    menuOpen = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onSettings = {
+                        Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                    },
+                    onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
+                )
+            }
+            listOf(
+                "music" to ProfileTab.MUSIC,
+                "foto" to ProfileTab.PHOTOS,
+                "friends" to ProfileTab.FRIENDS,
+            ).forEach { (suffix, tab) ->
+                composable(
+                    route = "profile/{nick}/$suffix",
+                    arguments = listOf(navArgument("nick") { type = NavType.StringType }),
+                ) { entry ->
+                    ProfileRoute(
+                        vm = profileVm,
+                        nick = entry.arguments?.getString("nick").orEmpty(),
+                        tab = tab,
+                        appVm = vm,
+                        nav = nav,
+                        menuOpen = { menuOpen = true },
+                        onNotifications = {
+                            Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                        },
+                        onSettings = {
+                            Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                        },
+                        onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
                     )
                 }
             }
@@ -155,10 +236,16 @@ fun AppRoot(startRoute: String? = null) {
             onClose = { menuOpen = false },
             onNavigate = { route ->
                 menuOpen = false
-                if (route == "gallery") {
-                    nav.navigate("gallery") { launchSingleTop = true }
-                } else {
-                    Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+                val myNick = vm.me?.nickname
+                when {
+                    route == "gallery" -> nav.navigate("gallery") { launchSingleTop = true }
+                    route == "profile" && myNick != null ->
+                        nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }
+                    route == "music" && myNick != null ->
+                        nav.navigate("profile/${android.net.Uri.encode(myNick)}/music") { launchSingleTop = true }
+                    route == "friends" && myNick != null ->
+                        nav.navigate("profile/${android.net.Uri.encode(myNick)}/friends") { launchSingleTop = true }
+                    else -> Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
                 }
             },
             onLogin = {
@@ -167,6 +254,7 @@ fun AppRoot(startRoute: String? = null) {
             },
             onLogout = {
                 menuOpen = false
+                profileVm.reset()
                 vm.logout()
                 homeVm.load()
             },
@@ -249,5 +337,64 @@ private fun BaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Strin
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ProfileRoute(
+    vm: ProfileViewModel,
+    nick: String,
+    tab: ProfileTab,
+    appVm: AppViewModel,
+    nav: NavHostController,
+    menuOpen: () -> Unit,
+    onNotifications: () -> Unit,
+    onSettings: () -> Unit,
+    onLink: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    ProfileScreen(
+        vm = vm,
+        nick = nick,
+        tab = tab,
+        session = appVm.session,
+        me = appVm.me,
+        onOpenMenu = menuOpen,
+        onNotifications = onNotifications,
+        onHome = {
+            nav.navigate("home") {
+                launchSingleTop = true
+            }
+        },
+        onLogin = { nav.navigate("login") },
+        onSelectTab = { target -> navigateProfileTab(nav, nick, target) },
+        onOpenProfile = { other ->
+            nav.navigate("profile/${Uri.encode(other)}") { launchSingleTop = true }
+        },
+        onSettings = onSettings,
+        onLink = onLink,
+    )
+    @Suppress("UNUSED_EXPRESSION")
+    context
+}
+
+private fun navigateProfileTab(nav: NavHostController, nick: String, tab: ProfileTab) {
+    val base = "profile/${Uri.encode(nick)}"
+    val route = if (tab == ProfileTab.OVERVIEW) base else "$base/${tab.key}"
+    nav.navigate(route) { launchSingleTop = true }
+}
+
+private fun handleProfileLink(
+    nav: NavHostController,
+    context: Context,
+    nick: String,
+    link: String,
+) {
+    when (link) {
+        "music" -> navigateProfileTab(nav, nick, ProfileTab.MUSIC)
+        "photos" -> navigateProfileTab(nav, nick, ProfileTab.PHOTOS)
+        "friends" -> navigateProfileTab(nav, nick, ProfileTab.FRIENDS)
+        else -> Toast.makeText(context, "Раздел появится на следующем шаге", Toast.LENGTH_SHORT).show()
     }
 }

@@ -98,6 +98,12 @@ Tokens are copied from `src/app/globals.css`:
 5. Gallery `/gallery` — season tabs, 16:9 rounded thumbnail cards, infinite-scroll plumbing.
 6. Lightbox — full-screen viewer, prev/next, counter, share intent, comments/replies/likes,
    mobile comment composer.
+7. Profile shell `/profile/{nick}` — cover/avatar/name/chips, self edit only (no header friend
+   action), fixed five-tab bar (+ self gear), guest invitation and 404 states.
+8. Profile Overview — layout-driven blocks: radar, achievements, audio, stats, photos, top,
+   season, friends.
+9. Profile Wall — achievements showcase, post/attachment cards, comment tree, like/reply,
+   own-wall composer, empty wall, audio/friend sidebar previews.
 
 Bottom tabs are intentionally absent outside the profile. Gallery is a normal NavHost route
 and the lightbox is a full-screen overlay over the still-mounted gallery.
@@ -122,6 +128,65 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - Debug-only deep start for QA/screenshot work:
   `adb shell am start -n ru.alopetsiyacraft.app/.MainActivity --es start_route gallery`.
 
+## Profile shell, overview, wall
+
+- Routes: `profile/{nick}`, `profile/{nick}/wall`, plus temporary `music`/`foto`/`friends`
+  destinations. All use one AppRoot-scoped `ProfileViewModel`; switching tabs does not refetch
+  the profile. `profile/{nick}` and `profile/{nick}/wall` share the same payload.
+- `GET /api/mobile/profile/{nick}`: 401 renders the site-style login invitation (never opens
+  Login automatically), 404 renders “ПРОФИЛЬ НЕ НАЙДЕН”; other errors offer retry. The header
+  uses `profileBgUrl` first, then `profileBg` presets/hex, 96 dp player head or the “Нет скина”
+  tile, 4 dp frame ring, custom nick colour, previous-name badge/dropdown, role/date/online
+  chips and social chips.
+- There are **no friend/request buttons in the header**. Non-self profiles match the site card
+  exactly (343 × 327.17 dp, grid start 459.17 dp); self keeps the site's 32 dp edit button and
+  369.97 dp card. Friend request/respond/delete belong to the Friends tab in the next batch.
+- The header avatar is a true **96 × 96** square (frame outer **104 × 104**) placed by a custom
+  overlay layout: it consumes only the lower 48 dp of layout height but draws the full head at
+  content (34, 250)–(130, 346). The self “Нет скина” tile is also 96 × 96. This fixes the
+  previous 96 × 48 squash without changing the card heights.
+- Overview audio rows use **44 × 44** covers, **14/20** titles and **12/16** artists; five rows
+  plus four 2 dp dividers keep the panel at **336.38 dp**. The Friends block is a compact
+  **3-column grid** of **36 × 36** heads with 12/16 names below, 4 dp tile gap, 4 dp
+  top/bottom body padding, 64 dp body and 108.38 dp outer (raw 216.5 px = 108.25 dp at 2×
+  pixel rounding); self empty state remains 112.38.
+- Wall post heights were restored to **157.5 / 436.25 dp** measured (site 157.66/436.5) by
+  using the site's effective 9.6 dp pre-chip spacing and a 14 dp comment-list→input gap. The
+  comments chip is **172.56 × 26.05 dp** with the **💬** emoji, replacing the 14 dp outline
+  vector.
+- Fixed profile tab bar: 2 dp top border, 55.59 dp row + navigation-bar inset, 71 dp tabs
+  (61.8 dp + 44 dp gear when self), active tile `#5d9c3c` with black border. The bar overlays
+  the list; the list ends with 112 dp + navigation inset padding. It exists only on profile
+  routes.
+- Overview reads `profile.layout` order/visibility. At 375 dp the site is single-column, so
+  every visible block is 343 dp wide with 16 dp gaps; width values are retained for wide
+  layouts. Radar points/labels are computed once from `/api/mobile/stats`; the canvas does not
+  recalculate while scrolling. Stats cells are 153.5 × 58.19 dp; the “обновлено” footer uses
+  `statsUpdatedAt` (`dd.MM.yyyy, HH:mm:ss`) and is omitted when that field is null.
+- Wall: `GET /api/wall?userId=`; posts keep author frame/colour, text, photos, footer chip and
+  comment count. Comments load on demand, flatten replies one level, and use
+  `POST /api/wall/[id]/comments`, `POST /api/wall/[id]/comments/[commentId]/like`.
+  Comments are shown for logged-in profiles only (the profile itself is auth-gated). Reply
+  opens the same top composer pattern as the lightbox; sending appends the row.
+- Own wall adds the text/photo composer (`POST /api/wall`, up to 6 own photos). Focusing the
+  inline textarea scrolls the wall after the IME settles, so the field and publish button stay
+  above the keyboard. The demo account has no photos, so the attach picker is hidden; the API
+  path is implemented.
+- Profile payload previews: `friendsPreview` fills the Overview friends rows and Wall sidebar
+  with real heads/names (no placeholder row); `photosPreview` fills the photo grid;
+  `audioPreview` fills the audio block and Wall audio panel; `statsUpdatedAt` renders the exact
+  site footer (`обновлено 10.10.2026, 05:06:09`), or the footer is omitted when null;
+  `topRanks` supplies the real ranks; `featuredAchievements` supplies the target's six
+  achievements. Because the payload has raw titles, `/api/achievements/latest` is used only as
+  an id-keyed Russian localization lookup.
+- Achievements: the target set/order comes from `featuredAchievements`; the latest endpoint is
+  only a localization dictionary by id. The Overview uses the localized copy (“Верхом на
+  ветре” / “Полный котолог” / “Не дуйся”); the Wall showcase uses the raw DB titles
+  (“Who Needs Rockets?” / “A Complete Catalogue” / “Blowback”), matching each site page.
+- Debug deep starts: `--es start_route 'profile/AlexMilash'`,
+  `'profile/AlexMilash/wall'`, `'profile/e2e_runner'`.
+- Evidence: `specs/profile-overview/` and `specs/profile-wall/`.
+
 ## Evidence
 
 - `specs/home/{app.png,app-user.png,compare.png,notes.md}`
@@ -130,9 +195,15 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/register/{app.png,compare.png,notes.md}`
 - `specs/gallery/{app.png,app-season-3.png,compare.png,compare-season-3.png,notes.md}`
 - `specs/lightbox/{app.png,app-reply.png,app-composer.png,compare*.png,notes.md}`
+- `specs/profile-overview/{app.png,app-self.png,compare.png,compare-self.png,notes.md}`
+- `specs/profile-wall/{app.png,app-post.png,app-comments.png,app-empty.png,app-composer.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
-Home/Menu comparisons and visible in the full Login/Register images. The emulator was restored
+Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
+true 1:1 crops: only the Android status bar (87 px) and gesture area (48 px) are removed from
+the app; the site is cropped to the same 1489 px from its top. Each half is 750×1489 and every
+profile comparison is 1504×1489, with no resizing or vertical rescaling. The fixed profile tab
+bar remains in the app half because only system insets are cropped. The emulator was restored
 to 1080×2400 / density 420 afterwards.
 
 ## Known limitations / next up
@@ -148,6 +219,23 @@ to 1080×2400 / density 420 afterwards.
   the site at mobile width.
 - Verification added one real comment (`test`) to photo id 12 in the dev DB; comments there go
   from 0 to 1. No production data/source was touched.
-- Profile, market, shop, seasons, notifications and the remaining screens are next; unimplemented
+- The non-self header matches the site card exactly; no friend/request buttons exist there.
+- The new profile preview fields are wired. If a profile reports a non-zero friend count but
+  an empty `friendsPreview`, the preview is hidden rather than filled with a fake row. A null
+  `statsUpdatedAt` omits the footer instead of guessing.
+- `featuredAchievements` carries raw DB titles; the app uses the latest endpoint only as a
+  localization lookup. An older achievement outside that feed falls back to its raw title.
+- Comment hearts remain hidden at zero likes (site mobile behavior); the wall like path was
+  verified with a temporary fixture and then removed. Wall post deletion and comment
+  edit/delete are not implemented; photo attachments are implemented but the demo account has
+  no photos, so that branch is not captured.
+- The 375 dp layout is single-column; per-block `half`/`third` widths are read from the layout
+  but only visible on a future wide layout.
+- Profile Audio/Photos/Friends tabs are wired placeholders; their real screens (profile music,
+  profile photos, friends) are next. Settings/gear is a placeholder.
+- Wall was recaptured with the corrected header and real previews. Its comparisons use the
+  same 1:1 system-bar-only crop as the Overview (app 87 px status + 48 px gesture; site
+  1489 px from top; 1504×1489 canvases, no resize).
+- Market, shop, seasons, notifications and the remaining screens are next; unimplemented
   drawer rows show a “Раздел в разработке” note.
 - Achievements/player/chat/gallery/comment content is live, so it will differ from captures.

@@ -1,4 +1,4 @@
-# UI finish gate — phase 1 screens (lightbox re-review)
+# UI finish gate — phase 1 screens + profile shell
 
 Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
 2026-11-03) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
@@ -14,6 +14,8 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Register](register.md) | **match** | Typed text fixed; 343×472 dp panel, 44 dp inputs. |
 | [Gallery](gallery.md) | **match** | Header/title/tabs/grid/card geometry matches; font-only tab widths. |
 | [Lightbox](lightbox.md) | **match** | All three previous layout errors fixed; no regression. |
+| [Profile Overview](profile-overview.md) | **match** | Friends block now 108.5 dp; avatar/audio/tile and all adjacent blocks pass. |
+| [Profile Wall](profile-wall.md) | **match** | Avatar, post heights and comments chip fixed; no regression. |
 
 ## Part A — foundation blockers (verified)
 
@@ -50,6 +52,25 @@ compression was found.
 Verified actions this pass: open, next (1/7→2/7), close, reply state, composer open in default
 and reply modes. Share/like/send and 7→1 wrap were not re-run; no code path changed for them.
 
+## Profile shell — Overview + Wall
+
+- Header card geometry passes: non-self **343×327.17 at (16,112)** with grid start **459.5**;
+  self **343×369.97**, edit button **32 dp at y 427.97**, grid start **502.5**. No
+  friend/request buttons; only self has “Изменить профиль”.
+- **Avatar fixed:** 96×96 dp with 104×104 frame, content (34,250), for both Alex and the self
+  “Нет скина” tile; no squash/blank gap. See current `profile-avatar-compare.png`.
+- **Audio fixed:** Overview covers 44×44, title 14/20, artist 12/16; panel 336.38 dp.
+- **Friends fixed:** 3-column 36×36 heads, 12/16 names below, **56 dp tile**, **64 dp body**;
+  outer panel measured **108.5 dp** (raw y 1135–1351) vs site 108.38 dp. Adjacent 16 dp gaps
+  and season/photo/top blocks are unchanged.
+- Tabs: five **71 dp** tabs (self **61.8 + 44 dp gear**), fixed, safe-area padded, active
+  green.
+- **Wall fixed:** collapsed/expanded posts **157.66 / 436.5 dp**, comments chip
+  **172.56×26.05 dp** with `💬`; avatar and all Wall states pass.
+- Wall showcase **343×317.64** (app ≈317.5), audio sidebar 389.19, friends sidebar 127.19,
+  3 comments/2 replies with 42 dp indent, input 173.06 + send 125.94, empty self composer and
+  keyboard-safe composer, active “Стена” tab, safe-area header/tabs.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -59,6 +80,11 @@ and reply modes. Share/like/send and 7→1 wrap were not re-run; no code path ch
 `gallery-season-3-375.png`, `gallery-bottom-375.png`, `lightbox-375.png`,
 `lightbox-reply-375.png`, `lightbox-composer-375.png`, `lightbox-composer-reply-375.png`,
 `lightbox-divider-compare.png`, `lightbox-composer-compare.png`,
+`profile-overview-alex-375.png`, `profile-overview-self-375.png`,
+`profile-overview-stats-375.png`, `profile-overview-friends-375.png`,
+`profile-overview-audio-rows-375.png`, `profile-avatar-compare.png`,
+`profile-wall-post-375.png`,
+`profile-wall-comments-375.png`, `profile-wall-empty-375.png`, `profile-wall-composer-375.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.
