@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -98,6 +99,8 @@ fun InventoryScreen(
         offset = Offset(with(density) { 3.dp.toPx() }, with(density) { 3.dp.toPx() }),
     )
     var selectedItem by remember { mutableStateOf<MobileInventoryItemDto?>(null) }
+
+    BackHandler(enabled = selectedItem != null) { selectedItem = null }
 
     LaunchedEffect(session.isLoggedIn) {
         if (session.isLoggedIn) vm.load()
