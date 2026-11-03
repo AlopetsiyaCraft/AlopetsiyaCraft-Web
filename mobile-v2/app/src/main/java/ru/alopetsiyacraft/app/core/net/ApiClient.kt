@@ -299,6 +299,20 @@ class ApiClient(
     suspend fun getMobileShopState(): ShopStateDto =
         getJson("/api/mobile/shop/state")
 
+    suspend fun getMobileWallet(limit: Int = 20, offset: Int = 0): MobileWalletDto =
+        getJson("/api/mobile/wallet?limit=$limit&offset=$offset")
+
+    suspend fun exchangeWallet(from: String, amount: Long): WalletExchangeResponse {
+        val response = postJson(
+            "/api/wallet/exchange",
+            json.encodeToString(WalletExchangeRequest(from = from, amount = amount)),
+        )
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось обменять")
+        }
+        return json.decodeFromString(response.body)
+    }
+
     suspend fun getMobileInventoryJson(): String {
         val response = get("/api/mobile/inventory")
         if (response.code !in 200..299) throw IOException("Не удалось загрузить инвентарь")
