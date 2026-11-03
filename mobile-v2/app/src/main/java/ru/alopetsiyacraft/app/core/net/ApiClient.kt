@@ -230,6 +230,95 @@ class ApiClient(
     suspend fun getMobileStats(sort: String = "play_time"): MobileStatsDto =
         getJson("/api/mobile/stats?sort=${encodeSegment(sort)}")
 
+    suspend fun changeName(nickname: String): MessageResponse {
+        val response = postJson("/api/user/name", json.encodeToString(NameRequest(nickname)))
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось изменить никнейм")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun uploadSkin(file: File, fileName: String): SkinUploadResponse =
+        uploadSingleFile("/api/user/skin", "skin", file, fileName, "image/png")
+
+    suspend fun deleteSkin(): MessageResponse {
+        val response = delete("/api/user/skin")
+        if (response.code !in 200..299) throw IOException(parseError(response.body) ?: "Не удалось удалить скин")
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun uploadCape(file: File, fileName: String): CapeUploadResponse =
+        uploadSingleFile("/api/user/cape", "cape", file, fileName, "image/png")
+
+    suspend fun deleteCape(): MessageResponse {
+        val response = delete("/api/user/cape")
+        if (response.code !in 200..299) throw IOException(parseError(response.body) ?: "Не удалось удалить плащ")
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun setSkinModel(model: String): MessageResponse {
+        val response = postJson("/api/user/skin-model", json.encodeToString(SkinModelRequest(model)))
+        if (response.code !in 200..299) throw IOException(parseError(response.body) ?: "Не удалось сохранить модель")
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun saveProfileCustomization(request: ProfileSaveRequest): MessageResponse {
+        val response = postJson("/api/user/profile", json.encodeToString(request))
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось сохранить профиль")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun uploadProfileBg(file: File, fileName: String, mime: String): ProfileBgUploadResponse =
+        uploadSingleFile("/api/user/profile-bg", "file", file, fileName, mime)
+
+    suspend fun deleteProfileBg(): MessageResponse {
+        val response = delete("/api/user/profile-bg")
+        if (response.code !in 200..299) throw IOException(parseError(response.body) ?: "Не удалось удалить фон")
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun saveProfileLayout(layout: List<ProfileLayoutItemDto>): MessageResponse {
+        val body = json.encodeToString(ProfileLayoutRequest(layout))
+        val response = postJson("/api/profile/layout", body)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось сохранить раскладку")
+        }
+        return MessageResponse(message = "Раскладка сохранена")
+    }
+
+    suspend fun unlinkDiscord(): MessageResponse {
+        val response = postJson("/api/discord/me", json.encodeToString(DiscordActionRequest("unlink")))
+        if (response.code !in 200..299) throw IOException(parseError(response.body) ?: "Ошибка отвязки")
+        return MessageResponse(message = "Привязка Discord удалена.")
+    }
+
+    private suspend inline fun <reified T> uploadSingleFile(
+        path: String,
+        field: String,
+        file: File,
+        fileName: String,
+        mime: String,
+    ): T = withContext(Dispatchers.IO) {
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(field, fileName, file.asRequestBody(mime.toMediaType()))
+            .build()
+        val request = Request.Builder()
+            .url(url(path))
+            .post(multipart)
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        val response = execute(request)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Ошибка загрузки")
+        }
+        json.decodeFromString(response.body)
+    }
+
     suspend fun getProfileFriends(nick: String): ProfileFriendsDto =
         getJson("/api/mobile/profile/${encodeSegment(nick)}/friends")
 

@@ -244,3 +244,42 @@ data class DiscStatusResponse(
     val error: String? = null,
     val trackId: Long = 0,
 )
+
+@Serializable
+data class SkinUploadResponse(
+    val message: String? = null,
+    val skinUrl: String = "",
+    val error: String? = null,
+)
+
+@Serializable
+data class CapeUploadResponse(
+    val message: String? = null,
+    val capeUrl: String = "",
+    val error: String? = null,
+)
+
+@Serializable
+data class ProfileBgUploadResponse(
+    val message: String? = null,
+    val profileBgImage: String = "",
+    val error: String? = null,
+)
+
+@Serializable
+data class ProfileSaveRequest(
+    val nickColor: String = "",
+    val profileBg: String = "",
+    val profileFrame: String = "",
+    val socials: Map<String, String> = emptyMap(),
+    val featuredAchievements: List<Long> = emptyList(),
+)
+
+@Serializable
+data class ProfileLayoutRequest(val layout: List<ProfileLayoutItemDto>)
+
+@Serializable
+data class DiscordActionRequest(val action: String)
+
+@Serializable
+data class SkinModelRequest(val model: String)

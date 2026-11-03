@@ -58,6 +58,10 @@ import ru.alopetsiyacraft.app.ui.profile.ProfileTab
 import ru.alopetsiyacraft.app.ui.profile.ProfileViewModel
 import ru.alopetsiyacraft.app.ui.stats.StatsScreen
 import ru.alopetsiyacraft.app.ui.stats.StatsViewModel
+import ru.alopetsiyacraft.app.ui.settings.LayoutViewModel
+import ru.alopetsiyacraft.app.ui.settings.ProfileLayoutScreen
+import ru.alopetsiyacraft.app.ui.settings.SettingsScreen
+import ru.alopetsiyacraft.app.ui.settings.SettingsViewModel
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -121,6 +125,69 @@ fun AppRoot(startRoute: String? = null) {
                     )
                 }
             }
+            composable("profile/settings") {
+                LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn) {
+                    if (vm.sessionReady && !vm.session.isLoggedIn) {
+                        nav.navigate("login") {
+                            popUpTo("profile/settings") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                val settingsVm: SettingsViewModel = viewModel()
+                SettingsScreen(
+                    vm = settingsVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBackProfile = {
+                        val nick = vm.me?.nickname
+                        if (nick != null) {
+                            nav.navigate("profile/${Uri.encode(nick)}") { launchSingleTop = true }
+                        } else {
+                            nav.navigate("home") { launchSingleTop = true }
+                        }
+                    },
+                    onOpenLayout = { nav.navigate("profile/settings/layout") { launchSingleTop = true } },
+                    onRefreshSession = { vm.refreshSession() },
+                )
+            }
+            composable("profile/settings/layout") {
+                LaunchedEffect(vm.sessionReady, vm.session.isLoggedIn) {
+                    if (vm.sessionReady && !vm.session.isLoggedIn) {
+                        nav.navigate("login") {
+                            popUpTo("profile/settings/layout") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                val layoutVm: LayoutViewModel = viewModel()
+                ProfileLayoutScreen(
+                    vm = layoutVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBackSettings = { nav.popBackStack() },
+                )
+            }
             composable(
                 route = "profile/{nick}",
                 arguments = listOf(navArgument("nick") { type = NavType.StringType }),
@@ -136,7 +203,7 @@ fun AppRoot(startRoute: String? = null) {
                         Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
                     },
                     onSettings = {
-                        Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                        nav.navigate("profile/settings") { launchSingleTop = true }
                     },
                     onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
                 )
@@ -156,7 +223,7 @@ fun AppRoot(startRoute: String? = null) {
                         Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
                     },
                     onSettings = {
-                        Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                        nav.navigate("profile/settings") { launchSingleTop = true }
                     },
                     onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
                 )
@@ -181,7 +248,7 @@ fun AppRoot(startRoute: String? = null) {
                             Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
                         },
                         onSettings = {
-                            Toast.makeText(context, "Настройка профиля появится позже", Toast.LENGTH_SHORT).show()
+                            nav.navigate("profile/settings") { launchSingleTop = true }
                         },
                         onLink = { link -> handleProfileLink(nav, context, entry.arguments?.getString("nick").orEmpty(), link) },
                     )
@@ -296,6 +363,7 @@ fun AppRoot(startRoute: String? = null) {
                         nav.navigate("music") { launchSingleTop = true }
                     route == "friends" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}/friends") { launchSingleTop = true }
+                    route == "settings" -> nav.navigate("profile/settings") { launchSingleTop = true }
                     else -> Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
                 }
             },

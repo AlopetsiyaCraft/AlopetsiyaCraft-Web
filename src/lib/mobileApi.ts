@@ -183,6 +183,15 @@ export function mobileProfileFields(
   };
 }
 
+export interface MobileMeAchievement {
+  id: number;
+  title: string;
+  description: string | null;
+  icon: string;
+  frame: "task" | "goal" | "challenge";
+  createdAt: string;
+}
+
 export interface MobileMe extends MobileProfileFields {
   nickname: string;
   skinUrl: string | null;
@@ -196,6 +205,17 @@ export interface MobileMe extends MobileProfileFields {
   notifications: MobileNotification[];
   counts: MobileCounts;
   online: boolean;
+  /** Настройки аккаунта, чтобы Android не парсил HTML страницы /profile/settings. */
+  skinModel: "wide" | "slim";
+  capeUrl: string | null;
+  nameChangeCredits: number;
+  profileBgUnlocked: boolean;
+  /** "none" всегда первый, затем купленные рамки из user_frames. */
+  unlockedFrames: string[];
+  discordId: string | null;
+  discordOauthConfigured: boolean;
+  /** Все достижения ника, новые сверху; максимум 100 (см. контракт). */
+  achievements: MobileMeAchievement[];
 }
 
 export interface MobileFriendPreview {

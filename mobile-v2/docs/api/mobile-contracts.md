@@ -69,9 +69,41 @@ otherwise `null`. `profileLayout` is always the normalized full layout.
     { "id": 1, "text": "Заявка в друзья", "createdAt": "2026-01-01T00:00:00.000Z", "read": false, "type": "friend", "body": null, "link": "/profile/x" }
   ],
   "counts": { "friends": 1, "photos": 0, "audio": 0 },
-  "online": false
+  "online": false,
+  "skinModel": "wide",
+  "capeUrl": null,
+  "nameChangeCredits": 0,
+  "profileBgUnlocked": false,
+  "unlockedFrames": ["none", "gold", "blue"],
+  "discordId": null,
+  "discordOauthConfigured": true,
+  "achievements": [
+    {
+      "id": 1,
+      "title": "Каменный век",
+      "description": "Добудьте камень новой киркой",
+      "icon": "minecraft:stone",
+      "frame": "task",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
 }
 ```
+
+Settings fields:
+
+- `skinModel` — `"wide"` or `"slim"`.
+- `capeUrl` — stored cape URL/path or `null`.
+- `nameChangeCredits` — remaining nickname-change credits.
+- `profileBgUnlocked` — whether custom profile backgrounds are unlocked.
+- `unlockedFrames` — `"none"` first, then the user's `user_frames` ids in purchase
+  order. This is the list the settings frame picker should show.
+- `discordId` — the current user's own Discord id, or `null`.
+- `discordOauthConfigured` — `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` are both
+  present in the server env (same check as `/profile/settings`).
+- `achievements` — achievements for the current nickname, newest first, capped at
+  100. Titles/descriptions are localized with `localizeAdvancement` like the site's
+  settings page. `advancementId` is intentionally not exposed.
 
 ## 2. `GET /api/mobile/profile/[nick]`
 

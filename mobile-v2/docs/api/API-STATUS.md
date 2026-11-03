@@ -55,11 +55,28 @@ Sample (trimmed, actual `e2e_runner` account):
   "wallet": [],
   "notifications": [],
   "counts": { "friends": 0, "photos": 0, "audio": 0 },
-  "online": false
+  "online": false,
+  "skinModel": "wide",
+  "capeUrl": null,
+  "nameChangeCredits": 0,
+  "profileBgUnlocked": false,
+  "unlockedFrames": ["none"],
+  "discordId": null,
+  "discordOauthConfigured": true,
+  "achievements": []
 }
 ```
 
-Verified separately with temporary fixtures (then removed): unlocked frame →
+Settings fields on `e2e_runner`: `skinModel: "wide"`, `capeUrl: null`,
+`nameChangeCredits: 0`, `profileBgUnlocked: false`, `unlockedFrames: ["none"]`,
+`discordId: null`, `discordOauthConfigured: true` (both Discord OAuth env keys are
+set in this dev env), `achievements: []`. All existing `/me` fields stayed intact.
+
+Verified separately with temporary fixtures (then removed): unlocked frames
+`gold`/`blue` → `unlockedFrames: ["none","gold","blue"]`; achievements returned
+newest first, with `minecraft:story/mine_stone` localized to
+`Каменный век` / `Добудьте камень новой киркой`, ISO `createdAt`, and unknown
+advancement ids falling back to stored title/description. Unlocked frame →
 `profileFrame: "gold"`, `nickColor: "#f2c94c"`, `profileBg: "grass"`,
 `profileBgUrl` and parsed `socials`/`profileLayout`; friend fixture → `counts.friends: 1`;
 `players_online` fixture → `online: true`; wallet/notification fixtures → the old

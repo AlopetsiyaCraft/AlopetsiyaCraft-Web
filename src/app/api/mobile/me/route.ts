@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  achievements,
   friends as friendsTable,
   notifications,
   playerInventories,
@@ -11,6 +12,7 @@ import {
   users,
   walletLedger,
 } from "@/lib/db/schema";
+import { localizeAdvancement } from "@/lib/advancementLang";
 import { parseInventoryData } from "@/lib/inventory";
 import { countAudio, countPhotos } from "@/lib/wallPreview";
 import {
@@ -19,6 +21,7 @@ import {
   type MobileFriend,
   type MobileInventorySummary,
   type MobileMe,
+  type MobileMeAchievement,
   type MobileNotification,
   type MobileWalletEntry,
 } from "@/lib/mobileApi";
@@ -59,6 +62,11 @@ export async function GET() {
         profileFrame: users.profileFrame,
         socials: users.socials,
         profileLayout: users.profileLayout,
+        skinModel: users.skinModel,
+        capeUrl: users.capeUrl,
+        nameChangeCredits: users.nameChangeCredits,
+        profileBgUnlocked: users.profileBgUnlocked,
+        discordId: users.discordId,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -81,6 +89,7 @@ export async function GET() {
       frameRows,
       photoCount,
       audioCount,
+      achievementRows,
     ] = await Promise.all([
         db
           .select({
@@ -146,9 +155,25 @@ export async function GET() {
           .select({ frameId: userFrames.frameId })
           .from(userFrames)
           .where(eq(userFrames.userId, userId))
+          .orderBy(asc(userFrames.createdAt), asc(userFrames.id))
           .all(),
         countPhotos(userId),
         countAudio(userId),
+        db
+          .select({
+            id: achievements.id,
+            title: achievements.title,
+            description: achievements.description,
+            advancementId: achievements.advancementId,
+            icon: achievements.icon,
+            frame: achievements.frame,
+            createdAt: achievements.createdAt,
+          })
+          .from(achievements)
+          .where(eq(achievements.nickname, me.nickname))
+          .orderBy(desc(achievements.createdAt), desc(achievements.id))
+          .limit(100)
+          .all(),
       ]);
 
     const otherIds = [
@@ -204,6 +229,38 @@ export async function GET() {
       link: row.link ?? null,
     }));
 
+    // "none" всегда доступен и идёт первым; остальные — в порядке покупки.
+    const unlockedFrames = [
+      "none",
+      ...new Set(
+        frameRows
+          .map((frame) => frame.frameId)
+          .filter((frameId) => frameId && frameId !== "none")
+      ),
+    ];
+
+    // Настройки показывают локализованные достижения (как /profile/settings).
+    const achievementItems: MobileMeAchievement[] = achievementRows.map((row) => {
+      const localized = localizeAdvancement(
+        row.advancementId,
+        row.title,
+        row.description
+      );
+      return {
+        id: row.id,
+        title: localized.title,
+        description: localized.description ?? null,
+        icon: row.icon,
+        frame: row.frame,
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
+
+    // Та же проверка, что в /profile/settings: нужны оба ключа Discord OAuth.
+    const discordOauthConfigured =
+      Boolean(process.env.DISCORD_CLIENT_ID) &&
+      Boolean(process.env.DISCORD_CLIENT_SECRET);
+
     const payload: MobileMe = {
       nickname: me.nickname,
       skinUrl: me.skinUrl ?? null,
@@ -222,6 +279,14 @@ export async function GET() {
         audio: audioCount,
       },
       online: onlineSet.has(me.nickname.toLowerCase()),
+      skinModel: me.skinModel,
+      capeUrl: me.capeUrl ?? null,
+      nameChangeCredits: me.nameChangeCredits,
+      profileBgUnlocked: me.profileBgUnlocked,
+      unlockedFrames,
+      discordId: me.discordId ?? null,
+      discordOauthConfigured,
+      achievements: achievementItems,
     };
 
     return NextResponse.json(payload, {

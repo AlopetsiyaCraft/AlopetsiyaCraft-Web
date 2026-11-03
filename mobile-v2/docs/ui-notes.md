@@ -109,6 +109,8 @@ Tokens are copied from `src/app/globals.css`:
 12. Profile Friends `/profile/{nick}/friends` — public read-only list, self search/requests.
 13. Statistics `/stats` — guest/logged leaderboard, comparison radar/rows, achievements.
 14. My Audio `/music` → own `/profile/{nick}/music` — owner upload/search/disc/delete.
+15. Profile Settings `/profile/settings` — account, appearance, customization, Discord.
+16. Layout editor `/profile/settings/layout` — order, visibility and width of 8 blocks.
 
 Bottom tabs are intentionally absent outside the profile. Gallery is a normal NavHost route
 and the lightbox is a full-screen overlay over the still-mounted gallery.
@@ -250,6 +252,33 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - Evidence: `specs/stats/` (default, sorted, max scroll, guest, page-scrolled compare and
   achievements) and `specs/my-audio/` (empty, idle modal, selected fixture, populated, playing).
 
+## Profile settings and layout editor
+
+- Routes `profile/settings` and `profile/settings/layout` are standalone pages under the site
+  header, with **no profile card and no bottom tab bar**. The profile gear/edit action and drawer
+  `Настройки` now navigate here; the blocks card opens the layout page.
+- Settings root uses 48 dp top/bottom padding and 16 dp sides. Back link at content y131, H1 at
+  176, first card at 230.8. Cards are 343 dp wide: nickname 219.22, appearance 1108.38,
+  customization 1540.11, blocks 220.38, Discord 288.38, separated by 24 dp. Appearance preserves
+  the 300 × 400 viewer at x42 (right edge 342, placeholder centre 192), 291 dp content column,
+  196 dp model inset, 144 dp dropzone and 100 dp help inset. Customization uses fixed section
+  heights (184 / 379.77 / 100 / 455.97 / 168 / 40) with 24 dp gaps; its 291 dp social inputs are
+  41.33 dp high. Save is 168.27 × 40 idle and auto-sizes to 239.47 × 40 when dirty so
+  `СОХРАНИТЬ ОФОРМЛЕНИЕ` is never clipped. The Discord card uses the real OAuth URL in the system browser and does not fake
+  a linked state.
+- Layout list has the eight fixed row heights from the site (143.39 / 114.61 / 129 / 114.61 /
+  114.61 / 100.22 ×3), 8 dp gaps and the same narrow 48.34 dp title/hint column. Width select is
+  164.38 × 36, visibility toggle 16.31 high, arrow buttons 27.56 × 23.44, actions 193.69/97.77 ×
+  32. Rows preserve the web's odd wrap/overflow behavior rather than silently redesigning them.
+- Edits use `/api/user/name`, `/api/user/skin`, `/api/user/skin-model`, `/api/user/cape`,
+  `/api/user/profile`, `/api/user/profile-bg`, `/api/profile/layout` and `/api/discord/me`.
+  Settings reads `nameChangeCredits`, `profileBgUnlocked`, `unlockedFrames`, `discordId`,
+  `discordOauthConfigured`, `achievements`, `skinModel`, `capeUrl` and the existing profile
+  fields directly from `/api/mobile/me`. No HTML fetching/scraping remains; featured IDs come
+  from the mobile profile API.
+- Evidence: `specs/settings/` (top, appearance x2, customization x3, blocks, Discord, layout x2,
+  top and five section comparisons).
+
 ## Evidence
 
 - `specs/home/{app.png,app-user.png,compare.png,notes.md}`
@@ -265,6 +294,7 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/profile-friends/{app.png,app-self.png,app-search.png,app-requests.png,app-accepted.png,compare*.png,notes.md}`
 - `specs/stats/{app.png,app-sorted.png,app-scrolled.png,app-guest.png,app-compare.png,app-achievements.png,compare*.png,notes.md}`
 - `specs/my-audio/{app.png,app-upload.png,app-upload-selected.png,app-populated.png,app-playing.png,compare*.png,notes.md}`
+- `specs/settings/{app.png,app-appearance*.png,app-customization*.png,app-blocks.png,app-discord.png,app-layout*.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
@@ -307,8 +337,15 @@ to 1080×2400 / density 420 afterwards.
   the capture); they were exercised with temporary DB rows and removed. The public list stays
   2-column at 375; the self accepted list is 1-column to match `sm:grid-cols-2` and keep the
   since-date visible.
-- Settings/gear still opens the settings destination; the profile gear itself is 44 dp and
-  matches the reference.
+- Profile Settings is implemented; the gear/edit action and drawer row now open
+  `/profile/settings`, and the profile-blocks card opens `/profile/settings/layout`. The gear
+  itself remains the 44 dp control from the profile reference.
+- Settings data comes from `/api/mobile/me`; the old authenticated settings-HTML parser has
+  been removed. Edits use the real `/api/user/*` and `/api/profile/layout` endpoints.
+- Name-change success needs a paid credit (demo 0); custom-background upload needs the 100 BLD
+  unlock (demo locked). The 3D skin viewer is represented by a 2D PNG preview in the same
+  300 × 400 inset; the empty reference state is exact. Discord OAuth opens in the external
+  browser and has no native callback.
 - Statistics: empty and fewer-than-two-player states have no capture; the app renders the
   documented inset / skips compare. The compare selects intentionally clip nicknames at 375.
 - My Audio: the owner populated row, disc-issued state and delete confirmation have no site

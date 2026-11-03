@@ -1,7 +1,7 @@
-# UI finish gate — phase 1 screens, profile tabs, stats + my audio
+# UI finish gate — phase 1 screens, profile tabs, stats, my audio + settings
 
 Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
-2026-11-03 06:32) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
+2026-11-03 10:48) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
 (375×812 dp), content below the status bar; emulator restored to 1080×2400 / density 420.
 
 ## Verdicts
@@ -21,6 +21,7 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Profile Friends](profile-friends.md) | **match** | Public 165.5×58.5 card; self 343×111 panel; full-width accepted cards match live source. |
 | [Statistics](stats.md) | **match** | 900 dp table/339 dp port, sticky player, sort/scrollbar/compare/achievements verified. |
 | [My Audio](my-audio.md) | **match** | Selected cover full label, auto button, 64×64 preview, 32×32 clear, 341 dp modal; idle 269 dp/empty unchanged. |
+| [Profile Settings](settings.md) | **match** | Viewer 300×400 at x42–342; dirty save 239.5×40 full label; idle 168.27; `/me` values correct. |
 
 ## Part A — foundation blockers (verified)
 
@@ -133,6 +134,32 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
   **148×40** (was 156.47); this is the same ~8 dp Monocraft auto-size delta as the site
   selected button (196 vs 188) and is accepted.
 
+## Profile Settings and layout
+
+- Shell: header 80, 48 dp top/16 dp sides, no profile card and no bottom tab bar; back link
+  y131, H1 y176.
+- Cards: nickname **343×219.5 at 230.0** (site 219.22 at 230.8); appearance **343×1108.5
+  at 473.5** (1108.38 at 474.02); customization **343×1540.5 at 1606.0** (1540.11 at
+  1606.39); blocks **343×220.5 at 3170.5** (220.38); Discord **343×288.5 at 3415.0**
+  (288.38). Layout list starts **308.0** vs 306.8 (+1.2 dp); row heights match.
+- Nickname fields/hint/credits-0 disabled state match; no name change exercised.
+- Appearance: model inset **291×196**, buttons **125.94/121.06×60**, dropzone **291×144**,
+  help **291×100**. Viewer fixed to **300×400 at x 42–342**; placeholder glyph centre
+  **191.5 dp** (192 dp box centre). The app’s 9 dp right overflow matches. Populated skin is
+  still a flat 2D PNG, not the site 3D viewer (accepted construction difference).
+- Customization: seven colours/seven backgrounds/custom locked/frame/socials/empty featured
+  all match. Dirty save is now **239.5×40** with full **`СОХРАНИТЬ ОФОРМЛЕНИЕ`**; idle stays
+  **168.27×40** with `НЕТ ИЗМЕНЕНИЙ`. No clipping.
+- Blocks/layout: eight rows 143.39/114.61/129/114.61/114.61/100.22×3; select 164.38,
+  checkbox 58.28, arrows 27.56×23.44, save/reset 193.69/97.77×32. Defaults render.
+- Discord unlinked card and 235.33×40 OAuth button match; OAuth not completed.
+- **Data source fixed:** settings values now come from `/api/mobile/me`; visible values match
+  credits 0, only `Без рамки`, locked background, empty socials/featured 0/3, Discord
+  unlinked, skin/cape null, model `wide`, default layout. Only featured IDs come from the
+  mobile profile API; no HTML scraping remains.
+- Layout list +1.2 dp vs site and actions +1.2 dp remain an accepted line-box rounding; row
+  heights and controls match.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -168,6 +195,15 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 `my-audio-guest-login-375.png`, `my-audio-compare-375.png`,
 `my-audio-compare-upload-375.png`, `my-audio-cover-selected-1to1.png`,
 `my-audio-cover-selected-compare-1to1.png`, `my-audio-cover-selected-site-375.png`,
+`settings-375.png`, `settings-appearance-375.png`,
+`settings-appearance-dropzone-375.png`, `settings-appearance-bottom-375.png`,
+`settings-customization-375.png`, `settings-socials-375.png`,
+`settings-customization-low-375.png`, `settings-save-dirty-375.png`,
+`settings-save-dirty-1to1.png`, `settings-save-dirty-site-375.png`,
+`settings-blocks-375.png`, `settings-discord-375.png`, `settings-layout-375.png`,
+`settings-layout-bottom-375.png`, `settings-layout-actions-375.png`,
+`settings-skin-2d-375.png`, `settings-compare-375.png`,
+`settings-layout-compare-375.png`, `settings-viewer-compare-1to1.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.

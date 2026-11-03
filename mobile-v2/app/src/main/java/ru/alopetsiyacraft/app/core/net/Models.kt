@@ -134,9 +134,28 @@ data class MeDto(
     val profileBgUrl: String? = null,
     val profileFrame: String? = null,
     val socials: Map<String, JsonElement> = emptyMap(),
+    val profileLayout: List<ProfileLayoutItemDto> = emptyList(),
     val counts: CountsDto = CountsDto(),
     val online: Boolean = false,
     val unreadNotifications: Int = 0,
+    val skinModel: String = "wide",
+    val capeUrl: String? = null,
+    val nameChangeCredits: Int = 0,
+    val profileBgUnlocked: Boolean = false,
+    val unlockedFrames: List<String> = listOf("none"),
+    val discordId: String? = null,
+    val discordOauthConfigured: Boolean = false,
+    val achievements: List<MeAchievementDto> = emptyList(),
+)
+
+@Serializable
+data class MeAchievementDto(
+    val id: Long = 0,
+    val title: String = "",
+    val description: String? = null,
+    val icon: String? = null,
+    val frame: String = "task",
+    val createdAt: String = "",
 )
 
 @Serializable

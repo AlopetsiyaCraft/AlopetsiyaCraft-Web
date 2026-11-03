@@ -4,8 +4,8 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 3 — Statistics and My Audio on top of the completed profile batch (shell, Overview,
-Wall, Music, Photos, Friends) and the phase-1 foundation/Gallery/Lightbox.
+Phase 4 — Profile settings and layout editor on top of the completed profile batch,
+Statistics and My Audio, and the phase-1 foundation/Gallery/Lightbox.
 
 ## Owners and current tasks
 
@@ -31,8 +31,8 @@ Wall, Music, Photos, Friends) and the phase-1 foundation/Gallery/Lightbox.
   overlap the input at 375; settings layout hints are squeezed by the select; stats comparison
   selects are 88px and clip the selected names; the default active `В ИГРЕ` sort header is
   off-screen at `scrollLeft = 0`.
-- Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch + Statistics and My Audio
-  done.**
+- Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch + Statistics + My Audio +
+  Settings/layout editor done.**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -77,6 +77,8 @@ Wall, Music, Photos, Friends) and the phase-1 foundation/Gallery/Lightbox.
   `specs/profile-friends/{app,app-self,app-search,app-requests,app-accepted,compare*}.png`,
   `specs/stats/{app,app-sorted,app-scrolled,app-guest,app-compare,app-achievements,compare*}.png`,
   `specs/my-audio/{app,app-upload,app-upload-selected,app-populated,app-playing,compare*}.png`,
+  `specs/settings/{app,app-appearance*,app-customization*,app-blocks,app-discord,app-layout*,
+  compare*}.png`,
   all `notes.md`; implementation notes: `docs/ui-notes.md`.
   Verified: Home player → profile, drawer “Мой профиль”, all five profile tabs, gear/edit
   placeholder, wall comment expansion, reply, comment like toggle (temporary fixture),
@@ -91,7 +93,16 @@ Wall, Music, Photos, Friends) and the phase-1 foundation/Gallery/Lightbox.
   upload modal with MP3+1:1 cover, auto-sized selected-cover label, 64 dp preview/clear, real
   multipart upload, playback, search, delete confirmation;
   disc request reaches `/api/audio/{id}/disc` (demo BLD=0 blocks issuing). Temp upload/audio
-  files were removed; account is back to 0 tracks. Build OK.
+  files were removed; account is back to 0 tracks.
+  Settings/layout: `/profile/settings` standalone page (no bottom bar), nickname card,
+  appearance (skin/cape/model), profile customization (colors/background/frame/socials/featured),
+  blocks card and Discord OAuth external browser; `/profile/settings/layout` with eight
+  visibility/width/order rows. Skin viewer is 300×400 left-aligned at x42 (placeholder centre
+  192); customization save auto-sizes 168.27→239.47×40 with the full dirty label. Verified
+  reversible skin/cape uploads and deletes, model wide→slim→wide, profile save/revert, layout
+  hide/reorder/width save and reset, Discord browser launch. Settings data comes from
+  `/api/mobile/me` (credits/frames/bg-unlock/Discord/achievements); no HTML scraping. Name-change success remains blocked by 0 paid credits; custom background upload by the
+  locked 100 BLD purchase. Temp skin/cape files/history removed; DB is back to baseline. Build OK.
   Header fix: non-self friend action and its 48 dp row were removed. Alex header is
   343×327.17 with grid start 459.17; self is 343×369.97 with edit at 427.97 and grid 501.97.
   New `/api/mobile/profile/[nick]` fields are wired: real friends/photos/audio previews,
