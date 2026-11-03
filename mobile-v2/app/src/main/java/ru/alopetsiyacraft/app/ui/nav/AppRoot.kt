@@ -709,8 +709,7 @@ private fun navigateProfileTab(nav: NavHostController, nick: String, tab: Profil
 
 /**
  * Notification `link` values are site paths (`/profile/x/friends`, `/shop`,
- * `/wallet`, …). Map the routes this app already has; the few missing screens
- * (wallet, inventory) fall back to the usual "in development" toast.
+ * `/wallet`, …). Map the routes this app already has.
  */
 private fun openNotificationLink(nav: NavHostController, context: Context, rawLink: String) {
     val cleaned = rawLink.trim().substringBefore('#').substringBefore('?')
@@ -764,6 +763,8 @@ private fun openNotificationLink(nav: NavHostController, context: Context, rawLi
             nav.navigate("market/detail/${Uri.encode(key)}") { launchSingleTop = true }
         }
         path == "music" -> nav.navigate("music") { launchSingleTop = true }
+        path == "wallet" -> nav.navigate("wallet") { launchSingleTop = true }
+        path == "inventory" -> nav.navigate("inventory") { launchSingleTop = true }
         else -> Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
     }
 }
