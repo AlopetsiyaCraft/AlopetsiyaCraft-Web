@@ -10,11 +10,22 @@ const FREEZE_CSS = `
   caret-color: transparent !important;
   scroll-behavior: auto !important;
 }
-html { scrollbar-width: none !important; }
-::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
 /* Служебные оверлеи Next dev (индикатор сборки, diag-плашка): в проде их нет. */
 nextjs-portal, #mc-diag, [data-nextjs-toast], #__next-build-watcher { display: none !important; }
 `;
+
+const HIDE_SCROLLBARS_CSS = `
+html { scrollbar-width: none !important; }
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+`;
+
+/** Прячем только скроллбар документа, оставляя скроллбары внутренних областей. */
+const HIDE_DOCUMENT_SCROLLBARS_CSS = `
+html { scrollbar-width: none !important; }
+html::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+`;
+
+const HIDE_SCROLLBARS_STYLE_ID = "mc-harness-hide-scrollbars";
 
 export async function createContext(browser, { storageState } = {}) {
   const context = await browser.newContext({
@@ -109,8 +120,25 @@ export async function gotoAndSettle(page, pathname, { waitFor, hydrate = true } 
   await page.waitForTimeout(150);
 }
 
-export async function freezeMotion(page) {
+export async function freezeMotion(page, { hideScrollbars = true } = {}) {
   await page.addStyleTag({ content: FREEZE_CSS });
+  const css =
+    hideScrollbars === "document"
+      ? HIDE_DOCUMENT_SCROLLBARS_CSS
+      : hideScrollbars
+        ? HIDE_SCROLLBARS_CSS
+        : null;
+  await page.evaluate(
+    ({ css, id }) => {
+      document.getElementById(id)?.remove();
+      if (!css) return;
+      const style = document.createElement("style");
+      style.id = id;
+      style.textContent = css;
+      document.head.appendChild(style);
+    },
+    { css, id: HIDE_SCROLLBARS_STYLE_ID }
+  );
   await page.waitForTimeout(80);
 }
 
@@ -123,9 +151,9 @@ export function shotPaths(outDir, state = "default") {
 }
 
 /** Проверяет ширину и фиксирует движение. Возвращает пути кадров. */
-async function prepareShot(page, outDir) {
+async function prepareShot(page, outDir, options = {}) {
   fs.mkdirSync(outDir, { recursive: true });
-  await freezeMotion(page);
+  await freezeMotion(page, options);
   const widths = await page.evaluate(() => ({
     innerWidth: window.innerWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -140,16 +168,16 @@ async function prepareShot(page, outDir) {
 }
 
 /** Только viewport, без сброса скролла (для состояний после прокрутки/клика). */
-export async function captureViewport(page, outDir, state = "default") {
-  await prepareShot(page, outDir);
+export async function captureViewport(page, outDir, state = "default", options = {}) {
+  await prepareShot(page, outDir, options);
   const paths = shotPaths(outDir, state);
   await page.screenshot({ path: paths.viewport, fullPage: false });
   return paths.viewport;
 }
 
 /** Только полная страница. */
-export async function captureFull(page, outDir, state = "default") {
-  await prepareShot(page, outDir);
+export async function captureFull(page, outDir, state = "default", options = {}) {
+  await prepareShot(page, outDir, options);
   const paths = shotPaths(outDir, state);
   await page.screenshot({ path: paths.full, fullPage: true });
   return paths.full;
@@ -158,9 +186,9 @@ export async function captureFull(page, outDir, state = "default") {
 /**
  * Снимает viewport и полную страницу с верхней точки страницы.
  */
-export async function captureBoth(page, outDir, state = "default") {
+export async function captureBoth(page, outDir, state = "default", options = {}) {
   await page.evaluate(() => window.scrollTo(0, 0));
-  await prepareShot(page, outDir);
+  await prepareShot(page, outDir, options);
   const paths = shotPaths(outDir, state);
   await page.screenshot({ path: paths.viewport, fullPage: false });
   await page.screenshot({ path: paths.full, fullPage: true });

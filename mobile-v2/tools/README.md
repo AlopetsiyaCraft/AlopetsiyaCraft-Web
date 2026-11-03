@@ -41,14 +41,14 @@ MC_BASE_URL=http://127.0.0.1:3001 node mobile-v2/tools/capture.mjs login
 From the repo root:
 
 ```bash
-# all reference screens (20 modules; some have several states/routes)
+# all reference screens (21 modules; some have several states/routes)
 node mobile-v2/tools/capture.mjs
 
 # one or several
 node mobile-v2/tools/capture.mjs home
 node mobile-v2/tools/capture.mjs menu login register
 node mobile-v2/tools/capture.mjs gallery lightbox profile-overview profile-wall profile-music profile-photos
-node mobile-v2/tools/capture.mjs profile-friends settings my-audio market shop seasons chat inventory wallet notifications
+node mobile-v2/tools/capture.mjs profile-friends settings my-audio market shop seasons chat inventory wallet notifications stats
 
 # verify menu / profile tabs / lightbox still work (9 checks)
 node mobile-v2/tools/probe.mjs
@@ -142,13 +142,14 @@ Primary/secondary states per screen:
 | Inventory | own empty | `?nick=` ignored for non-admin (`site-nick`) |
 | Wallet | empty balances | — |
 | Notifications | empty bell panel | — |
+| Stats | logged in, table at scrollLeft 0 | scrolled right (`site-scrolled`), sorted (`site-sorted`), guest (`site-guest`) |
 
 Menu also writes `site-scrolled.png` (drawer panel scrolled to the bottom, so the “Выйти” row is
 visible). `probe/` holds flow-proof screenshots and is not a design reference.
 Secondary states use the `site-<state>.png` / `site-<state>-full.png` / `metrics-<state>.json`
 naming. Some screens add scenario captures (`site-season-3`, `site-comments-scrolled`,
-`site-reply`, `site-composer`, `site-post`, `site-comments`, `site-playing`) with their own
-`metrics-*.json` where useful.
+`site-reply`, `site-composer`, `site-post`, `site-comments`, `site-playing`, `site-scrolled`,
+`site-sorted`) with their own `metrics-*.json` where useful.
 
 `metrics.json` contains, per block: selector, rect in document/viewport coordinates, visibility,
 computed display/position/z-index/translate, box model, typography, colours, background image,
@@ -163,7 +164,9 @@ Before each frame the harness:
 1. navigates with `domcontentloaded` and waits for React (`window.__mcHydrated`);
 2. waits for `document.fonts.ready`;
 3. scrolls through the page to trigger lazy images, waits for image loads, returns to top;
-4. hides scrollbars and Next dev overlays (`nextjs-portal`, `#mc-diag`, the “build issue” badge);
+4. hides scrollbars by default (the `stats` screen sets `showScrollbars: true` so its 12 px
+   `.stats-scroll` bar is rendered; only the document scrollbar is hidden there) and hides Next
+   dev overlays (`nextjs-portal`, `#mc-diag`, the “build issue” badge);
 5. disables CSS animations/transitions (`animation:none`, `transition:none`) so the frame is
    stable. Layout and static styles are unaffected; marquees are captured at their start offset.
 

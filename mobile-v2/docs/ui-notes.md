@@ -107,6 +107,8 @@ Tokens are copied from `src/app/globals.css`:
 10. Profile Music `/profile/{nick}/music` — real audio list and single-track playback.
 11. Profile Photos `/profile/{nick}/foto` — public empty/grid, own uploader, albums, lightbox.
 12. Profile Friends `/profile/{nick}/friends` — public read-only list, self search/requests.
+13. Statistics `/stats` — guest/logged leaderboard, comparison radar/rows, achievements.
+14. My Audio `/music` → own `/profile/{nick}/music` — owner upload/search/disc/delete.
 
 Bottom tabs are intentionally absent outside the profile. Gallery is a normal NavHost route
 and the lightbox is a full-screen overlay over the still-mounted gallery.
@@ -187,7 +189,7 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
   ветре” / “Полный котолог” / “Не дуйся”); the Wall showcase uses the raw DB titles
   (“Who Needs Rockets?” / “A Complete Catalogue” / “Blowback”), matching each site page.
 - Debug deep starts: `--es start_route 'profile/AlexMilash'`,
-  `'profile/AlexMilash/wall'`, `'profile/e2e_runner'`.
+  `'profile/AlexMilash/wall'`, `'profile/e2e_runner'`, `'stats'`, `'music'`.
 
 ## Profile music, photos, friends
 
@@ -219,6 +221,35 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
   `'profile/e2e_runner/friends'`.
 - Evidence: `specs/profile-music/`, `specs/profile-photos/`, `specs/profile-friends/`.
 
+## Statistics and My Audio
+
+- **Statistics** is a public page, no bottom bar. The shared `SiteHeader` gives 80 dp logged /
+  72 dp guest; the content starts 32 dp below and the title line is forced to 28.5 dp so the
+  table panel lands at content **160.5 / 152.5**, 343 × 506.3. The leaderboard is one 900 dp
+  table inside a 339 dp horizontal scrollport, not stacked cards. Header 30.92 dp, 11 rows ×
+  38 dp, custom 12 dp scrollbar (thumb 127.69 dp, draggable). Column widths are the logged
+  (player 209.48 dp) or guest (176.88 dp) sets from the spec; the player column is overlaid and
+  pinned once scrollX > 40, while `#` scrolls away. Header links refetch
+  `/api/mobile/stats?sort=` (default `play_time`, active header/body tint, `СМЕРТЕЙ` verified);
+  the default active `В ИГРЕ` header is intentionally off-screen at scrollX 0. The viewer row
+  gets the 21.97 dp `ТЫ` chip. The comparison panel uses the 343 × 1108.45 geometry: 88 dp
+  selects in one row, `СРАВНИТЬ`, a two-polygon 9-axis radar, and nine 62.63 dp bar rows (last
+  52.63). The 8-row achievements panel is 343 × 642.75.
+- **My Audio** keeps the site redirect model: `/music` resolves `AppViewModel.me` and replaces
+  itself with `profile/{me}/music`; guests go to login. The owner state adds the 6-line intro,
+  144.02 dp search field + 186.98 dp upload button, exact 124 dp empty inset, and owner action
+  rows (disc/delete). Track playback reuses the single `MediaPlayer`; search is local; delete
+  confirms before `DELETE /api/audio/{id}`. Upload uses real `GetContent` pickers, validates
+  MP3/15 MB, center-crops the cover to 512 × 512 PNG, and posts `file` + `cover` to
+  `/api/audio/upload`; the overlay sits in the content box above the tab bar but below the
+  header, matching the site's 343 × 269.19 modal. A selected cover auto-sizes the button to
+  **187.5 × 40 dp** (full `ОБЛОЖКА ГОТОВА ✓`), shows a **64 × 64** preview with a **32 × 32**
+  `✕` clear target, and grows the modal below the idle height. A counting request body feeds the
+  inline progress bar. Discs call `POST /api/audio/{id}/disc` and poll the request status; the demo
+  account's 0 BLD produces the server's `Недостаточно болдов` error, shown inline.
+- Evidence: `specs/stats/` (default, sorted, max scroll, guest, page-scrolled compare and
+  achievements) and `specs/my-audio/` (empty, idle modal, selected fixture, populated, playing).
+
 ## Evidence
 
 - `specs/home/{app.png,app-user.png,compare.png,notes.md}`
@@ -232,6 +263,8 @@ and the lightbox is a full-screen overlay over the still-mounted gallery.
 - `specs/profile-music/{app.png,app-playing.png,compare.png,compare-playing.png,notes.md}`
 - `specs/profile-photos/{app.png,app-self.png,app-self-scroll.png,compare.png,compare-self.png,notes.md}`
 - `specs/profile-friends/{app.png,app-self.png,app-search.png,app-requests.png,app-accepted.png,compare*.png,notes.md}`
+- `specs/stats/{app.png,app-sorted.png,app-scrolled.png,app-guest.png,app-compare.png,app-achievements.png,compare*.png,notes.md}`
+- `specs/my-audio/{app.png,app-upload.png,app-upload-selected.png,app-populated.png,app-playing.png,compare*.png,notes.md}`
 
 Screenshots were taken at 750×1624 / density 320 (375×812 dp). System bar areas are cropped in
 Home/Menu comparisons and visible in the full Login/Register images. Profile comparisons are
@@ -276,6 +309,13 @@ to 1080×2400 / density 420 afterwards.
   since-date visible.
 - Settings/gear still opens the settings destination; the profile gear itself is 44 dp and
   matches the reference.
+- Statistics: empty and fewer-than-two-player states have no capture; the app renders the
+  documented inset / skips compare. The compare selects intentionally clip nicknames at 375.
+- My Audio: the owner populated row, disc-issued state and delete confirmation have no site
+  reference. The demo account has 0 tracks/0 BLD and is back to that baseline; the temporary
+  `Test Song` upload was deleted with its audio/cover files. The app center-crops covers
+  automatically instead of the web's interactive crop modal, and the upload progress bar is
+  implemented but the 12 KB test finished before a progress frame was captured.
 - Wall was recaptured with the corrected header and real previews. Its comparisons use the
   same 1:1 system-bar-only crop as the Overview (app 87 px status + 48 px gesture; site
   1489 px from top; 1504×1489 canvases, no resize).

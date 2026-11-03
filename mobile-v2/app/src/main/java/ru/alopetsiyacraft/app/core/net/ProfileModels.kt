@@ -229,3 +229,18 @@ data class PhotoUploadResponse(
 
 @Serializable
 data class NameRequest(val name: String)
+
+@Serializable
+data class DiscRequestResponse(
+    val requestId: Long = 0,
+    val alreadyOwned: Boolean = false,
+    val bld: Long = 0,
+    val error: String? = null,
+)
+
+@Serializable
+data class DiscStatusResponse(
+    val status: String = "",
+    val error: String? = null,
+    val trackId: Long = 0,
+)

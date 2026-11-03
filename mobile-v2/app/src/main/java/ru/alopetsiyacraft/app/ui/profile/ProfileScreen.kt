@@ -80,6 +80,8 @@ fun ProfileScreen(
     var composerSending by remember { mutableStateOf(false) }
     var composerError by remember { mutableStateOf<String?>(null) }
     var lightbox by remember { mutableStateOf<LightboxTarget?>(null) }
+    var musicUploadOpen by remember { mutableStateOf(false) }
+    var musicRefresh by remember { mutableStateOf(0) }
 
     LaunchedEffect(nick, session.isLoggedIn) {
         vm.open(nick)
@@ -92,6 +94,8 @@ fun ProfileScreen(
     }
 
     BackHandler(enabled = composer != null) { composer = null }
+    BackHandler(enabled = musicUploadOpen) { musicUploadOpen = false }
+    LaunchedEffect(tab) { if (tab != ProfileTab.MUSIC) musicUploadOpen = false }
 
     Box(Modifier.fillMaxSize().background(McColors.Bg)) {
         Column(
@@ -184,7 +188,11 @@ fun ProfileScreen(
                                             },
                                             onLink = onLink,
                                         )
-                                        ProfileTab.MUSIC -> ProfileMusicTab(profile)
+                                        ProfileTab.MUSIC -> ProfileMusicTab(
+                                            profile = profile,
+                                            refreshToken = musicRefresh,
+                                            onRequestUpload = { musicUploadOpen = true },
+                                        )
                                         ProfileTab.PHOTOS -> ProfilePhotosTab(
                                             profile = profile,
                                             vm = vm,
@@ -209,6 +217,16 @@ fun ProfileScreen(
                             onSettings = onSettings,
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
+
+                        if (musicUploadOpen && tab == ProfileTab.MUSIC) {
+                            AudioUploadOverlay(
+                                onClose = { musicUploadOpen = false },
+                                onUploaded = {
+                                    musicUploadOpen = false
+                                    musicRefresh += 1
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -4,29 +4,35 @@ Update this file after each handoff. Keep it short.
 
 ## Current phase
 
-Phase 2 — profile batch: shell, Overview, Wall, Music, Photos and Friends on top of the
-phase-1 foundation and Gallery/Lightbox.
+Phase 3 — Statistics and My Audio on top of the completed profile batch (shell, Overview,
+Wall, Music, Photos, Friends) and the phase-1 foundation/Gallery/Lightbox.
 
 ## Owners and current tasks
 
 - Backend architect: mobile API additions. See `docs/api/mobile-contracts.md`.
-- Frontend/spec engineer: **done — batches 1–3.** Playwright harness in `mobile-v2/tools/`;
-  all reference specs in `mobile-v2/specs/{home,menu,login,register,gallery,lightbox,
-  profile-overview,profile-wall,profile-music,profile-photos,profile-friends,settings,my-audio,
-  market,shop,seasons,chat,inventory,wallet,notifications}/` (`spec.md`, `site*.png`,
-  `metrics*.json`). Batch 3 covers friends (public/self), full settings + layout editor,
-  empty own audio + upload modal, market/detail/my/sell, shop catalog + disabled buys,
+- Frontend/spec engineer: **done — batches 1–3 + Statistics.** Playwright harness in
+  `mobile-v2/tools/`; all reference specs in `mobile-v2/specs/{home,menu,login,register,gallery,
+  lightbox,profile-overview,profile-wall,profile-music,profile-photos,profile-friends,settings,
+  my-audio,market,shop,seasons,chat,inventory,wallet,notifications,stats}/` (`spec.md`,
+  `site*.png`, `metrics*.json`). Batch 3 covers friends (public/self), full settings + layout
+  editor, empty own audio + upload modal, market/detail/my/sell, shop catalog + disabled buys,
   seasons list/map/results/photos/build, docked+season chat, empty inventory/wallet/notifications.
+  Stats adds the 900px leaderboard in a 339px scrollport, sticky player column, sortable headers,
+  comparison/radar and achievements, logged-in + guest + scrolled + `?sort=deaths` captures.
   Harness supports auth-state reuse, menu, profile tabs, lightbox, scenario captures,
-  viewport/full-page states and computed-CSS dumps. See `tools/README.md`.
+  viewport/full-page states, computed-CSS dumps and an opt-in `showScrollbars` mode for
+  `.stats-scroll` (classic 12px bar; only the document scrollbar is hidden). See `tools/README.md`.
   Data gaps: no active market lots (detail uses a historical item); no inventory snapshot and
   `?nick=` is admin-only, so no populated inventory; both profile photo tabs empty; no
   notifications/unread sample; shop BLD=0 so all buys are disabled; season 1 results/build
-  missing; no floating chat or reply UI at 375; wall has one post; no viewer-liked comment.
+  missing; no floating chat or reply UI at 375; wall has one post; no viewer-liked comment; the
+  stats empty state (no rows) is not reachable with the current 11-row DB.
   Web layout defects to review: notification panel clips 17px off-screen; market search sorts
-  overlap the input at 375; settings layout hints are squeezed by the select.
-- Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch done (Overview, Wall,
-  Music, Photos, Friends).**
+  overlap the input at 375; settings layout hints are squeezed by the select; stats comparison
+  selects are 88px and clip the selected names; the default active `В ИГРЕ` sort header is
+  off-screen at `scrollLeft = 0`.
+- Mobile engineer: **phase 1 + Gallery/Lightbox + full profile batch + Statistics and My Audio
+  done.**
   Foundation: Gradle scaffold, design tokens, component library, cached starfield, `PlayerHead`
   face+hat crop with initial fallback, persistent NextAuth cookie auth, configurable base URL,
   adaptive System-head icon, Home/Menu/Login/Register.
@@ -69,6 +75,8 @@ phase-1 foundation and Gallery/Lightbox.
   `specs/profile-music/{app,app-playing,compare,compare-playing}.png`,
   `specs/profile-photos/{app,app-self,app-self-scroll,compare,compare-self}.png`,
   `specs/profile-friends/{app,app-self,app-search,app-requests,app-accepted,compare*}.png`,
+  `specs/stats/{app,app-sorted,app-scrolled,app-guest,app-compare,app-achievements,compare*}.png`,
+  `specs/my-audio/{app,app-upload,app-upload-selected,app-populated,app-playing,compare*}.png`,
   all `notes.md`; implementation notes: `docs/ui-notes.md`.
   Verified: Home player → profile, drawer “Мой профиль”, all five profile tabs, gear/edit
   placeholder, wall comment expansion, reply, comment like toggle (temporary fixture),
@@ -76,6 +84,14 @@ phase-1 foundation and Gallery/Lightbox.
   Profile-tab verification: music playback/release, own photo picker+preview+multipart upload,
   album create, populated grid/lightbox, friend search/add/accept/reject/cancel/remove. All
   temporary photo/album/friend rows, generated files and notifications were removed.
+  Statistics: `/stats` guest/logged, 900 dp table in a 339 dp scrollport with the player column
+  sticky after 40 dp, 12 dp custom scrollbar, header-link sorting (`deaths` verified),
+  green/tinted active column, viewer `ТЫ` chip, comparison form/radar/9 stat rows, 8 latest
+  achievements. My Audio: `/music` redirects to the own profile audio tab; owner intro/search,
+  upload modal with MP3+1:1 cover, auto-sized selected-cover label, 64 dp preview/clear, real
+  multipart upload, playback, search, delete confirmation;
+  disc request reaches `/api/audio/{id}/disc` (demo BLD=0 blocks issuing). Temp upload/audio
+  files were removed; account is back to 0 tracks. Build OK.
   Header fix: non-self friend action and its 48 dp row were removed. Alex header is
   343×327.17 with grid start 459.17; self is 343×369.97 with edit at 427.97 and grid 501.97.
   New `/api/mobile/profile/[nick]` fields are wired: real friends/photos/audio previews,
@@ -104,7 +120,7 @@ phase-1 foundation and Gallery/Lightbox.
 - Debug base URL: `http://10.0.2.2:3001`; production URL is configurable.
 - UI is built only against 375px reference screenshots.
 - Reference captures: 375×812, DPR 2, `localhost:3001`, baseline 2026-11-02 (batch 1 22:39,
-  batch 2 23:04, batch 3 23:39 MSK).
+  batch 2 23:04, batch 3 23:39 MSK) + batch 4 Statistics 2026-11-03.
   `127.0.0.1:3001` renders SSR but does not hydrate in Next dev (cannot open the menu);
   `localhost:3001` is the same server/DB and hydrates correctly.
 - Auth state for private pages is reused from `mobile-v2/specs/.auth/state.json`; never re-login

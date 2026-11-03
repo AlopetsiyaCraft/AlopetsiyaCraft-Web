@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -16,6 +17,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.BufferedSink
+import okio.source
 import java.io.File
 import java.io.IOException
 import kotlinx.serialization.decodeFromString
@@ -224,7 +227,8 @@ class ApiClient(
     suspend fun getMobileProfile(nick: String): MobileProfileDto =
         getJson("/api/mobile/profile/${encodeSegment(nick)}")
 
-    suspend fun getMobileStats(): MobileStatsDto = getJson("/api/mobile/stats")
+    suspend fun getMobileStats(sort: String = "play_time"): MobileStatsDto =
+        getJson("/api/mobile/stats?sort=${encodeSegment(sort)}")
 
     suspend fun getProfileFriends(nick: String): ProfileFriendsDto =
         getJson("/api/mobile/profile/${encodeSegment(nick)}/friends")
@@ -329,6 +333,72 @@ class ApiClient(
 
     suspend fun getAudio(user: String): List<AudioTrackDto> =
         getJson("/api/audio?user=${encodeSegment(user)}")
+
+    suspend fun getMyAudio(): List<AudioTrackDto> = getJson("/api/audio")
+
+    suspend fun uploadAudio(
+        file: File,
+        fileName: String,
+        mime: String,
+        cover: File,
+        coverName: String,
+        onProgress: (Float) -> Unit = {},
+    ): AudioTrackDto = withContext(Dispatchers.IO) {
+        val total = (file.length() + cover.length()).coerceAtLeast(1L)
+        var sent = 0L
+        fun progressBody(sourceFile: File, type: String): RequestBody =
+            object : RequestBody() {
+                override fun contentType() = type.toMediaType()
+                override fun contentLength() = sourceFile.length()
+                override fun writeTo(sink: BufferedSink) {
+                    sourceFile.source().use { source ->
+                        while (true) {
+                            val read = source.read(sink.buffer, 8192L)
+                            if (read == -1L) break
+                            sink.flush()
+                            sent += read
+                            onProgress((sent.toFloat() / total).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+            }
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", fileName, progressBody(file, mime))
+            .addFormDataPart("cover", coverName, progressBody(cover, "image/png"))
+            .build()
+        val request = Request.Builder()
+            .url(url("/api/audio/upload"))
+            .post(multipart)
+            .header("Accept", "application/json")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/")
+            .build()
+        val response = execute(request)
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось загрузить песню")
+        }
+        json.decodeFromString(response.body)
+    }
+
+    suspend fun deleteAudio(trackId: Long): MessageResponse {
+        val response = delete("/api/audio/$trackId")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось удалить трек")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun requestDisc(trackId: Long): DiscRequestResponse {
+        val response = postJson("/api/audio/$trackId/disc", "{}")
+        if (response.code !in 200..299) {
+            throw IOException(parseError(response.body) ?: "Не удалось создать заявку")
+        }
+        return json.decodeFromString(response.body)
+    }
+
+    suspend fun getDiscStatus(requestId: Long): DiscStatusResponse =
+        getJson("/api/audio/request/$requestId")
 
     suspend fun requestFriend(nickname: String): MessageResponse {
         val body = json.encodeToString(FriendRequestBody(nickname))

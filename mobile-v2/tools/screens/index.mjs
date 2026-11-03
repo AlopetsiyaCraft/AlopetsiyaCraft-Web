@@ -18,6 +18,7 @@ import chat from "./chat.mjs";
 import inventory from "./inventory.mjs";
 import wallet from "./wallet.mjs";
 import notifications from "./notifications.mjs";
+import stats from "./stats.mjs";
 
 export const SCREENS = [
   home,
@@ -40,4 +41,5 @@ export const SCREENS = [
   inventory,
   wallet,
   notifications,
+  stats,
 ];

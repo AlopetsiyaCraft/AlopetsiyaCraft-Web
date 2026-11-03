@@ -1,7 +1,7 @@
-# UI finish gate — phase 1 screens + profile shell and tabs
+# UI finish gate — phase 1 screens, profile tabs, stats + my audio
 
 Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk`, built
-2026-11-03) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
+2026-11-03 06:32) on `alopetsiya` (`emulator-5554`). Captures at 750×1624 px / density 320
 (375×812 dp), content below the status bar; emulator restored to 1080×2400 / density 420.
 
 ## Verdicts
@@ -19,6 +19,8 @@ Re-reviewed the latest APK (`mobile-v2/app/build/outputs/apk/debug/app-debug.apk
 | [Profile Music](profile-music.md) | **match** | 343×486 panel, 7 rows, playing/pause and real audio; no mini-player. |
 | [Profile Photos](profile-photos.md) | **match** | Empty/uploader/albums/empty exact; upload, album, grid and lightbox verified. |
 | [Profile Friends](profile-friends.md) | **match** | Public 165.5×58.5 card; self 343×111 panel; full-width accepted cards match live source. |
+| [Statistics](stats.md) | **match** | 900 dp table/339 dp port, sticky player, sort/scrollbar/compare/achievements verified. |
+| [My Audio](my-audio.md) | **match** | Selected cover full label, auto button, 64×64 preview, 32×32 clear, 341 dp modal; idle 269 dp/empty unchanged. |
 
 ## Part A — foundation blockers (verified)
 
@@ -100,6 +102,37 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
   full source placeholder is longer); the selected season also truncates on both. No
   app-only text clipping was found.
 
+## Statistics
+
+- Logged header **80**, guest **72**; title y 112/104. Table panel **343×506.5 at y
+  160.5/152.5** (site 506.3); head 40.38, scroll region 461.92, table **900×449.92** inside
+  **339 dp**, 11×38 body rows, custom **12 dp** scrollbar.
+- Sticky player: natural x 58 at scroll 0 (rank visible); pinned to x 18 at mid (~283 dp)
+  and max (561 dp); rank scrolls completely away. Visible columns at 0 are `#`, `ИГРОК`,
+  `СМЕРТЕЙ`, plus 11.23 dp of `МОБОВ` (guest 39.91 dp). Thumb travels 20→231.5 dp.
+- Sort `СМЕРТЕЙ` reorders and resets scroll; active header `#5d9c3c`, body column tinted;
+  gold/silver/bronze ranks and row-6 `ТЫ` chip present; guest loses the chip.
+- Comparison **343×1108.46 at y 687.0** (site 1108.45 at 686.8); achievements **343×643.5
+  at y 1815.46** (site 642.75 at 1815.25), 8 real rows. The +0.75 dp achievement height is
+  per-row pixel snapping (8×73.92 dp → 148 px each), not a layout error.
+- Empty/zero-player states are unreferenced; `/stats` has no bottom bar.
+
+## My Audio
+
+- `/music` resolves to `/profile/e2e_runner/music` when logged in and redirects to login
+  for a guest. Content starts 112; empty inset **343×124 at y 336** (site 335.84); search
+  row 277; self tabs 5×61.8 + 44 dp gear, audio active.
+- Upload modal **343×269 at y 271.5** (site 269.19 at 271.41), 70% scrim below the header,
+  file/cover pickers, progress bar, type error, real 13.7 MB upload, populated row,
+  playback (`MediaPlayer` started), search empty state, delete and disc error all verified.
+  No mini-player at 375.
+- **Cover fix verified:** selected label **`ОБЛОЖКА ГОТОВА ✓`** full on one line in an
+  auto-sized **188×40** button; preview **64×64**; clear target **32×32**; selected modal
+  **343×341.0 at y 271.5**. The 32×32 clear returns the modal to **269.0 dp**; the empty
+  state is pixel-identical to the previous build. The idle cover button auto-sizes to
+  **148×40** (was 156.47); this is the same ~8 dp Monocraft auto-size delta as the site
+  selected button (196 vs 188) and is accepted.
+
 ## Evidence index
 
 `reviews/evidence/`: `home-375.png`, `home-logged-in-375.png`, `home-players-375.png`,
@@ -123,6 +156,18 @@ All three hide the profile header; content starts at 112 dp, the tabs are 5×71 
 `profile-friends-alex-375.png`, `profile-friends-self-375.png`,
 `profile-friends-search-375.png`, `profile-friends-outgoing-375.png`,
 `profile-friends-compare-alex-375.png`, `profile-friends-compare-self-375.png`,
+`stats-375.png`, `stats-mid-375.png`, `stats-scrolled-375.png`, `stats-sorted-375.png`,
+`stats-guest-375.png`, `stats-compare-panel-375.png`, `stats-achievements-375.png`,
+`stats-compare-375.png`, `stats-compare-sorted-375.png`,
+`stats-compare-scrolled-375.png`, `stats-compare-guest-375.png`,
+`my-audio-375.png`, `my-audio-upload-375.png`, `my-audio-upload-selected-375.png`,
+`my-audio-upload-cleared-375.png`, `my-audio-upload-error-375.png`,
+`my-audio-populated-375.png`,
+`my-audio-playing-375.png`, `my-audio-search-375.png`, `my-audio-delete-375.png`,
+`my-audio-disc-error-375.png`, `my-audio-empty-after-delete-375.png`,
+`my-audio-guest-login-375.png`, `my-audio-compare-375.png`,
+`my-audio-compare-upload-375.png`, `my-audio-cover-selected-1to1.png`,
+`my-audio-cover-selected-compare-1to1.png`, `my-audio-cover-selected-site-375.png`,
 `app-icon-launcher-1080.png`.
 
 No app code, specs or site code were edited; nothing was committed.

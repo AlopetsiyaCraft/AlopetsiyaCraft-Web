@@ -3,6 +3,10 @@ package ru.alopetsiyacraft.app.ui.profile
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,60 +15,86 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ru.alopetsiyacraft.app.R
 import ru.alopetsiyacraft.app.core.net.AudioTrackDto
 import ru.alopetsiyacraft.app.core.net.MobileProfileDto
 import ru.alopetsiyacraft.app.ui.LocalAppContainer
+import ru.alopetsiyacraft.app.ui.components.McButton
 import ru.alopetsiyacraft.app.ui.components.McButtonSurface
 import ru.alopetsiyacraft.app.ui.components.McErrorState
 import ru.alopetsiyacraft.app.ui.components.mcInset
 import ru.alopetsiyacraft.app.ui.components.mcSurface
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.launch
+
+private data class DiscUiState(
+    val state: String = "idle",
+    val error: String? = null,
+)
+
+private val TRACK_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 @Composable
 fun ProfileMusicTab(
     profile: MobileProfileDto,
+    refreshToken: Int = 0,
+    onRequestUpload: () -> Unit = {},
 ) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tracks by remember(profile.nickname) { mutableStateOf<List<AudioTrackDto>>(emptyList()) }
     var loading by remember(profile.nickname) { mutableStateOf(true) }
     var error by remember(profile.nickname) { mutableStateOf<String?>(null) }
@@ -73,7 +103,11 @@ fun ProfileMusicTab(
     var durationSeconds by remember { mutableStateOf<Int?>(null) }
     var mediaError by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var actionMessage by remember { mutableStateOf<String?>(null) }
+    var deleteTarget by remember { mutableStateOf<AudioTrackDto?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+    val discStates = remember { mutableStateMapOf<Long, DiscUiState>() }
 
     fun releasePlayer() {
         runCatching { player?.stop() }
@@ -84,16 +118,21 @@ fun ProfileMusicTab(
     fun load() {
         loading = true
         error = null
-        // Load through the same API client so the configured origin/cookies
-        // are used; audio files themselves are public.
         scope.launch {
-            runCatching { app?.api?.getAudio(profile.nickname) ?: emptyList() }
-                .onSuccess { tracks = it; loading = false }
-                .onFailure { error = it.message ?: "Не удалось загрузить список аудио"; loading = false }
+            runCatching {
+                if (profile.isOwn) app?.api?.getMyAudio() ?: emptyList()
+                else app?.api?.getAudio(profile.nickname) ?: emptyList()
+            }.onSuccess {
+                tracks = it
+                loading = false
+            }.onFailure {
+                error = it.message ?: "Не удалось загрузить список аудио"
+                loading = false
+            }
         }
     }
 
-    LaunchedEffect(profile.nickname) { load() }
+    LaunchedEffect(profile.nickname, refreshToken) { load() }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -155,6 +194,74 @@ fun ProfileMusicTab(
         }
     }
 
+    fun makeDisc(track: AudioTrackDto) {
+        if (discStates[track.id]?.state == "pending") return
+        discStates[track.id] = DiscUiState("pending")
+        actionMessage = null
+        scope.launch {
+            runCatching {
+                val request = app?.api?.requestDisc(track.id) ?: error("Нет соединения")
+                var done = false
+                var failure: String? = null
+                for (attempt in 0 until 30) {
+                    delay(2000)
+                    val status = app?.api?.getDiscStatus(request.requestId)
+                    if (status?.status == "done") {
+                        done = true
+                        break
+                    }
+                    if (status?.status == "failed") {
+                        failure = status.error ?: "Не удалось выдать пластинку"
+                        break
+                    }
+                }
+                if (!done && failure == null) {
+                    failure = "Сервер не ответил за минуту. Попробуй ещё раз, когда будешь онлайн в игре."
+                }
+                if (failure != null) error(failure)
+                "Пластинка выдана!"
+            }.onSuccess {
+                discStates[track.id] = DiscUiState("done")
+                actionMessage = it
+            }.onFailure {
+                discStates[track.id] = DiscUiState("failed", it.message)
+                actionMessage = it.message ?: "Не удалось выдать пластинку"
+            }
+        }
+    }
+
+    fun confirmDelete() {
+        val track = deleteTarget ?: return
+        deleting = true
+        actionMessage = null
+        scope.launch {
+            runCatching { app?.api?.deleteAudio(track.id) ?: error("Нет соединения") }
+                .onSuccess {
+                    if (activeId == track.id) {
+                        releasePlayer()
+                        activeId = null
+                        playing = false
+                    }
+                    deleteTarget = null
+                    actionMessage = "Трек удалён"
+                    load()
+                }
+                .onFailure {
+                    actionMessage = it.message ?: "Не удалось удалить трек"
+                }
+            deleting = false
+        }
+    }
+
+    val filtered = remember(tracks, query) {
+        val q = query.trim().lowercase(Locale.ROOT)
+        if (q.isEmpty()) tracks
+        else tracks.filter {
+            it.title.lowercase(Locale.ROOT).contains(q) ||
+                (it.artist?.lowercase(Locale.ROOT)?.contains(q) == true)
+        }
+    }
+
     val titleShadow = Shadow(
         color = Color(0x8C000000),
         offset = Offset(
@@ -204,7 +311,29 @@ fun ProfileMusicTab(
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
+
+        if (profile.isOwn) {
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth().height(120.dp)) {
+                Text(
+                    "Нажимай «Загрузить песню» — внутри выбери песню (.mp3) и фото обложки: " +
+                        "обложка кадрируется в квадрате 1:1 (на сайте — обычная фотка), а на " +
+                        "пластинке в игре станет пиксельной (16×16).",
+                    style = McText.Body14,
+                    color = McColors.TextSecondary,
+                    maxLines = 6,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            SearchUploadRow(
+                query = query,
+                onQueryChange = { query = it },
+                onUpload = onRequestUpload,
+            )
+            Spacer(Modifier.height(16.dp))
+        } else {
+            Spacer(Modifier.height(16.dp))
+        }
 
         when {
             loading -> Box(
@@ -218,29 +347,57 @@ fun ProfileMusicTab(
                 onRetry = { load() },
             )
             tracks.isEmpty() -> Box(
-                Modifier.fillMaxWidth().mcInset().padding(vertical = 40.dp),
+                if (profile.isOwn) Modifier.fillMaxWidth().height(124.dp).mcInset()
+                else Modifier.fillMaxWidth().mcInset().padding(vertical = 40.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (profile.isOwn) "У вас пока нет аудио." else "У этого игрока пока нет аудио.",
+                    if (profile.isOwn) "Пока пусто. Нажми «Загрузить песню» и добавь первую!"
+                    else "У этого игрока пока нет аудио.",
                     style = McText.Body14,
                     color = McColors.TextMuted,
                     textAlign = TextAlign.Center,
                 )
             }
+            filtered.isEmpty() -> Box(
+                Modifier.fillMaxWidth().height(124.dp).mcInset(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Ничего не найдено по запросу «${query.trim()}».",
+                    style = McText.Body14,
+                    color = McColors.TextMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
             else -> {
                 Box(Modifier.fillMaxWidth().mcSurface()) {
                     Column(Modifier.padding(2.dp)) {
-                        tracks.forEachIndexed { index, track ->
-                            MusicRow(
-                                index = index,
-                                track = track,
-                                active = activeId == track.id,
-                                playing = activeId == track.id && playing,
-                                durationSeconds = if (activeId == track.id) durationSeconds else null,
-                                onClick = { toggle(track) },
-                            )
-                            if (index != tracks.lastIndex) {
+                        filtered.forEachIndexed { index, track ->
+                            if (profile.isOwn) {
+                                OwnerMusicRow(
+                                    index = index,
+                                    track = track,
+                                    active = activeId == track.id,
+                                    playing = activeId == track.id && playing,
+                                    durationSeconds = if (activeId == track.id) durationSeconds else null,
+                                    discState = discStates[track.id],
+                                    onClick = { toggle(track) },
+                                    onDisc = { makeDisc(track) },
+                                    onDelete = { deleteTarget = track },
+                                )
+                            } else {
+                                MusicRow(
+                                    index = index,
+                                    track = track,
+                                    active = activeId == track.id,
+                                    playing = activeId == track.id && playing,
+                                    durationSeconds = if (activeId == track.id) durationSeconds else null,
+                                    onClick = { toggle(track) },
+                                )
+                            }
+                            if (index != filtered.lastIndex) {
                                 Box(Modifier.fillMaxWidth().height(1.dp).background(McColors.Border))
                             }
                         }
@@ -252,6 +409,185 @@ fun ProfileMusicTab(
         mediaError?.let {
             Spacer(Modifier.height(10.dp))
             Text(it, style = McText.Body14, color = McColors.Red)
+        }
+        if (profile.isOwn) {
+            actionMessage?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    it,
+                    style = McText.Body14,
+                    color = if (it.contains("не удалось", true) || it.contains("недостаточно", true)) {
+                        McColors.Red
+                    } else {
+                        McColors.TextSecondary
+                    },
+                )
+            }
+        }
+    }
+
+    if (deleteTarget != null) {
+        val track = deleteTarget!!
+        AlertDialog(
+            onDismissRequest = { if (!deleting) deleteTarget = null },
+            containerColor = McColors.Card,
+            title = { Text("Удалить трек?", style = McText.Body14, color = McColors.Text) },
+            text = {
+                Text(
+                    "Удалить «${track.title}»? Это действие нельзя отменить.",
+                    style = McText.Body12,
+                    color = McColors.TextMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete() }, enabled = !deleting) {
+                    Text(if (deleting) "Удаляем…" else "Удалить", color = McColors.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }, enabled = !deleting) {
+                    Text("Отмена", color = McColors.TextMuted)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SearchUploadRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onUpload: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(42.84.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .width(144.02.dp)
+                .height(42.84.dp)
+                .mcInset()
+                .padding(start = 36.dp, end = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = McColors.TextMuted,
+                modifier = Modifier.size(16.dp).align(Alignment.CenterStart).offset(x = (-24).dp),
+            )
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = McText.Base.copy(fontSize = 16.sp, lineHeight = 22.857.sp, color = McColors.Text),
+                cursorBrush = SolidColor(McColors.Text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {}),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                "Поиск по своим песням…",
+                                style = McText.Base.copy(fontSize = 16.sp, lineHeight = 22.857.sp),
+                                color = McColors.TextMuted.copy(alpha = 0.45f),
+                                maxLines = 1,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+        McButton(
+            text = "Загрузить песню",
+            onClick = onUpload,
+            primary = true,
+            modifier = Modifier.width(186.98.dp).height(40.dp),
+            style = McText.Body14.copy(fontWeight = FontWeight.SemiBold),
+            contentPadding = PaddingValues(horizontal = 15.2.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Rows                                                                */
+/* ------------------------------------------------------------------ */
+
+@Composable
+private fun OwnerMusicRow(
+    index: Int,
+    track: AudioTrackDto,
+    active: Boolean,
+    playing: Boolean,
+    durationSeconds: Int?,
+    discState: DiscUiState?,
+    onClick: () -> Unit,
+    onDisc: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(36.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            MusicNumber(index)
+            MusicPlayButton(active, playing, onClick)
+            MusicCover(track)
+            MusicText(track, index == 0, durationSeconds)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().height(36.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.weight(1f))
+            when (discState?.state) {
+                "done" -> Text(
+                    "Пластинка выдана!",
+                    style = McText.Body12,
+                    color = McColors.GreenLight,
+                    maxLines = 1,
+                )
+                "pending" -> Text(
+                    "Выдаём…",
+                    style = McText.Body12,
+                    color = McColors.TextMuted,
+                    maxLines = 1,
+                )
+                else -> McButton(
+                    text = "💿 Пластинка",
+                    onClick = onDisc,
+                    primary = true,
+                    modifier = Modifier.height(32.dp),
+                    style = McText.Body12.copy(fontWeight = FontWeight.SemiBold),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .mcSurface(flat = true)
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_delete),
+                    contentDescription = "Удалить",
+                    tint = McColors.TextMuted,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -265,15 +601,6 @@ private fun MusicRow(
     durationSeconds: Int?,
     onClick: () -> Unit,
 ) {
-    val app = LocalAppContainer.current
-    val context = LocalContext.current
-    val cover = track.coverThumbUrl ?: track.coverUrl
-    val coverRequest = remember(track.id, cover) {
-        ImageRequest.Builder(context)
-            .data(app?.resolveUrl(cover))
-            .crossfade(false)
-            .build()
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -283,71 +610,100 @@ private fun MusicRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.width(20.dp).height(36.dp), contentAlignment = Alignment.Center) {
-            Text(
-                (index + 1).toString(),
-                style = McText.Body12,
-                color = McColors.TextMuted,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth(),
+        MusicNumber(index)
+        MusicPlayButton(active, playing, onClick)
+        MusicCover(track)
+        MusicText(track, index == 0, durationSeconds)
+    }
+}
+
+@Composable
+private fun MusicNumber(index: Int) {
+    Box(Modifier.width(20.dp).height(36.dp), contentAlignment = Alignment.Center) {
+        Text(
+            (index + 1).toString(),
+            style = McText.Body12,
+            color = McColors.TextMuted,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun MusicPlayButton(active: Boolean, playing: Boolean, onClick: () -> Unit) {
+    McButtonSurface(
+        onClick = onClick,
+        primary = active,
+        modifier = Modifier.size(36.dp),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Icon(
+            painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+            contentDescription = if (playing) "Пауза" else "Слушать",
+            tint = if (active) McColors.GreenInk else McColors.Text,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun MusicCover(track: AudioTrackDto) {
+    val app = LocalAppContainer.current
+    val context = LocalContext.current
+    val cover = track.coverThumbUrl ?: track.coverUrl
+    val coverRequest = remember(track.id, cover) {
+        ImageRequest.Builder(context)
+            .data(app?.resolveUrl(cover))
+            .crossfade(false)
+            .build()
+    }
+    Box(
+        Modifier
+            .size(36.dp)
+            .background(McColors.Bubble)
+            .border(2.dp, McColors.Border),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!cover.isNullOrBlank()) {
+            AsyncImage(
+                model = coverRequest,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().padding(2.dp),
             )
-        }
-        McButtonSurface(
-            onClick = onClick,
-            primary = active,
-            modifier = Modifier.size(36.dp),
-            contentPadding = PaddingValues(0.dp),
-        ) {
+        } else {
             Icon(
-                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                contentDescription = if (playing) "Пауза" else "Слушать",
-                tint = if (active) McColors.GreenInk else McColors.Text,
+                painterResource(R.drawable.ic_music),
+                contentDescription = null,
+                tint = McColors.GreenLight,
                 modifier = Modifier.size(16.dp),
             )
         }
-        Box(
-            Modifier
-                .size(36.dp)
-                .background(McColors.Bubble)
-                .border(2.dp, McColors.Border),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!cover.isNullOrBlank()) {
-                AsyncImage(
-                    model = coverRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().padding(2.dp),
-                )
-            } else {
-                Icon(
-                    painterResource(R.drawable.ic_music),
-                    contentDescription = null,
-                    tint = McColors.GreenLight,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-        Column(Modifier.weight(1f).height(36.dp)) {
-            Text(
-                track.title,
-                style = McText.Base.copy(
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = McColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                audioMeta(track, index == 0, durationSeconds),
-                style = McText.Body12,
-                color = McColors.TextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    }
+}
+
+@Composable
+private fun RowScope.MusicText(track: AudioTrackDto, newest: Boolean, durationSeconds: Int?) {
+    Column(Modifier.weight(1f).height(36.dp)) {
+        Text(
+            track.title,
+            style = McText.Base.copy(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = McColors.Text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            audioMeta(track, newest, durationSeconds),
+            style = McText.Body12,
+            color = McColors.TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

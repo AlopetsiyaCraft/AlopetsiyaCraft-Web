@@ -47,7 +47,14 @@ if (needsAuth) {
   await ensureAuthState({ force: forceAuth });
 }
 
-const browser = await chromium.launch({ headless: true });
+// По умолчанию headless Chromium скрывает все скроллбары флагом
+// --hide-scrollbars. Для экранов с внутренней горизонтальной прокруткой
+// (stats) его отключаем, а скроллбар документа прячем отдельным CSS.
+const needsVisibleScrollbars = selected.some((screen) => screen.showScrollbars);
+const browser = await chromium.launch({
+  headless: true,
+  ...(needsVisibleScrollbars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {}),
+});
 const summaryPath = path.join(SPECS_DIR, "capture-summary.json");
 let previousSummary = {};
 try {

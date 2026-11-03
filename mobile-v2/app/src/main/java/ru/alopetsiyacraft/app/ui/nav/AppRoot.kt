@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,8 @@ import ru.alopetsiyacraft.app.ui.menu.MenuDrawer
 import ru.alopetsiyacraft.app.ui.profile.ProfileScreen
 import ru.alopetsiyacraft.app.ui.profile.ProfileTab
 import ru.alopetsiyacraft.app.ui.profile.ProfileViewModel
+import ru.alopetsiyacraft.app.ui.stats.StatsScreen
+import ru.alopetsiyacraft.app.ui.stats.StatsViewModel
 import ru.alopetsiyacraft.app.ui.theme.McColors
 import ru.alopetsiyacraft.app.ui.theme.McText
 
@@ -72,6 +75,8 @@ fun AppRoot(startRoute: String? = null) {
     Box(Modifier.fillMaxSize().mcBodyBackground()) {
         val start = when {
             startRoute == "gallery" -> "gallery"
+            startRoute == "stats" -> "stats"
+            startRoute == "music" -> "music"
             !startRoute.isNullOrBlank() && startRoute.startsWith("profile/") -> startRoute
             else -> "home"
         }
@@ -182,6 +187,51 @@ fun AppRoot(startRoute: String? = null) {
                     )
                 }
             }
+            composable("stats") {
+                val statsVm: StatsViewModel = viewModel()
+                StatsScreen(
+                    vm = statsVm,
+                    session = vm.session,
+                    me = vm.me,
+                    onOpenMenu = { menuOpen = true },
+                    onNotifications = {
+                        Toast.makeText(context, "Уведомления появятся на следующем шаге", Toast.LENGTH_SHORT).show()
+                    },
+                    onHome = {
+                        nav.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onLogin = { nav.navigate("login") },
+                    onOpenProfile = { nick ->
+                        nav.navigate("profile/${Uri.encode(nick)}") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable("music") {
+                LaunchedEffect(vm.sessionReady, vm.me?.nickname) {
+                    if (!vm.sessionReady) return@LaunchedEffect
+                    val nick = vm.me?.nickname
+                    if (nick.isNullOrBlank()) {
+                        nav.navigate("login") {
+                            popUpTo("music") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        nav.navigate("profile/${Uri.encode(nick)}/music") {
+                            popUpTo("music") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                Box(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Загрузка…", style = McText.Body14, color = McColors.TextMuted)
+                }
+            }
             composable("gallery") {
                 GalleryScreen(
                     session = vm.session,
@@ -239,10 +289,11 @@ fun AppRoot(startRoute: String? = null) {
                 val myNick = vm.me?.nickname
                 when {
                     route == "gallery" -> nav.navigate("gallery") { launchSingleTop = true }
+                    route == "stats" -> nav.navigate("stats") { launchSingleTop = true }
                     route == "profile" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}") { launchSingleTop = true }
-                    route == "music" && myNick != null ->
-                        nav.navigate("profile/${android.net.Uri.encode(myNick)}/music") { launchSingleTop = true }
+                    route == "music" ->
+                        nav.navigate("music") { launchSingleTop = true }
                     route == "friends" && myNick != null ->
                         nav.navigate("profile/${android.net.Uri.encode(myNick)}/friends") { launchSingleTop = true }
                     else -> Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
