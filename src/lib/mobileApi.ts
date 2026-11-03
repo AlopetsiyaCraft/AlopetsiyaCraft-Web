@@ -198,6 +198,46 @@ export interface MobileMe extends MobileProfileFields {
   online: boolean;
 }
 
+export interface MobileFriendPreview {
+  id: number;
+  nickname: string;
+  skinUrl: string | null;
+  since: string;
+}
+
+export interface MobilePhotoPreview {
+  id: number;
+  url: string;
+  thumbUrl: string;
+  caption: string | null;
+  createdAt: string;
+}
+
+export interface MobileAudioPreview {
+  id: number;
+  title: string;
+  artist: string | null;
+  coverUrl: string | null;
+  coverThumbUrl: string | null;
+  url: string;
+  createdAt: string;
+}
+
+export interface MobileAchievementPreview {
+  id: number;
+  title: string;
+  description: string | null;
+  icon: string;
+  frame: "task" | "goal" | "challenge";
+  createdAt: string;
+}
+
+export interface MobileTopRank {
+  category: string;
+  value: number;
+  rank: number;
+}
+
 export interface MobileProfile extends Omit<MobileProfileFields, "profileLayout"> {
   id: number;
   nickname: string;
@@ -213,6 +253,18 @@ export interface MobileProfile extends Omit<MobileProfileFields, "profileLayout"
   counts: MobileCounts;
   /** Раскладка блоков «Обзора» (синоним profileLayout из /me). */
   layout: ProfileBlock[];
+  /** Блок «Друзья» на вкладке «Обзор». */
+  friendsPreview: MobileFriendPreview[];
+  /** Блок «Фото» на вкладке «Обзор». */
+  photosPreview: MobilePhotoPreview[];
+  /** Блок «Аудио» на вкладке «Обзор». */
+  audioPreview: MobileAudioPreview[];
+  /** Максимум player_stats.updated_at по игроку, либо null. */
+  statsUpdatedAt: string | null;
+  /** Закреплённые достижения или последние 6 — как на сайте. */
+  featuredAchievements: MobileAchievementPreview[];
+  /** Топы игрока по категориям: только значения > 0, максимум 8. */
+  topRanks: MobileTopRank[];
 }
 
 export interface MobileStatCategory {

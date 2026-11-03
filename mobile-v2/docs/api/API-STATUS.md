@@ -74,6 +74,7 @@ fallback to user id; unknown → `404`.
 
 ```bash
 curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/AlexMilash | python3 -m json.tool
+curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/e2e_runner | python3 -m json.tool
 curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/1 | python3 -m json.tool
 curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/e2e_no_such_player_9f3c
 ```
@@ -104,6 +105,22 @@ Sample (`AlexMilash`, trimmed):
   "layout": [
     { "id": "radar", "visible": true, "width": "third" },
     { "id": "stats", "visible": true, "width": "half" }
+  ],
+  "friendsPreview": [
+    { "id": 9, "nickname": "testik123", "skinUrl": "/uploads/skins/skin-9-1790093457506-9203cec2.png", "since": "2026-11-01T01:32:51.000Z" }
+  ],
+  "photosPreview": [],
+  "audioPreview": [
+    { "id": 38, "title": "Pixel-Peeker-Polka-faster(chosic.com)", "artist": null, "coverUrl": "/api/audio/38/cover", "coverThumbUrl": "/api/audio/38/cover/thumb", "url": "/api/audio/38/file", "createdAt": "2026-10-10T01:57:00.000Z" }
+  ],
+  "statsUpdatedAt": "2026-10-10T02:06:09.000Z",
+  "featuredAchievements": [
+    { "id": 241, "title": "Who Needs Rockets?", "description": "Use a Wind Charge to launch yourself upward 8 blocks", "icon": "minecraft:wind_charge", "frame": "task", "createdAt": "2026-10-01T22:13:59.000Z" }
+  ],
+  "topRanks": [
+    { "category": "deaths", "value": 3, "rank": 1 },
+    { "category": "play_time", "value": 558601, "rank": 1 },
+    { "category": "jumps", "value": 1108, "rank": 3 }
   ]
 }
 ```
@@ -111,6 +128,22 @@ Sample (`AlexMilash`, trimmed):
 Results: `AlexMilash`, `alexmilash`, `ALEXMILASH`, `1` all `200` and the same
 profile; self `200` with `isOwn: true`; unknown nickname/numeric →
 `404 {"error":"Профиль не найден"}`; guest → `401`.
+
+Overview fields on `AlexMilash`: `friendsPreview` 1 item, `photosPreview` 0,
+`audioPreview` 5 items, `featuredAchievements` 6 (latest fallback — saved list is
+empty), `topRanks` 8, `statsUpdatedAt` `2026-10-10T02:06:09.000Z` (the exact max
+`updated_at` in `player_stats`). `topRanks` matched a direct SQL rank query
+(deaths/mob_kills/damage_dealt/play_time rank 1, blocks/walk/damage_taken rank 2,
+jumps rank 3).
+
+`e2e_runner` returns all six fields present: `friendsPreview: []`,
+`photosPreview: []`, `audioPreview: []`, `featuredAchievements: []`, `topRanks: []`,
+`statsUpdatedAt: null`. All emitted dates parsed as valid ISO 8601.
+
+Temporary fixtures (then deleted) verified the non-empty photo preview mapping and
+the saved featured order: a photo produced
+`{"url":"/uploads/photos/...","thumbUrl":"...","caption":"TEST caption","createdAt":"2026-11-02T06:13:20.000Z"}`,
+and `featured_achievements=[second,first]` returned achievements in that exact order.
 
 Friend state was verified with temporary fixtures: pending requester=viewer →
 `isOutgoingRequest: true`; requester=target → `isIncomingRequest: true`; accepted →

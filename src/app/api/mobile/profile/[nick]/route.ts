@@ -1,15 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  achievements,
   friends as friendsTable,
   nameHistory,
+  playerStats,
   playersOnline,
   userFrames,
   users,
 } from "@/lib/db/schema";
-import { countAudio, countFriends, countPhotos } from "@/lib/wallPreview";
+import {
+  countAudio,
+  countFriends,
+  countPhotos,
+  loadAudioPreview,
+  loadFriendPreview,
+  loadPhotoPreview,
+} from "@/lib/wallPreview";
+import { parseFeaturedAchievements } from "@/lib/profileCustomization";
 import {
   mobileProfileFields,
   type MobileProfile,
@@ -71,9 +81,30 @@ export async function GET(
     }
 
     const isOwn = target.id === viewerId;
+    const featuredIds = parseFeaturedAchievements(target.featuredAchievements);
+    const achievementFields = {
+      id: achievements.id,
+      title: achievements.title,
+      description: achievements.description,
+      icon: achievements.icon,
+      frame: achievements.frame,
+      createdAt: achievements.createdAt,
+    };
 
-    const [names, frames, onlineRow, friendCount, photoCount, audioCount, relationship] =
-      await Promise.all([
+    const [
+      names,
+      frames,
+      onlineRow,
+      friendCount,
+      photoCount,
+      audioCount,
+      relationship,
+      friendPreview,
+      photoPreview,
+      audioPreviewRows,
+      statRows,
+      featuredRows,
+    ] = await Promise.all([
         db
           .select()
           .from(nameHistory)
@@ -114,6 +145,36 @@ export async function GET(
                 )
               )
               .get(),
+        loadFriendPreview(target.id, 6),
+        loadPhotoPreview(target.id, 6),
+        loadAudioPreview(target.id, 5),
+        db
+          .select({
+            category: playerStats.category,
+            value: playerStats.value,
+            updatedAt: playerStats.updatedAt,
+          })
+          .from(playerStats)
+          .where(sql`lower(${playerStats.nickname}) = ${target.nickname.toLowerCase()}`)
+          .all(),
+        featuredIds.length > 0
+          ? db
+              .select(achievementFields)
+              .from(achievements)
+              .where(
+                and(
+                  eq(achievements.nickname, target.nickname),
+                  inArray(achievements.id, featuredIds)
+                )
+              )
+              .all()
+          : db
+              .select(achievementFields)
+              .from(achievements)
+              .where(eq(achievements.nickname, target.nickname))
+              .orderBy(desc(achievements.createdAt))
+              .limit(6)
+              .all(),
       ]);
 
     // История ников: текущий ник и повторы не показываем (как на сайте).
@@ -138,6 +199,77 @@ export async function GET(
       new Set(frames.map((frame) => frame.frameId))
     );
 
+    // Тот же расчёт, что на /profile/[nick]: максимум updated_at и места
+    // по категориям (только значения > 0, максимум 8 строк).
+    const statsUpdatedAt =
+      statRows.length > 0
+        ? new Date(
+            Math.max(...statRows.map((row) => row.updatedAt.getTime()))
+          ).toISOString()
+        : null;
+    const ranked = await Promise.all(
+      statRows
+        .filter((row) => row.value > 0)
+        .map(async (row) => {
+          const higher = await db
+            .select({ total: sql<number>`count(*)` })
+            .from(playerStats)
+            .where(
+              and(
+                eq(playerStats.category, row.category),
+                gt(playerStats.value, row.value)
+              )
+            )
+            .get();
+          return {
+            category: row.category,
+            value: row.value,
+            rank: (higher?.total ?? 0) + 1,
+          };
+        })
+    );
+    const topRanks = ranked.sort((a, b) => a.rank - b.rank).slice(0, 8);
+
+    // Закреплённые достижения идут в сохранённом порядке; если список пуст —
+    // последние 6, как в блоке «Достижения» на сайте.
+    const featuredAchievements = (
+      featuredIds.length > 0
+        ? [...featuredRows].sort(
+            (a, b) => featuredIds.indexOf(a.id) - featuredIds.indexOf(b.id)
+          )
+        : featuredRows
+    ).map((row) => ({
+      id: row.id,
+      title: row.title,
+      description: row.description ?? null,
+      icon: row.icon,
+      frame: row.frame,
+      createdAt: row.createdAt.toISOString(),
+    }));
+
+    const friendsPreview = friendPreview.map((friend) => ({
+      id: friend.id,
+      nickname: friend.nickname,
+      skinUrl: friend.skinUrl,
+      since: new Date(friend.since).toISOString(),
+    }));
+    const photosPreview = photoPreview.map((photo) => ({
+      id: photo.id,
+      url: photo.url,
+      thumbUrl: photo.thumbUrl,
+      caption: photo.caption,
+      createdAt: new Date(photo.createdAt).toISOString(),
+    }));
+    const audioPreview = audioPreviewRows.map((track) => ({
+      id: track.id,
+      title: track.title,
+      artist: track.artist,
+      coverUrl: track.coverUrl,
+      coverThumbUrl: track.coverThumbUrl,
+      url: track.url,
+      createdAt: new Date(track.createdAt).toISOString(),
+    }));
+
     const { profileLayout, ...profileHeader } = profileFields;
     const payload: MobileProfile = {
       id: target.id,
@@ -158,6 +290,12 @@ export async function GET(
         audio: audioCount,
       },
       layout: profileLayout,
+      friendsPreview,
+      photosPreview,
+      audioPreview,
+      statsUpdatedAt,
+      featuredAchievements,
+      topRanks,
     };
 
     return NextResponse.json(payload, {

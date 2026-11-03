@@ -100,7 +100,24 @@ as `users.id`. Unknown profile → `404`.
   "isIncomingRequest": false,
   "isOutgoingRequest": false,
   "counts": { "friends": 12, "photos": 34, "audio": 5 },
-  "layout": [{ "id": "stats", "visible": true, "width": "full" }]
+  "layout": [{ "id": "stats", "visible": true, "width": "full" }],
+  "friendsPreview": [
+    { "id": 9, "nickname": "testik123", "skinUrl": "/uploads/skins/skin-9.png", "since": "2026-11-01T01:32:51.000Z" }
+  ],
+  "photosPreview": [
+    { "id": 18, "url": "/uploads/photos/photo.png", "thumbUrl": "/uploads/photos/photo.png", "caption": null, "createdAt": "2026-11-02T06:13:20.000Z" }
+  ],
+  "audioPreview": [
+    { "id": 38, "title": "Track", "artist": null, "coverUrl": "/api/audio/38/cover", "coverThumbUrl": "/api/audio/38/cover/thumb", "url": "/api/audio/38/file", "createdAt": "2026-10-10T01:57:00.000Z" }
+  ],
+  "statsUpdatedAt": "2026-10-10T02:06:09.000Z",
+  "featuredAchievements": [
+    { "id": 241, "title": "Who Needs Rockets?", "description": "…", "icon": "minecraft:wind_charge", "frame": "task", "createdAt": "2026-10-01T22:13:59.000Z" }
+  ],
+  "topRanks": [
+    { "category": "play_time", "value": 558601, "rank": 1 },
+    { "category": "jumps", "value": 1108, "rank": 3 }
+  ]
 }
 ```
 
@@ -108,6 +125,23 @@ as `users.id`. Unknown profile → `404`.
 `isOutgoingRequest` means the viewer sent it. Both are `false` when already friends
 or unrelated. `layout` is the normalized profile block layout (`profileLayout` is
 not repeated in this response).
+
+Overview blocks:
+
+- `friendsPreview` — up to 6 accepted friends, newest first, same as
+  `loadFriendPreview(target.id, 6)`; `since` is ISO.
+- `photosPreview` — up to 6 latest photos, same as `loadPhotoPreview(target.id, 6)`;
+  `createdAt` is ISO.
+- `audioPreview` — up to 5 latest tracks, same as `loadAudioPreview(target.id, 5)`;
+  `createdAt` is ISO.
+- `statsUpdatedAt` — max `player_stats.updated_at` for the profile, ISO or `null`.
+- `featuredAchievements` — saved `featured_achievements` ids in saved order, or the
+  latest 6 if none are saved; `createdAt` is ISO.
+- `topRanks` — categories with `value > 0`; rank is `count(players with higher
+  value) + 1`; sorted by rank, max 8 rows.
+
+All six fields are always present. Empty accounts get `[]` / `null`, never a
+missing property.
 
 ## 3. `GET /api/mobile/stats?sort=play_time`
 
