@@ -149,6 +149,53 @@ Friend state was verified with temporary fixtures: pending requester=viewer →
 `isOutgoingRequest: true`; requester=target → `isIncomingRequest: true`; accepted →
 `isFriend: true`; fixture deleted afterwards.
 
+## 2a. `GET /api/mobile/profile/[nick]/friends`
+
+Status: **works**. Auth required; same nickname/numeric-id lookup and `401`/`404`
+rules as the profile endpoint. `incoming`/`outgoing` are populated only for the
+viewer's own profile. All arrays are present; order is newest first
+(`friends.created_at DESC, id DESC`).
+
+```bash
+curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/AlexMilash/friends | python3 -m json.tool
+curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/e2e_runner/friends | python3 -m json.tool
+curl -s -b /tmp/ac.cookies http://127.0.0.1:3001/api/mobile/profile/1/friends | python3 -m json.tool
+```
+
+Sample (`AlexMilash`):
+
+```json
+{
+  "accepted": [
+    {
+      "id": 9,
+      "nickname": "testik123",
+      "skinUrl": "/uploads/skins/skin-9-1790093457506-9203cec2.png",
+      "since": "2026-11-01T01:32:51.000Z"
+    }
+  ],
+  "incoming": [],
+  "outgoing": [],
+  "isOwn": false
+}
+```
+
+Results:
+
+- `AlexMilash` → **200**, `accepted` 1, `incoming` 0, `outgoing` 0,
+  `isOwn: false`.
+- `1` and `alexmilash` → same as `AlexMilash` (numeric-id and case-insensitive
+  lookup).
+- `e2e_runner` → **200**, `accepted: []`, `incoming: []`, `outgoing: []`,
+  `isOwn: true`.
+- Guest → **401** `{"error":"Необходима авторизация"}`.
+- Unknown nickname → **404** `{"error":"Профиль не найден"}`.
+- Headers: `cache-control: private, no-store`, `content-type: application/json`.
+- Temporary fixtures (then deleted) verified semantics: own profile returned one
+  accepted, one incoming and one outgoing entry; a pending relationship on another
+  profile still produced empty `incoming`/`outgoing`. All `since` values parsed as
+  ISO 8601.
+
 ## 3. `GET /api/mobile/stats?sort=play_time`
 
 Status: **works**, public.

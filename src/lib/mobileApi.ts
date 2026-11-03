@@ -238,6 +238,20 @@ export interface MobileTopRank {
   rank: number;
 }
 
+export interface MobileFriendEntry {
+  id: number;
+  nickname: string;
+  skinUrl: string | null;
+  since: string;
+}
+
+export interface MobileProfileFriends {
+  accepted: MobileFriendEntry[];
+  incoming: MobileFriendEntry[];
+  outgoing: MobileFriendEntry[];
+  isOwn: boolean;
+}
+
 export interface MobileProfile extends Omit<MobileProfileFields, "profileLayout"> {
   id: number;
   nickname: string;

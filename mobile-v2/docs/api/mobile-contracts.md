@@ -143,6 +143,38 @@ Overview blocks:
 All six fields are always present. Empty accounts get `[]` / `null`, never a
 missing property.
 
+## 2a. `GET /api/mobile/profile/[nick]/friends`
+
+Auth required. Profile lookup, `401` and `404` behaviour are the same as
+`GET /api/mobile/profile/[nick]`. `nick` may be a nickname (case-insensitive) or a
+numeric user id.
+
+```json
+{
+  "accepted": [
+    {
+      "id": 9,
+      "nickname": "testik123",
+      "skinUrl": "/uploads/skins/skin-9.png",
+      "since": "2026-11-01T01:32:51.000Z"
+    }
+  ],
+  "incoming": [],
+  "outgoing": [],
+  "isOwn": false
+}
+```
+
+- `accepted` — all accepted friends of the profile (both sides of the pair),
+  first nickname/head, `since` = `friends.created_at` ISO.
+- `incoming` / `outgoing` — only for the viewer's own profile (`isOwn: true`):
+  pending relationships where `requesterId` belongs to the other side / to the
+  profile owner. For other profiles both arrays are always empty.
+- All three arrays are always present.
+- Order is newest first by `friends.created_at`, then id. This differs from
+  `GET /api/friends`, which returns oldest first; the classification rules are the
+  same.
+
 ## 3. `GET /api/mobile/stats?sort=play_time`
 
 Public (no session needed). `sort` must be one of the category keys; unknown or

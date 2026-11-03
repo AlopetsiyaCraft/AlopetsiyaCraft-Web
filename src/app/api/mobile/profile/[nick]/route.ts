@@ -9,7 +9,6 @@ import {
   playerStats,
   playersOnline,
   userFrames,
-  users,
 } from "@/lib/db/schema";
 import {
   countAudio,
@@ -20,6 +19,7 @@ import {
   loadPhotoPreview,
 } from "@/lib/wallPreview";
 import { parseFeaturedAchievements } from "@/lib/profileCustomization";
+import { findMobileProfile } from "@/lib/mobileProfileLookup";
 import {
   mobileProfileFields,
   type MobileProfile,
@@ -33,15 +33,6 @@ import {
  * id, ровно как в layout профиля). Отдаёт шапку профиля, кастомизацию,
  * историю ников, онлайн, счётчики и состояние дружбы с текущим зрителем.
  */
-
-/** Безопасно декодирует ник из URL (например, %D0%90 → А). */
-function safeDecodeNick(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
 
 export async function GET(
   _request: NextRequest,
@@ -58,24 +49,7 @@ export async function GET(
     }
 
     const { nick } = await params;
-    const lookup = safeDecodeNick(nick).trim();
-    if (!lookup) {
-      return NextResponse.json({ error: "Профиль не найден" }, { status: 404 });
-    }
-
-    // Сначала ник (без учёта регистра), затем числовой id — как на сайте.
-    let target = await db
-      .select()
-      .from(users)
-      .where(sql`lower(${users.nickname}) = ${lookup.toLowerCase()}`)
-      .get();
-    if (!target && /^\d+$/.test(lookup)) {
-      target = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, Number.parseInt(lookup, 10)))
-        .get();
-    }
+    const target = await findMobileProfile(nick);
     if (!target) {
       return NextResponse.json({ error: "Профиль не найден" }, { status: 404 });
     }
