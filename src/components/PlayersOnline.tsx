@@ -49,8 +49,20 @@ export default function PlayersOnline() {
     // первичная загрузка и поллинг — побочный эффект, setState внутри fetchPlayers()
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPlayers();
-    const interval = setInterval(fetchPlayers, 10000);
-    return () => clearInterval(interval);
+
+    function onVisible() {
+      if (document.visibilityState === "visible") fetchPlayers();
+    }
+
+    const interval = setInterval(fetchPlayers, 5000);
+    window.addEventListener("focus", fetchPlayers);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", fetchPlayers);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   const onlineCount = players.filter((p) => p.status !== "offline").length;

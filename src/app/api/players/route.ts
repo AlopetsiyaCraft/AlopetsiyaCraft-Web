@@ -6,7 +6,7 @@ import { SYSTEM_NICKNAME } from "@/lib/chatSystem";
 
 export async function GET() {
   try {
-    const SITE_ONLINE_THRESHOLD_MS = 30 * 1000;
+    const SITE_ONLINE_THRESHOLD_MS = 20 * 1000;
     const now = new Date();
 
     const allUsers = await db

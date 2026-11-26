@@ -1,4 +1,5 @@
 import MapFrame from "./MapFrame";
+import BlueMapLink from "./BlueMapLink";
 
 // Адрес веб-сервера BlueMap. По умолчанию мод слушает 127.0.0.1:8100;
 // при желании можно переопределить в .env.local: BLUEMAP_URL=http://host:порт
@@ -59,9 +60,12 @@ export default async function BlueMapSection({ showTitle = true }: { showTitle?:
               <span className="h-1.5 w-1.5 bg-[var(--mc-green-light)]" aria-hidden />
               Онлайн-карта
             </span>
-            <a href={BLUEMAP_URL} target="_blank" rel="noreferrer" className="hover:text-[var(--mc-green-light)]">
+            <BlueMapLink
+              href={`${BLUEMAP_URL}/`}
+              className="hover:text-[var(--mc-green-light)]"
+            >
               Открыть отдельно ↗
-            </a>
+            </BlueMapLink>
           </div>
         )}
       </div>

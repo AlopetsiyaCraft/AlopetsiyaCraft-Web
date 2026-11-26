@@ -16,8 +16,22 @@ export default function Heartbeat() {
     }
 
     sendHeartbeat();
-    const interval = setInterval(sendHeartbeat, 20000);
-    return () => clearInterval(interval);
+
+    // Фоновые вкладки браузер тормозит до одного тика в минуту. Поэтому
+    // при возврате на вкладку шлём heartbeat сразу, не дожидаясь таймера.
+    function onVisible() {
+      if (document.visibilityState === "visible") sendHeartbeat();
+    }
+
+    const interval = setInterval(sendHeartbeat, 15000);
+    window.addEventListener("focus", sendHeartbeat);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", sendHeartbeat);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [session]);
 
   return null;
