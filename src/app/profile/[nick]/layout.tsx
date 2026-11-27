@@ -13,12 +13,12 @@ import ProfileHeaderGate from "@/components/ProfileHeaderGate";
 import {
   SOCIAL_KEYS,
   SOCIAL_LABELS,
-  nickColorValue,
   parseSocials,
   profileBackgroundStyle,
   profileFrameStyle,
   socialHref,
 } from "@/lib/profileCustomization";
+import { nickStyleCss, titleStyleCss } from "@/lib/cosmetics";
 
 /** Безопасно декодирует ник из URL (например, %D0%90 → А). */
 function safeDecodeNick(value: string): string {
@@ -110,7 +110,7 @@ export default async function ProfileLayout({
   });
   const isOwn = target.id === me.id;
   const socials = parseSocials(target.socials);
-  const nickColor = nickColorValue(target.nickColor);
+  const nickStyle = nickStyleCss(target.nickStyle, target.nickColor);
   const unlockedFrameIds = new Set(frames.map((f) => f.frameId));
   const activeFrame =
     target.profileFrame && unlockedFrameIds.has(target.profileFrame)
@@ -168,10 +168,15 @@ export default async function ProfileLayout({
 
               <div className="min-w-0 flex-1 sm:pt-2">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <h1
-                    className="mc-title text-2xl sm:text-3xl"
-                    style={nickColor ? { color: nickColor } : undefined}
-                  >
+                  {target.title && (
+                    <span
+                      className="mc-chip text-[0.65rem] text-[var(--mc-gold)]"
+                      style={titleStyleCss(target.titlePayload)}
+                    >
+                      [{target.title}]
+                    </span>
+                  )}
+                  <h1 className="mc-title text-2xl sm:text-3xl" style={nickStyle}>
                     {target.nickname}
                   </h1>
                   <NameHistoryBadge names={previousNames} />

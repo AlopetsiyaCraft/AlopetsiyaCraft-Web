@@ -20,6 +20,9 @@ export interface ChatEvent {
   createdAt: string;
   skinUrl: string | null;
   nickColor: string | null;
+  nickStyle: string | null;
+  title: string | null;
+  titlePayload: string | null;
   frame: string | null;
 }
 

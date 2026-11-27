@@ -25,6 +25,9 @@ export async function GET(request: NextRequest) {
         replyToId: chatLogs.replyToId,
         skinUrl: users.skinUrl,
         nickColor: users.nickColor,
+        nickStyle: users.nickStyle,
+        title: users.title,
+        titlePayload: users.titlePayload,
         frame: users.profileFrame,
       })
       .from(chatLogs)
@@ -177,6 +180,9 @@ export async function POST(request: NextRequest) {
         .select({
           skinUrl: users.skinUrl,
           nickColor: users.nickColor,
+          nickStyle: users.nickStyle,
+          title: users.title,
+          titlePayload: users.titlePayload,
           frame: users.profileFrame,
         })
         .from(users)
@@ -190,6 +196,9 @@ export async function POST(request: NextRequest) {
         createdAt: result.createdAt.toISOString(),
         skinUrl: profile?.skinUrl ?? null,
         nickColor: profile?.nickColor ?? null,
+        nickStyle: profile?.nickStyle ?? null,
+        title: profile?.title ?? null,
+        titlePayload: profile?.titlePayload ?? null,
         frame: profile?.frame ?? null,
       });
     } catch (error) {

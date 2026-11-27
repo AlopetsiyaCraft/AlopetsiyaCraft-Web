@@ -67,6 +67,14 @@ export const users = sqliteTable("users", {
   nameChangeCredits: integer("name_change_credits").notNull().default(0),
   // Кастомизация профиля (редактируется в настройках).
   nickColor: text("nick_color"),
+  /** JSON {style:"solid"|"gradient", colors:[...]} — купленный ник-эффект. */
+  nickStyle: text("nick_style"),
+  /** Активный титул: обычный текст для сайта. */
+  title: text("title"),
+  /** Строка для Fen's RPG Titles (legacy &-цвета). */
+  titleGame: text("title_game"),
+  /** JSON {style, colors, titleGame} — оформление титула. */
+  titlePayload: text("title_payload"),
   profileBg: text("profile_bg"),
   profileBgImage: text("profile_bg_image"),
   profileBgUnlocked: integer("profile_bg_unlocked", { mode: "boolean" })
@@ -260,6 +268,37 @@ export const userFrames = sqliteTable(
   },
   (t) => ({
     userFrame: uniqueIndex("uq_user_frames_user_frame").on(t.userId, t.frameId),
+  })
+);
+
+/**
+ * Купленная косметика: титулы и ник-эффекты. Один предмет из магазина
+ * выдаётся один раз (unique user+kind+key), игрок выбирает активный.
+ */
+export const userCosmetics = sqliteTable(
+  "user_cosmetics",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    kind: text("kind", { enum: ["title", "nick_effect"] }).notNull(),
+    /** Стабильный ключ: slug товара или текст титула для приза из кейса. */
+    cosmeticKey: text("cosmetic_key").notNull(),
+    productId: integer("product_id").references(() => shopProducts.id),
+    payload: text("payload").notNull().default("{}"),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => ({
+    userCosmetic: uniqueIndex("uq_user_cosmetics_user_kind_key").on(
+      t.userId,
+      t.kind,
+      t.cosmeticKey
+    ),
+    userKind: index("idx_user_cosmetics_user_kind").on(t.userId, t.kind),
   })
 );
 

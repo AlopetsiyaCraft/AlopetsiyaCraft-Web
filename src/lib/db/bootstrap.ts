@@ -35,6 +35,10 @@ export const bootstrapSql = `
     chips INTEGER NOT NULL DEFAULT 0,
     name_change_credits INTEGER NOT NULL DEFAULT 0,
     nick_color TEXT,
+    nick_style TEXT,
+    title TEXT,
+    title_game TEXT,
+    title_payload TEXT,
     profile_bg TEXT,
     profile_bg_image TEXT,
     profile_bg_unlocked INTEGER NOT NULL DEFAULT 0,
@@ -123,6 +127,19 @@ export const bootstrapSql = `
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     UNIQUE(user_id, frame_id)
   );
+
+  CREATE TABLE IF NOT EXISTS user_cosmetics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL,
+    cosmetic_key TEXT NOT NULL,
+    product_id INTEGER REFERENCES shop_products(id),
+    payload TEXT NOT NULL DEFAULT '{}',
+    is_active INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    UNIQUE(user_id, kind, cosmetic_key)
+  );
+  CREATE INDEX IF NOT EXISTS idx_user_cosmetics_user_kind ON user_cosmetics(user_id, kind);
 
   CREATE TABLE IF NOT EXISTS seasons (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -586,6 +603,10 @@ export async function initDatabase() {
   // legacy: кастомизация профиля (цвета, соцсети, витрина)
   for (const ddl of [
     `ALTER TABLE users ADD COLUMN nick_color TEXT`,
+    `ALTER TABLE users ADD COLUMN nick_style TEXT`,
+    `ALTER TABLE users ADD COLUMN title TEXT`,
+    `ALTER TABLE users ADD COLUMN title_game TEXT`,
+    `ALTER TABLE users ADD COLUMN title_payload TEXT`,
     `ALTER TABLE users ADD COLUMN profile_bg TEXT`,
     `ALTER TABLE users ADD COLUMN profile_bg_image TEXT`,
     `ALTER TABLE users ADD COLUMN profile_bg_unlocked INTEGER NOT NULL DEFAULT 0`,

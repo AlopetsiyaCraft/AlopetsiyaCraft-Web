@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
-  NICK_COLORS,
   PROFILE_BACKGROUNDS,
   PROFILE_FRAMES,
   SOCIAL_KEYS,
   SOCIAL_LABELS,
-  nickColorValue,
   profileBackgroundStyle,
   profileFrameStyle,
   type SocialKey,
@@ -39,7 +37,6 @@ function normalizedSocials(input: Partial<Record<SocialKey, string>>) {
 }
 
 export default function ProfileCustomizationForm({
-  initialNickColor,
   initialProfileBg,
   initialProfileFrame,
   initialBgImage,
@@ -49,7 +46,6 @@ export default function ProfileCustomizationForm({
   initialFeatured,
   achievements,
 }: {
-  initialNickColor: string;
   initialProfileBg: string;
   initialProfileFrame: string;
   initialBgImage: string;
@@ -63,7 +59,6 @@ export default function ProfileCustomizationForm({
   const initialFrameValue = unlockedFrames.includes(initialProfileFrame)
     ? initialProfileFrame
     : "";
-  const [nickColor, setNickColor] = useState(initialNickColor);
   const [profileBg, setProfileBg] = useState(initialProfileBg);
   const [profileFrame, setProfileFrame] = useState(initialFrameValue);
   const [socials, setSocials] = useState<Partial<Record<SocialKey, string>>>(initialSocials);
@@ -77,20 +72,17 @@ export default function ProfileCustomizationForm({
   const [message, setMessage] = useState<string | null>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
 
-  const colorPickerValue = nickColorValue(nickColor) ?? "#7dbb52";
   const availableFrames = PROFILE_FRAMES.filter(
     (frame) => frame.id === "none" || unlockedFrames.includes(frame.id)
   );
 
   const initialSnapshot = JSON.stringify({
-    nickColor: initialNickColor,
     profileBg: initialProfileBg,
     profileFrame: initialFrameValue,
     socials: normalizedSocials(initialSocials),
     featured: initialFeatured,
   });
   const currentSnapshot = JSON.stringify({
-    nickColor,
     profileBg,
     profileFrame,
     socials: normalizedSocials(socials),
@@ -161,7 +153,6 @@ export default function ProfileCustomizationForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nickColor,
           profileBg,
           profileFrame,
           socials,
@@ -186,40 +177,6 @@ export default function ProfileCustomizationForm({
         <h2 className="min-w-0 flex-1">Оформление профиля</h2>
       </div>
       <form onSubmit={save} className="flex flex-col gap-6 p-6">
-        <section>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">Цвет ника</h3>
-          <div className="flex flex-wrap items-center gap-2">
-            {NICK_COLORS.map((color) => (
-              <button
-                key={color.id}
-                type="button"
-                onClick={() => setNickColor(color.id === "default" ? "" : color.id)}
-                className={`flex items-center gap-2 border-2 px-2.5 py-1.5 text-xs transition-colors ${
-                  nickColor === color.id || (color.id === "default" && !nickColor)
-                    ? "border-black bg-[var(--mc-green)] text-[#0f1a08]"
-                    : "border-black bg-[var(--bg)] text-[var(--text-secondary)] hover:bg-[var(--hover)]"
-                }`}
-              >
-                <span
-                  className="h-3 w-3 border border-black"
-                  style={{ backgroundColor: color.color || "var(--text)" }}
-                />
-                {color.label}
-              </button>
-            ))}
-            <label className="flex items-center gap-2 border-2 border-black bg-[var(--bg)] px-2 py-1 text-xs text-[var(--text-muted)]">
-              Свой
-              <input
-                type="color"
-                value={colorPickerValue}
-                onChange={(e) => setNickColor(e.target.value)}
-                className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0"
-                aria-label="Свой цвет ника"
-              />
-            </label>
-          </div>
-        </section>
-
         <section>
           <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.1em]">Фон профиля</h3>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">

@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { achievements, userFrames, users } from "@/lib/db/schema";
 import {
-  NICK_COLORS,
   PROFILE_BACKGROUNDS,
   PROFILE_FRAMES,
   SOCIAL_KEYS,
@@ -16,7 +15,8 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 /**
  * POST /api/user/profile — сохранить кастомизацию профиля.
- * Статус, цвет ника, фон, рамка, соцсети и до 3 закреплённых достижений.
+ * Фон, рамка, соцсети и до 3 закреплённых достижений. Цвет ника теперь
+ * выдаётся только купленным ник-эффектом (см. /api/user/cosmetics).
  */
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -35,15 +35,6 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null);
-
-  const nickColorRaw = typeof body?.nickColor === "string" ? body.nickColor.trim() : "";
-  const nickColorOk =
-    nickColorRaw === "" ||
-    NICK_COLORS.some((c) => c.id === nickColorRaw) ||
-    HEX_RE.test(nickColorRaw);
-  if (!nickColorOk) {
-    return NextResponse.json({ error: "Некорректный цвет ника" }, { status: 400 });
-  }
 
   const profileBgRaw = typeof body?.profileBg === "string" ? body.profileBg.trim() : "";
   const profileBgOk =
@@ -131,7 +122,6 @@ export async function POST(request: NextRequest) {
   await db
     .update(users)
     .set({
-      nickColor: nickColorRaw || null,
       profileBg: profileBgRaw || null,
       // Выбор пресета заменяет загруженную картинку; если пресет не выбран,
       // свой фон остаётся как есть.
@@ -146,7 +136,6 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     message: "Профиль сохранён",
     profile: {
-      nickColor: nickColorRaw,
       profileBg: profileBgRaw,
       profileFrame: profileFrameValue ?? "",
       socials,

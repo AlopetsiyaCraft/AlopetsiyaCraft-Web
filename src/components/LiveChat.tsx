@@ -6,7 +6,8 @@ import { useChatDock } from "@/lib/chat-dock";
 import { SYSTEM_NICKNAME } from "@/lib/chatSystem";
 import PlayerHead from "@/components/mc/PlayerHead";
 import Linkify from "@/components/mc/Linkify";
-import { nickColorValue, profileFrameStyle } from "@/lib/profileCustomization";
+import { profileFrameStyle } from "@/lib/profileCustomization";
+import { nickStyleCss, titleStyleCss } from "@/lib/cosmetics";
 
 /** Обработчики для шапки чата в режиме «перетаскиваемого окна» (передаёт FloatingChat). */
 export interface HeaderDragProps {
@@ -23,6 +24,9 @@ interface ChatMessage {
   createdAt: string;
   skinUrl: string | null;
   nickColor: string | null;
+  nickStyle: string | null;
+  title: string | null;
+  titlePayload: string | null;
   frame: string | null;
 }
 
@@ -255,13 +259,23 @@ export default function LiveChat({
                         {msg.nickname}
                       </span>
                     ) : (
-                      <Link
-                        href={`/profile/${encodeURIComponent(msg.nickname)}`}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--mc-green-light)] hover:underline"
-                        style={{ color: nickColorValue(msg.nickColor) ?? undefined }}
-                      >
-                        {msg.nickname}
-                      </Link>
+                      <>
+                        {msg.title && (
+                          <span
+                            className="text-xs font-bold uppercase tracking-wider"
+                            style={titleStyleCss(msg.titlePayload)}
+                          >
+                            [{msg.title}]
+                          </span>
+                        )}
+                        <Link
+                          href={`/profile/${encodeURIComponent(msg.nickname)}`}
+                          className="text-xs font-bold uppercase tracking-wider text-[var(--mc-green-light)] hover:underline"
+                          style={nickStyleCss(msg.nickStyle, msg.nickColor)}
+                        >
+                          {msg.nickname}
+                        </Link>
+                      </>
                     )}
                     <span className="font-mono text-[10px] text-[var(--text-muted)]">
                       {formatTime(msg.createdAt)}

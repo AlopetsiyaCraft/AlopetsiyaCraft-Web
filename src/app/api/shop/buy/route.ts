@@ -5,11 +5,17 @@ import { db } from "@/lib/db";
 import {
   shopOrders,
   shopProducts,
+  userCosmetics,
   userFrames,
   users,
   walletLedger,
 } from "@/lib/db/schema";
 import { PROFILE_FRAMES } from "@/lib/profileCustomization";
+import {
+  parseCosmeticPayload,
+  sanitizeTitle,
+  titleGameString,
+} from "@/lib/cosmetics";
 
 function parsePayload(raw: string): Record<string, unknown> {
   try {
@@ -145,7 +151,23 @@ export async function POST(request: NextRequest) {
 
   const payload = parsePayload(product.payload);
   const frameId = typeof payload.frame === "string" ? payload.frame : null;
-  const instant = ["frame", "profile_bg", "case", "name_change"].includes(product.kind);
+  const instant = [
+    "frame",
+    "profile_bg",
+    "case",
+    "name_change",
+    "title",
+    "nick_effect",
+  ].includes(product.kind);
+
+  const titlePayload = parseCosmeticPayload(product.payload);
+  const titleText =
+    product.kind === "title"
+      ? sanitizeTitle(titlePayload.title ?? "")
+      : "";
+  const titleGame = titleText ? titleGameString(titleText, titlePayload) : "";
+  const nickPayload = parseCosmeticPayload(product.payload);
+  const nickColors = nickPayload.colors ?? [];
 
   if (product.kind === "frame") {
     if (!frameId || !PROFILE_FRAMES.some((f) => f.id === frameId && f.id !== "none")) {
@@ -162,6 +184,32 @@ export async function POST(request: NextRequest) {
   }
   if (product.kind === "profile_bg" && me.profileBgUnlocked) {
     return NextResponse.json({ error: "Свой фон уже куплен" }, { status: 409 });
+  }
+  if (product.kind === "title") {
+    if (!titleText) {
+      return NextResponse.json({ error: "У товара не задан текст титула" }, { status: 400 });
+    }
+  }
+  if (product.kind === "nick_effect") {
+    if (nickColors.length === 0) {
+      return NextResponse.json({ error: "У ник-эффекта не заданы цвета" }, { status: 400 });
+    }
+  }
+  if (product.kind === "title" || product.kind === "nick_effect") {
+    const owned = await db
+      .select({ id: userCosmetics.id })
+      .from(userCosmetics)
+      .where(
+        and(
+          eq(userCosmetics.userId, userId),
+          eq(userCosmetics.kind, product.kind),
+          eq(userCosmetics.cosmeticKey, product.slug)
+        )
+      )
+      .get();
+    if (owned) {
+      return NextResponse.json({ error: "Этот предмет уже куплен" }, { status: 409 });
+    }
   }
 
   // Кейс: приз выбираем до списания, чтобы не списать за пустой кейс.
@@ -280,6 +328,67 @@ export async function POST(request: NextRequest) {
         .where(eq(users.id, userId))
         .run();
       bgUnlockedNow = true;
+    } else if (product.kind === "title") {
+      const storedPayload = JSON.stringify({
+        ...titlePayload,
+        title: titleText,
+        titleGame,
+      });
+      await db
+        .update(userCosmetics)
+        .set({ isActive: false })
+        .where(
+          and(eq(userCosmetics.userId, userId), eq(userCosmetics.kind, "title"))
+        )
+        .run();
+      await db
+        .insert(userCosmetics)
+        .values({
+          userId,
+          kind: "title",
+          cosmeticKey: product.slug,
+          productId: product.id,
+          payload: storedPayload,
+          isActive: true,
+        })
+        .run();
+      await db
+        .update(users)
+        .set({
+          title: titleText,
+          titleGame,
+          titlePayload: storedPayload,
+        })
+        .where(eq(users.id, userId))
+        .run();
+    } else if (product.kind === "nick_effect") {
+      const storedPayload = JSON.stringify(nickPayload);
+      await db
+        .update(userCosmetics)
+        .set({ isActive: false })
+        .where(
+          and(
+            eq(userCosmetics.userId, userId),
+            eq(userCosmetics.kind, "nick_effect")
+          )
+        )
+        .run();
+      await db
+        .insert(userCosmetics)
+        .values({
+          userId,
+          kind: "nick_effect",
+          cosmeticKey: product.slug,
+          productId: product.id,
+          payload: storedPayload,
+          isActive: true,
+        })
+        .run();
+      await db
+        .update(users)
+        .set({ nickStyle: storedPayload, nickColor: null })
+        .where(eq(users.id, userId))
+        .run();
     } else if (product.kind === "name_change" && nameChangeAmount > 0) {
       await db
         .update(users)

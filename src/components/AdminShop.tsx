@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import CosmeticPayloadEditor from "@/components/admin/CosmeticPayloadEditor";
+import { buildNickPayload, buildTitlePayload } from "@/lib/cosmetics";
 
 export interface AdminProduct {
   id: number;
@@ -76,10 +78,20 @@ const EMPTY_FORM = {
   icon: "🎁",
   priceBld: "50",
   kind: "title",
-  payload: "{}",
+  payload: JSON.stringify(buildTitlePayload("Легенда", "solid", ["#f2c94c"])),
   sortOrder: "100",
   maxPerUser: "",
 };
+
+function defaultPayloadForKind(kind: string): string {
+  if (kind === "title") {
+    return JSON.stringify(buildTitlePayload("Легенда", "solid", ["#f2c94c"]));
+  }
+  if (kind === "nick_effect") {
+    return JSON.stringify(buildNickPayload("gradient", ["#5d9c3c", "#f2c94c"]));
+  }
+  return "{}";
+}
 
 export default function AdminShop({
   initialProducts,
@@ -92,6 +104,8 @@ export default function AdminShop({
   const [products, setProducts] = useState(initialProducts);
   const [orders, setOrders] = useState(initialOrders);
   const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formVersion, setFormVersion] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -124,26 +138,61 @@ export default function AdminShop({
     }
   }
 
+  function startEdit(product: AdminProduct) {
+    setEditingId(product.id);
+    setFormVersion((v) => v + 1);
+    setForm({
+      title: product.title,
+      slug: product.slug,
+      description: product.description,
+      category: product.category,
+      icon: product.icon,
+      priceBld: String(product.priceBld),
+      kind: product.kind,
+      payload: product.payload,
+      sortOrder: String(product.sortOrder),
+      maxPerUser: product.maxPerUser == null ? "" : String(product.maxPerUser),
+    });
+    setError(null);
+    setMessage(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setForm({ ...EMPTY_FORM });
+    setFormVersion((v) => v + 1);
+  }
+
   async function createProduct(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy("create");
     setError(null);
     setMessage(null);
     try {
+      const body = {
+        ...form,
+        priceBld: Number(form.priceBld),
+        sortOrder: Number(form.sortOrder),
+        maxPerUser: form.maxPerUser === "" ? null : Number(form.maxPerUser),
+      };
       const res = await fetch("/api/admin/shop/products", {
-        method: "POST",
+        method: editingId == null ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          priceBld: Number(form.priceBld),
-          sortOrder: Number(form.sortOrder),
-          maxPerUser: form.maxPerUser === "" ? null : Number(form.maxPerUser),
-        }),
+        body: JSON.stringify(
+          editingId == null ? body : { id: editingId, ...body }
+        ),
       });
       const data = (await res.json()) as { error?: string; id?: number };
-      if (!res.ok) throw new Error(data.error || "Не удалось создать товар");
-      setMessage(`Товар создан (id ${data.id})`);
-      setForm({ ...EMPTY_FORM });
+      if (!res.ok) {
+        throw new Error(
+          data.error || (editingId == null ? "Не удалось создать товар" : "Не удалось сохранить товар")
+        );
+      }
+      setMessage(
+        editingId == null ? `Товар создан (id ${data.id})` : "Товар сохранён"
+      );
+      resetForm();
       router.refresh();
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : "Ошибка");
@@ -262,18 +311,27 @@ export default function AdminShop({
                     {product.maxPerUser ?? "—"}
                   </td>
                   <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => void patchProduct(product.id, { isActive: !product.isActive })}
-                      disabled={busy === `product-${product.id}`}
-                      className={`mc-chip text-[0.6rem] ${
-                        product.isActive
-                          ? "text-[var(--mc-green-light)]"
-                          : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      {product.isActive ? "В продаже" : "Скрыт"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void patchProduct(product.id, { isActive: !product.isActive })}
+                        disabled={busy === `product-${product.id}`}
+                        className={`mc-chip text-[0.6rem] ${
+                          product.isActive
+                            ? "text-[var(--mc-green-light)]"
+                            : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {product.isActive ? "В продаже" : "Скрыт"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(product)}
+                        className="mc-btn px-2 py-1 text-[0.6rem]"
+                      >
+                        Изменить
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -283,7 +341,9 @@ export default function AdminShop({
       </section>
 
       <section className="mc-panel overflow-hidden">
-        <div className="mc-head">Новый товар</div>
+        <div className="mc-head">
+          {editingId == null ? "Новый товар" : "Редактирование товара"}
+        </div>
         <form onSubmit={createProduct} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             Название
@@ -320,7 +380,15 @@ export default function AdminShop({
             Тип выдачи
             <select
               value={form.kind}
-              onChange={(e) => setField("kind", e.target.value)}
+              onChange={(e) => {
+                const kind = e.target.value;
+                setForm((prev) => ({
+                  ...prev,
+                  kind,
+                  payload: defaultPayloadForKind(kind),
+                }));
+                setFormVersion((v) => v + 1);
+              }}
               className="mc-input"
             >
               {KINDS.map(([key, label]) => (
@@ -374,23 +442,48 @@ export default function AdminShop({
               className="mc-input"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)] sm:col-span-2">
-            payload (JSON для мода)
-            <textarea
-              value={form.payload}
-              onChange={(e) => setField("payload", e.target.value)}
-              rows={3}
-              className="mc-input font-mono text-xs"
-            />
-          </label>
-          <div className="sm:col-span-2">
+          {form.kind === "title" || form.kind === "nick_effect" ? (
+            <div className="flex flex-col gap-1 text-xs text-[var(--text-muted)] sm:col-span-2">
+              Оформление
+              <CosmeticPayloadEditor
+                key={formVersion}
+                kind={form.kind}
+                payload={form.payload}
+                onChange={(payload) => setField("payload", payload)}
+              />
+            </div>
+          ) : (
+            <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)] sm:col-span-2">
+              payload (JSON для мода)
+              <textarea
+                value={form.payload}
+                onChange={(e) => setField("payload", e.target.value)}
+                rows={3}
+                className="mc-input font-mono text-xs"
+              />
+            </label>
+          )}
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
             <button
               type="submit"
               disabled={busy === "create"}
               className="mc-btn mc-btn-primary px-4 py-2 text-xs"
             >
-              {busy === "create" ? "Создаём…" : "Создать товар"}
+              {busy === "create"
+                ? "Сохраняем…"
+                : editingId == null
+                  ? "Создать товар"
+                  : "Сохранить товар"}
             </button>
+            {editingId != null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="mc-btn px-4 py-2 text-xs"
+              >
+                Отмена
+              </button>
+            )}
           </div>
         </form>
       </section>

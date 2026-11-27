@@ -5,6 +5,7 @@ import { chatLogs, users } from "@/lib/db/schema";
 import { checkBridgeKey, getActiveSeasonId } from "@/lib/bridge";
 import { notifyDiscord } from "@/lib/discord";
 import { publishChatEvent } from "@/lib/chatEvents";
+import { cosmeticStrings } from "@/lib/cosmetics";
 
 const MAX_NICKNAME = 32;
 const MAX_MESSAGE = 500;
@@ -91,6 +92,9 @@ export async function POST(request: NextRequest) {
       .select({
         skinUrl: users.skinUrl,
         nickColor: users.nickColor,
+        nickStyle: users.nickStyle,
+        title: users.title,
+        titlePayload: users.titlePayload,
         frame: users.profileFrame,
       })
       .from(users)
@@ -104,6 +108,9 @@ export async function POST(request: NextRequest) {
       createdAt: inserted.createdAt.toISOString(),
       skinUrl: profile?.skinUrl ?? null,
       nickColor: profile?.nickColor ?? null,
+      nickStyle: profile?.nickStyle ?? null,
+      title: profile?.title ?? null,
+      titlePayload: profile?.titlePayload ?? null,
       frame: profile?.frame ?? null,
     });
   } catch (error) {
@@ -150,6 +157,10 @@ export async function GET(request: NextRequest) {
       target: chatLogs.target,
       createdAt: chatLogs.createdAt,
       skinUrl: users.skinUrl,
+      nickColor: users.nickColor,
+      nickStyle: users.nickStyle,
+      title: users.title,
+      titlePayload: users.titlePayload,
     })
     .from(chatLogs)
     .leftJoin(users, eq(chatLogs.nickname, users.nickname))
@@ -168,6 +179,13 @@ export async function GET(request: NextRequest) {
       target: r.target ?? null,
       createdAt: r.createdAt.getTime(),
       skinUrl: r.skinUrl,
+      ...cosmeticStrings(
+        r.nickname,
+        r.title,
+        r.titlePayload,
+        r.nickStyle,
+        r.nickColor
+      ),
     }))
   );
 }

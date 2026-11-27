@@ -11,6 +11,7 @@ import { parseFeaturedAchievements, parseSocials } from "@/lib/profileCustomizat
 import { localizeAdvancement } from "@/lib/advancementLang";
 import SettingsForm from "./SettingsForm";
 import ProfileCustomizationForm from "./ProfileCustomizationForm";
+import ProfileCosmeticsForm from "./ProfileCosmeticsForm";
 import DiscordLinkCard from "./DiscordLinkCard";
 
 export default async function SettingsPage({
@@ -119,8 +120,11 @@ export default async function SettingsPage({
         />
 
         <div className="mt-6">
+          <ProfileCosmeticsForm nickname={user.nickname} />
+        </div>
+
+        <div className="mt-6">
           <ProfileCustomizationForm
-            initialNickColor={user.nickColor ?? ""}
             initialProfileBg={user.profileBg ?? ""}
             initialProfileFrame={activeFrame}
             initialBgImage={user.profileBgImage ?? ""}
