@@ -107,6 +107,33 @@ export const bootstrapSql = `
   );
   CREATE INDEX IF NOT EXISTS idx_wallet_ledger_user ON wallet_ledger(user_id, created_at);
 
+  CREATE TABLE IF NOT EXISTS casino_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    nickname TEXT NOT NULL,
+    game TEXT NOT NULL,
+    buy_in INTEGER NOT NULL,
+    current_chips INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    server_id TEXT NOT NULL,
+    request_id TEXT,
+    table_pos TEXT,
+    final_chips INTEGER,
+    started_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    closed_at INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS idx_casino_sessions_user_status
+    ON casino_sessions(user_id, status);
+  CREATE INDEX IF NOT EXISTS idx_casino_sessions_server_status
+    ON casino_sessions(server_id, status);
+  CREATE INDEX IF NOT EXISTS idx_casino_sessions_status_updated
+    ON casino_sessions(status, updated_at);
+  CREATE INDEX IF NOT EXISTS idx_casino_sessions_request
+    ON casino_sessions(request_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS uq_casino_sessions_active_user
+    ON casino_sessions(user_id) WHERE status = 'active';
+
   CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),

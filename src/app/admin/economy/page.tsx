@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { getAdminUser } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { seasons, users } from "@/lib/db/schema";
+import { casinoSessions, seasons, users } from "@/lib/db/schema";
 import Header from "@/components/Header";
 import EconomyForm from "./EconomyForm";
 
@@ -14,32 +14,63 @@ export default async function AdminEconomyPage() {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent("/admin/economy")}`);
   }
 
-  const [allSeasons, me, totals, topHolders] = await Promise.all([
-    db.select().from(seasons).orderBy(desc(seasons.number)).all(),
-    db
-      .select({ name: users.nickname, skinUrl: users.skinUrl, bld: users.bld })
-      .from(users)
-      .where(eq(users.id, admin.id))
-      .get(),
-    db
-      .select({
-        players: count(),
-        totalBld: sql<number>`coalesce(sum(${users.bld}), 0)`,
-        totalChips: sql<number>`coalesce(sum(${users.chips}), 0)`,
-      })
-      .from(users)
-      .get(),
-    db
-      .select({ nickname: users.nickname, bld: users.bld, chips: users.chips })
-      .from(users)
-      .orderBy(desc(users.bld))
-      .limit(6)
-      .all(),
-  ]);
+  const [allSeasons, me, totals, topHolders, activeCasino, casinoTotals] =
+    await Promise.all([
+      db.select().from(seasons).orderBy(desc(seasons.number)).all(),
+      db
+        .select({ name: users.nickname, skinUrl: users.skinUrl, bld: users.bld })
+        .from(users)
+        .where(eq(users.id, admin.id))
+        .get(),
+      db
+        .select({
+          players: count(),
+          totalBld: sql<number>`coalesce(sum(${users.bld}), 0)`,
+          totalChips: sql<number>`coalesce(sum(${users.chips}), 0)`,
+        })
+        .from(users)
+        .get(),
+      db
+        .select({ nickname: users.nickname, bld: users.bld, chips: users.chips })
+        .from(users)
+        .orderBy(desc(users.bld))
+        .limit(6)
+        .all(),
+      db
+        .select({
+          id: casinoSessions.id,
+          nickname: casinoSessions.nickname,
+          game: casinoSessions.game,
+          buyIn: casinoSessions.buyIn,
+          currentChips: casinoSessions.currentChips,
+          startedAt: casinoSessions.startedAt,
+        })
+        .from(casinoSessions)
+        .where(eq(casinoSessions.status, "active"))
+        .orderBy(desc(casinoSessions.startedAt))
+        .limit(12)
+        .all(),
+      db
+        .select({
+          sessions: count(),
+          inGameChips: sql<number>`coalesce(sum(${casinoSessions.currentChips}), 0)`,
+        })
+        .from(casinoSessions)
+        .where(eq(casinoSessions.status, "active"))
+        .get(),
+    ]);
 
   const players = totals?.players ?? 0;
   const totalBld = totals?.totalBld ?? 0;
   const totalChips = totals?.totalChips ?? 0;
+  const activeCasinoCount = casinoTotals?.sessions ?? 0;
+  const inGameChips = casinoTotals?.inGameChips ?? 0;
+
+  const casinoGameLabel: Record<string, string> = {
+    blackjack: "Блэкджек",
+    texas_holdem: "Техас",
+    durak: "Дурак",
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)]">
@@ -74,6 +105,45 @@ export default async function AdminEconomyPage() {
         <div className="mb-4">
           <EconomyForm usersCount={players} />
         </div>
+
+        <section className="mc-panel mb-4 overflow-hidden">
+          <div className="mc-head">
+            Казино сейчас
+            <span className="ml-auto font-mono text-[0.62rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+              {activeCasinoCount} сессий · {inGameChips.toLocaleString("ru-RU")} фишек в игре
+            </span>
+          </div>
+          {activeCasino.length === 0 ? (
+            <div className="p-4 text-sm text-[var(--text-muted)]">
+              Активных столов нет. Фишки всех игроков лежат в кошельках.
+            </div>
+          ) : (
+            <ul className="divide-y-2 divide-black/40">
+              {activeCasino.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {row.nickname}
+                  </span>
+                  <span className="text-[0.7rem] text-[var(--text-secondary)]">
+                    {casinoGameLabel[row.game] ?? row.game}
+                  </span>
+                  <span className="font-mono text-[0.65rem] text-[var(--text-muted)]">
+                    бай-ин {row.buyIn.toLocaleString("ru-RU")}
+                  </span>
+                  <span className="font-mono text-sm text-[var(--mc-gold)]">
+                    {row.currentChips.toLocaleString("ru-RU")}
+                  </span>
+                  <span className="w-full font-mono text-[0.58rem] text-[var(--text-muted)] sm:w-auto">
+                    {row.startedAt.toLocaleString("ru-RU")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="mc-panel overflow-hidden">
           <div className="mc-head">Крупнейшие балансы</div>

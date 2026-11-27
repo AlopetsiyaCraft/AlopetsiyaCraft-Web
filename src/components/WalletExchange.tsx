@@ -16,9 +16,11 @@ type Direction = "bld" | "chips";
 export default function WalletExchange({
   initialBld,
   initialChips,
+  inGameChips = 0,
 }: {
   initialBld: number;
   initialChips: number;
+  inGameChips?: number;
 }) {
   const [bld, setBld] = useState(initialBld);
   const [chips, setChips] = useState(initialChips);
@@ -107,6 +109,12 @@ export default function WalletExchange({
             <span className="ml-1.5 text-sm text-[var(--text-muted)]">фишек</span>
           </div>
           <p className="mt-2 text-xs text-[var(--text-muted)]">Казино на сервере — только за фишки.</p>
+          {inGameChips > 0 && (
+            <p className="mt-1 text-xs text-[var(--mc-gold)]">
+              В игре: {formatCurrency(inGameChips)} · всего{" "}
+              {formatCurrency(chips + inGameChips)}
+            </p>
+          )}
         </div>
       </div>
 

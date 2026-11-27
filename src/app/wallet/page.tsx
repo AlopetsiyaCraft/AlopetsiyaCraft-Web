@@ -6,6 +6,12 @@ import { desc, eq } from "drizzle-orm";
 import Header from "@/components/Header";
 import WalletExchange from "@/components/WalletExchange";
 import { getWallet } from "@/lib/wallet";
+import {
+  activeCasinoSessionsForUser,
+  casinoSessionTotal,
+  gameLabel,
+  recoverStaleSessions,
+} from "@/lib/casino";
 
 /**
  * /wallet — кошелёк: Болды (покупки на сайте) и Фишки (столы казино в Minecraft),
@@ -17,11 +23,19 @@ export default async function WalletPage() {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent("/wallet")}`);
   }
 
-  const [wallet, allSeasons] = await Promise.all([
-    getWallet(parseInt(session.user.id, 10)),
+  const userId = parseInt(session.user.id, 10);
+  await recoverStaleSessions().catch((error) => {
+    console.error("Casino stale recovery error:", error);
+  });
+
+  const [wallet, allSeasons, casino] = await Promise.all([
+    getWallet(userId),
     db.select().from(seasons).orderBy(desc(seasons.number)).all(),
+    activeCasinoSessionsForUser(userId),
   ]);
   if (!wallet) redirect("/auth/login");
+
+  const inGameChips = casinoSessionTotal(casino);
 
   const ledger = await db
     .select({
@@ -65,7 +79,49 @@ export default async function WalletPage() {
           </div>
         </div>
 
-        <WalletExchange initialBld={wallet.bld} initialChips={wallet.chips} />
+        <WalletExchange
+          initialBld={wallet.bld}
+          initialChips={wallet.chips}
+          inGameChips={inGameChips}
+        />
+
+        {casino.length > 0 && (
+          <section className="mc-panel overflow-hidden">
+            <div className="mc-head">
+              Фишки в игре
+              <span className="ml-auto font-mono text-[0.65rem] font-normal normal-case tracking-normal text-[var(--mc-gold)]">
+                {inGameChips.toLocaleString("ru-RU")} фишек
+              </span>
+            </div>
+            <div className="p-3">
+              <p className="mb-3 text-xs text-[var(--text-muted)]">
+                Эти фишки уже списаны с баланса и лежат в кассе стола. После
+                выхода из игры остаток вернётся в кошелёк.
+              </p>
+              <ul className="divide-y-2 divide-black/40">
+                {casino.map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
+                  >
+                    <span className="min-w-0 flex-1 font-semibold">
+                      {gameLabel(row.game)}
+                    </span>
+                    <span className="font-mono text-[0.7rem] text-[var(--text-muted)]">
+                      бай-ин {row.buyIn.toLocaleString("ru-RU")}
+                    </span>
+                    <span className="font-mono text-sm text-[var(--mc-gold)]">
+                      {row.currentChips.toLocaleString("ru-RU")} фишек
+                    </span>
+                    <span className="w-full font-mono text-[0.6rem] text-[var(--text-muted)] sm:w-auto">
+                      {formatWhen(row.startedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
         <section className="mc-panel overflow-hidden">
           <div className="mc-head">

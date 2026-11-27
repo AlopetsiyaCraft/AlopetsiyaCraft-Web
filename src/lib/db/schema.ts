@@ -224,6 +224,50 @@ export const walletLedger = sqliteTable(
 );
 
 /**
+ * Активная касса казино: бай-ин списывается с users.chips при старте игры,
+ * текущий стек живёт здесь, а при выходе/завершении игры остаток
+ * возвращается на аккаунт. Пока сессия active, фишки не доступны для
+ * обмена/покупок на сайте.
+ */
+export const casinoSessions = sqliteTable(
+  "casino_sessions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    nickname: text("nickname").notNull(),
+    game: text("game", { enum: ["blackjack", "texas_holdem", "durak"] }).notNull(),
+    buyIn: integer("buy_in").notNull(),
+    /** Последний известный стек игрока (для восстановления после краша). */
+    currentChips: integer("current_chips").notNull(),
+    status: text("status", { enum: ["active", "closed", "recovered"] })
+      .notNull()
+      .default("active"),
+    serverId: text("server_id").notNull(),
+    requestId: text("request_id"),
+    tablePos: text("table_pos"),
+    finalChips: integer("final_chips"),
+    startedAt: integer("started_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    closedAt: integer("closed_at", { mode: "timestamp" }),
+  },
+  (t) => ({
+    userStatus: index("idx_casino_sessions_user_status").on(t.userId, t.status),
+    serverStatus: index("idx_casino_sessions_server_status").on(t.serverId, t.status),
+    statusUpdated: index("idx_casino_sessions_status_updated").on(
+      t.status,
+      t.updatedAt
+    ),
+    request: index("idx_casino_sessions_request").on(t.requestId),
+  })
+);
+
+/**
  * Уведомления игрока: заявки в друзья, комментарии, выдача заказов и т.п.
  * readAt = null означает непрочитанное; список в шапке сортируется по дате.
  */
