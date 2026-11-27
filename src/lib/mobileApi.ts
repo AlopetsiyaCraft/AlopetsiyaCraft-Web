@@ -552,6 +552,8 @@ export interface MobileWalletLedgerEntry {
 export interface MobileWallet {
   bld: number;
   chips: number;
+  /** Фишки, сейчас лежащие в кассе стола (их нет в доступном chips). */
+  inGameChips: number;
   entries: MobileWalletLedgerEntry[];
   total: number;
 }

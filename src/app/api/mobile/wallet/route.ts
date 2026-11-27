@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { walletLedger } from "@/lib/db/schema";
+import { casinoSessions, walletLedger } from "@/lib/db/schema";
 import { getWallet } from "@/lib/wallet";
 import {
   parseLimit,
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     );
     const offset = parseOffset(request.nextUrl.searchParams.get("offset"));
 
-    const [wallet, rows, totalRow] = await Promise.all([
+    const [wallet, rows, totalRow, casinoRow] = await Promise.all([
       getWallet(userId),
       db
         .select({
@@ -62,6 +62,18 @@ export async function GET(request: NextRequest) {
         .from(walletLedger)
         .where(eq(walletLedger.userId, userId))
         .get(),
+      db
+        .select({
+          total: sql<number>`coalesce(sum(${casinoSessions.currentChips}), 0)`,
+        })
+        .from(casinoSessions)
+        .where(
+          and(
+            eq(casinoSessions.userId, userId),
+            eq(casinoSessions.status, "active")
+          )
+        )
+        .get(),
     ]);
 
     if (!wallet) {
@@ -80,6 +92,7 @@ export async function GET(request: NextRequest) {
     const payload: MobileWallet = {
       bld: wallet.bld,
       chips: wallet.chips,
+      inGameChips: casinoRow?.total ?? 0,
       entries,
       total: totalRow?.total ?? 0,
     };
