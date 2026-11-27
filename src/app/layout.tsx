@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import InGameMode from "@/components/InGameMode";
 import Providers from "@/components/Providers";
 import TelegramWebApp from "@/components/TelegramWebApp";
 import "./globals.css";
@@ -86,6 +87,7 @@ export default function RootLayout({
             скрипт не запрашивается и не тормозит загрузку. */}
       </head>
       <body className="min-h-full flex flex-col">
+        <InGameMode />
         <TelegramWebApp />
         <AnalyticsTracker />
         <Providers>{children}</Providers>

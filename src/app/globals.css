@@ -794,3 +794,23 @@
 .stats-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--mc-green);
 }
+
+/* ============================================================
+   Встроенный браузер в игре (Rinku/CEF)
+   ============================================================
+   Offscreen-браузер перерисовывает кадр на каждую CSS-анимацию. Постоянные
+   декоративные анимации (пульсация, бегущая строка) зря жгут FPS в Minecraft,
+   поэтому в игровом режиме выключаем их. Одноразовые анимации (колесо бонуса,
+   конфетти) не трогаем. */
+html.ingame .animate-pulse,
+html.ingame .animate-ping,
+html.ingame .animate-spin,
+html.ingame .animate-bounce,
+html.ingame .mc-marquee-track,
+html.ingame .mc-skeleton {
+  animation: none !important;
+}
+
+html.ingame .mc-marquee {
+  overflow-x: auto;
+}
