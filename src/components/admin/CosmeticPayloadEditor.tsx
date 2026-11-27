@@ -157,7 +157,7 @@ export default function CosmeticPayloadEditor({
             className="text-sm font-bold"
             style={cosmeticCss(previewPayload)}
           >
-            [{title || "Титул"}]
+            {title || "Титул"}
           </span>
         ) : (
           <span className="text-sm font-bold" style={cosmeticCss(previewPayload)}>

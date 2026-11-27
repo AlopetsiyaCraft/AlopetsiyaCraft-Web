@@ -265,7 +265,7 @@ export default function LiveChat({
                             className="text-xs font-bold uppercase tracking-wider"
                             style={titleStyleCss(msg.titlePayload)}
                           >
-                            [{msg.title}]
+                            {msg.title}
                           </span>
                         )}
                         <Link

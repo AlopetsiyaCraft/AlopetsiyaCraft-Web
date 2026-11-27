@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../src/lib/db";
 import { shopOrders, userCosmetics, users } from "../src/lib/db/schema";
 import {
+  cosmeticKey,
   parseCosmeticPayload,
   sanitizeTitle,
   titleGameString,
@@ -36,7 +37,7 @@ for (const order of pending) {
       skipped++;
       continue;
     }
-    const key = `title:${title.toLowerCase()}`;
+    const key = cosmeticKey("title", title, payload);
     const existing = await db
       .select({ id: userCosmetics.id })
       .from(userCosmetics)
@@ -71,7 +72,7 @@ for (const order of pending) {
       skipped++;
       continue;
     }
-    const key = `nick:${JSON.stringify(payload)}`;
+    const key = cosmeticKey("nick_effect", null, payload);
     const existing = await db
       .select({ id: userCosmetics.id })
       .from(userCosmetics)
@@ -127,10 +128,7 @@ for (const [key, order] of latest) {
     .all();
   if (rows.length === 0) continue;
 
-  const wantedKey =
-    kind === "title"
-      ? `title:${sanitizeTitle(payload.title ?? "").toLowerCase()}`
-      : `nick:${JSON.stringify(payload)}`;
+  const wantedKey = cosmeticKey(kind, payload.title ?? "", payload);
   const chosen = rows.find((row) => row.cosmeticKey === wantedKey) ?? rows[rows.length - 1];
 
   await db

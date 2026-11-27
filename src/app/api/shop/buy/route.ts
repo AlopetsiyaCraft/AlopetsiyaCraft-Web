@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/schema";
 import { PROFILE_FRAMES } from "@/lib/profileCustomization";
 import {
+  cosmeticKey,
   parseCosmeticPayload,
   sanitizeTitle,
   titleGameString,
@@ -168,6 +169,14 @@ export async function POST(request: NextRequest) {
   const titleGame = titleText ? titleGameString(titleText, titlePayload) : "";
   const nickPayload = parseCosmeticPayload(product.payload);
   const nickColors = nickPayload.colors ?? [];
+  const ownedKey =
+    product.kind === "title" || product.kind === "nick_effect"
+      ? cosmeticKey(
+          product.kind,
+          titleText,
+          product.kind === "title" ? titlePayload : nickPayload
+        )
+      : "";
 
   if (product.kind === "frame") {
     if (!frameId || !PROFILE_FRAMES.some((f) => f.id === frameId && f.id !== "none")) {
@@ -203,7 +212,7 @@ export async function POST(request: NextRequest) {
         and(
           eq(userCosmetics.userId, userId),
           eq(userCosmetics.kind, product.kind),
-          eq(userCosmetics.cosmeticKey, product.slug)
+          eq(userCosmetics.cosmeticKey, ownedKey)
         )
       )
       .get();
@@ -346,7 +355,7 @@ export async function POST(request: NextRequest) {
         .values({
           userId,
           kind: "title",
-          cosmeticKey: product.slug,
+          cosmeticKey: ownedKey,
           productId: product.id,
           payload: storedPayload,
           isActive: true,
@@ -378,7 +387,7 @@ export async function POST(request: NextRequest) {
         .values({
           userId,
           kind: "nick_effect",
-          cosmeticKey: product.slug,
+          cosmeticKey: ownedKey,
           productId: product.id,
           payload: storedPayload,
           isActive: true,

@@ -39,7 +39,11 @@ test("cosmeticStrings отдаёт titleGame/titleChat/nickString", () => {
   const nick = JSON.stringify(buildNickPayload("gradient", ["#5d9c3c", "#f2c94c"]));
   const strings = cosmeticStrings("Alex", "Легенда", title, nick, null);
   assert.equal(strings.titleGame, "&eЛегенда");
-  assert.match(strings.titleChat, /gradient:#f2c94c:#5d9c3c/);
+  assert.equal(
+    strings.titleChat,
+    "<gradient:#f2c94c:#5d9c3c>Легенда</gradient>"
+  );
+  assert.ok(!strings.titleChat.includes("["));
   assert.equal(strings.nickString, "<gradient:#5d9c3c:#f2c94c>Alex</gradient>");
 });
 

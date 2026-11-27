@@ -173,7 +173,7 @@ export default async function ProfileLayout({
                       className="mc-chip text-[0.65rem] text-[var(--mc-gold)]"
                       style={titleStyleCss(target.titlePayload)}
                     >
-                      [{target.title}]
+                      {target.title}
                     </span>
                   )}
                   <h1 className="mc-title text-2xl sm:text-3xl" style={nickStyle}>

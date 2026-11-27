@@ -108,7 +108,7 @@ export default function ProfileCosmeticsForm({ nickname }: { nickname: string })
                       }`}
                     >
                       <span style={cosmeticCss(item.payload)}>
-                        [{item.title || item.key}]
+                        {item.title || item.key}
                       </span>
                       {item.active && (
                         <span className="ml-2 text-[0.6rem] text-[var(--mc-green-light)]">

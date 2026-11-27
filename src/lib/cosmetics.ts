@@ -154,6 +154,16 @@ export function titleGameString(title: string, payload: CosmeticPayload): string
   return `${legacyColor(colors[0])}${sanitizeTitle(title)}`;
 }
 
+/** Styled title without brackets, for Fen's title above the head. */
+export function titleHeadString(title: string, payload: CosmeticPayload): string {
+  const colors = payloadColors(payload);
+  const text = sanitizeTitle(title);
+  if (isGradient(payload)) {
+    return `<gradient:${colors.join(":")}>${text}</gradient>`;
+  }
+  return `&#${colors[0].slice(1)}${text}`;
+}
+
 /** String for PlayerName Styler's %title% placeholder (chat/tab). */
 export function titleChatString(title: string, payload: CosmeticPayload): string {
   const colors = payloadColors(payload);
@@ -184,6 +194,19 @@ export function buildTitlePayload(
   };
 }
 
+/** Stable key for deduplicating owned cosmetics (colour variants are distinct). */
+export function cosmeticKey(
+  kind: CosmeticKind,
+  title: string | null | undefined,
+  payload: CosmeticPayload
+): string {
+  if (kind === "title") {
+    const colors = payloadColors(payload).join(",");
+    return `title:${sanitizeTitle(title ?? payload.title ?? "").toLowerCase()}:${payload.style ?? "solid"}:${colors}`;
+  }
+  return `nick:${JSON.stringify(payload)}`;
+}
+
 export function buildNickPayload(style: CosmeticStyle, colors: string[]): CosmeticPayload {
   const safeColors = colors
     .map((color) => color.trim())
@@ -202,7 +225,7 @@ export function cosmeticStrings(
   titlePayloadRaw: string | null | undefined,
   nickStyleRaw: string | null | undefined,
   nickColor: string | null | undefined
-): { titleGame: string; titleChat: string; nickString: string } {
+): { titleGame: string; titleHead: string; titleChat: string; nickString: string } {
   const titlePayload = parseCosmeticPayload(titlePayloadRaw);
   const cleanTitle = sanitizeTitle(title ?? titlePayload.title ?? "");
   const nickPayload = parseCosmeticPayload(nickStyleRaw);
@@ -215,6 +238,7 @@ export function cosmeticStrings(
       : "";
   return {
     titleGame: cleanTitle ? titleGameString(cleanTitle, titlePayload) : "",
+    titleHead: cleanTitle ? titleHeadString(cleanTitle, titlePayload) : "",
     titleChat: cleanTitle ? titleChatString(cleanTitle, titlePayload) : "",
     nickString: nick,
   };
