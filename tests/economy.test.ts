@@ -76,7 +76,7 @@ async function withoutErrorLogs<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-test("покупка пластинки: повторный запрос не списывает второй раз", async () => {
+test("покупка пластинки: пока заявка pending, повторный запрос не списывает второй раз", async () => {
   const { db } = await makeDb(100);
 
   const first = await purchaseDisc(db, { userId: 1, trackId: 7, nickname: "buyer" });
@@ -97,6 +97,41 @@ test("покупка пластинки: повторный запрос не с
   assert.equal(
     ledger.reduce((sum, row) => sum + row.amount, 0),
     -DISC_PRICE_BLD
+  );
+});
+
+test("покупка пластинки: после выдачи можно заказывать новые копии без ограничений", async () => {
+  const { db } = await makeDb(100);
+  const requestIds: number[] = [];
+
+  for (let copy = 1; copy <= 3; copy++) {
+    const result = await purchaseDisc(db, {
+      userId: 1,
+      trackId: 7,
+      nickname: "buyer",
+    });
+    assert.ok(result.ok);
+    assert.equal(result.alreadyOwned, false);
+    assert.ok(!requestIds.includes(result.requestId));
+    requestIds.push(result.requestId);
+    assert.equal(await getBld(db), 100 - DISC_PRICE_BLD * copy);
+
+    // Мод выдал пластинку — следующая покупка должна создать новую заявку.
+    await db
+      .update(schema.discRequests)
+      .set({ status: "done", completedAt: new Date() })
+      .where(eq(schema.discRequests.id, result.requestId))
+      .run();
+  }
+
+  const requests = await db.select().from(schema.discRequests).all();
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((request) => request.status === "done"));
+
+  const ledger = await db.select().from(schema.walletLedger).all();
+  assert.equal(
+    ledger.reduce((sum, row) => sum + row.amount, 0),
+    -DISC_PRICE_BLD * 3
   );
 });
 

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as schemaTypes from "@/lib/db/schema";
 import { discRequests, users, walletLedger } from "@/lib/db/schema";
@@ -11,13 +11,15 @@ import { DISC_PRICE_BLD } from "@/lib/currency";
  *   - списание — всегда условный UPDATE с `bld >= amount` и проверкой
  *     `rowsAffected`, иначе параллельные запросы уводят баланс в минус;
  *   - каждое движение пишется в wallet_ledger (это и есть история /wallet);
- *   - операция идемпотентна: повторный запрос за ту же пластинку не списывает
- *     деньги второй раз (см. uq_disc_requests_pending_track).
+ *   - пока заявка в статусе pending, повторный запрос возвращает её же и не
+ *     списывает деньги второй раз (см. uq_disc_requests_pending_track);
+ *   - после выдачи (done) можно заказать новую копию — она снова стоит
+ *     DISC_PRICE_BLD, количество копий не ограничено.
  */
 export type EconomyDb = LibSQLDatabase<typeof schemaTypes>;
 
-/** Активные заявки, по которым пластинка ещё не выдана или уже выдана. */
-const OWNED_STATUSES = ["pending", "done"] as const;
+/** Незавершённая заявка: повторный запрос должен вернуть её, а не купить ещё. */
+const PENDING_STATUS = "pending" as const;
 
 /**
  * Меняет баланс BLD и пишет строку в wallet_ledger.
@@ -106,15 +108,21 @@ export async function adjustBld(
   return balance;
 }
 
+/**
+ * alreadyOwned = true — вернули уже существующую pending-заявку, денег не
+ * списали. false — создали новую заявку (первую покупку или ещё одну копию).
+ */
 export type DiscPurchaseResult =
   | { ok: true; requestId: number; alreadyOwned: boolean; balance: number }
   | { ok: false; error: string; status: number };
 
 /**
- * Покупка пластинки: атомарное списание + запись в ledger + дедупликация.
+ * Заказ пластинки: атомарное списание + запись в ledger + защита от дублей.
  *
- * Показатель «уже куплено» — заявка в статусе pending или done по этому треку:
- * повторный запрос после таймаута вернёт её id без второго списания.
+ * Пока по треку есть pending-заявка, повторный запрос (например, после
+ * таймаута или двойного клика) возвращает её id без второго списания.
+ * Заявки done не блокируют новую покупку: после выдачи можно заказать ещё
+ * одну копию, и каждая копия снова стоит DISC_PRICE_BLD.
  * Параллельные запросы дополнительно ловит частичный уникальный индекс
  * uq_disc_requests_pending_track; проигравший возвращает списанное.
  */
@@ -131,7 +139,7 @@ export async function purchaseDisc(
       and(
         eq(discRequests.trackId, trackId),
         eq(discRequests.userId, userId),
-        inArray(discRequests.status, OWNED_STATUSES)
+        eq(discRequests.status, PENDING_STATUS)
       )
     )
     .orderBy(desc(discRequests.id))
@@ -186,7 +194,7 @@ export async function purchaseDisc(
         and(
           eq(discRequests.trackId, trackId),
           eq(discRequests.userId, userId),
-          inArray(discRequests.status, OWNED_STATUSES)
+          eq(discRequests.status, PENDING_STATUS)
         )
       )
       .orderBy(desc(discRequests.id))
