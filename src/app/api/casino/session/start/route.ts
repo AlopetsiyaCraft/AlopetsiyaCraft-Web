@@ -142,6 +142,16 @@ export async function POST(request: NextRequest) {
         }
 
         if (existing.every((entry) => entry.session)) {
+          const mismatch = existing.some(
+            (entry) =>
+              entry.session!.game !== game || entry.session!.buyIn !== buyIn
+          );
+          if (mismatch) {
+            throw new CasinoError(
+              409,
+              "Повтор запроса казино не совпадает с уже открытой кассой"
+            );
+          }
           return {
             reused: true,
             sessions: existing.map((entry) => ({
