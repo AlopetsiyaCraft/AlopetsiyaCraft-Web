@@ -673,6 +673,29 @@ export async function initDatabase() {
     // column already exists
   }
 
+  // Активный питомец: сайт хранит выбор, серверный мод AlopetsiyaPets
+  // подхватывает его и спавнит только это животное.
+  let petSelectionColumnAdded = false;
+  try {
+    await client.execute(`ALTER TABLE users ADD COLUMN active_pet_order_id INTEGER`);
+    petSelectionColumnAdded = true;
+  } catch {
+    // column already exists
+  }
+  if (petSelectionColumnAdded) {
+    // Для старых покупок выбираем последнего выданного питомца, чтобы игрок
+    // не остался без активного животного после обновления.
+    await client.execute(
+      `UPDATE users SET active_pet_order_id = (
+         SELECT id FROM shop_orders
+         WHERE shop_orders.user_id = users.id
+           AND shop_orders.kind = 'pet'
+           AND shop_orders.status = 'delivered'
+         ORDER BY shop_orders.id DESC LIMIT 1
+       ) WHERE active_pet_order_id IS NULL`
+    );
+  }
+
   // Служебный профиль "System" — от него пишутся объявления сайта в чат.
   // Нужен, чтобы ник был настоящей учёткой со скином: и чат сайта, и мод голов
   // в игре берут голову по нику, поэтому отдельная логика для System не нужна.
@@ -724,6 +747,23 @@ export async function initDatabase() {
          (slug, title, description, category, icon, price_bld, kind, payload, sort_order, max_per_user)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [slug, title, description, category, icon, priceBld, kind, payload, sortOrder, maxPerUser]
+    );
+  }
+
+  // Питомцы: отдельные товары, чтобы в витрине был выбор, а не один волк.
+  // Выдаёт серверный мод AlopetsiyaPets через очередь заказов магазина.
+  const petProducts: Array<[string, string, string, string, string, number, string, string, number]> = [
+    ["pet-cat", "Кот-компаньон", "Мурзик будет следовать за тобой и мяукать.", "custom", "🐱", 100, "pet", JSON.stringify({ mob: "minecraft:cat", name: "Мурзик" }), 51],
+    ["pet-parrot", "Говорящий попугай", "Кеша летает рядом и иногда повторяет звуки.", "custom", "🦜", 110, "pet", JSON.stringify({ mob: "minecraft:parrot", name: "Кеша" }), 52],
+    ["pet-fox", "Лисёнок", "Рыжик — шустрый спутник для прогулок.", "custom", "🦊", 130, "pet", JSON.stringify({ mob: "minecraft:fox", name: "Рыжик" }), 53],
+    ["pet-allay", "Оллэй", "Искра — светящийся помощник, который всегда рядом.", "custom", "✨", 180, "pet", JSON.stringify({ mob: "minecraft:allay", name: "Искра" }), 54],
+  ];
+  for (const [slug, title, description, category, icon, priceBld, kind, payload, sortOrder] of petProducts) {
+    await client.execute(
+      `INSERT OR IGNORE INTO shop_products
+         (slug, title, description, category, icon, price_bld, kind, payload, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [slug, title, description, category, icon, priceBld, kind, payload, sortOrder]
     );
   }
 

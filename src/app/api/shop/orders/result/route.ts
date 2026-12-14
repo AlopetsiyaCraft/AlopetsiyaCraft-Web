@@ -36,6 +36,8 @@ export async function POST(request: NextRequest) {
       userId: shopOrders.userId,
       priceBld: shopOrders.priceBld,
       productTitle: shopOrders.productTitle,
+      kind: shopOrders.kind,
+      nickname: shopOrders.nickname,
     })
     .from(shopOrders)
     .where(eq(shopOrders.id, orderId))
@@ -56,6 +58,36 @@ export async function POST(request: NextRequest) {
 
   if (updated.rowsAffected === 0) {
     return NextResponse.json({ message: "Заказ уже обработан" });
+  }
+
+  // Питомец: первый выданный становится активным автоматически. Остальные
+  // попадают в коллекцию, игрок переключает их в профиле.
+  if (order.kind === "pet") {
+    if (ok) {
+      const current = await db
+        .select({ active: users.activePetOrderId })
+        .from(users)
+        .where(eq(users.id, order.userId))
+        .get();
+      if (current && current.active == null) {
+        await db
+          .update(users)
+          .set({ activePetOrderId: orderId })
+          .where(eq(users.id, order.userId))
+          .run();
+      }
+    } else {
+      await db
+        .update(users)
+        .set({ activePetOrderId: null })
+        .where(
+          and(
+            eq(users.id, order.userId),
+            eq(users.activePetOrderId, orderId)
+          )
+        )
+        .run();
+    }
   }
 
   if (!ok) {
@@ -85,6 +117,7 @@ export async function POST(request: NextRequest) {
       .run();
   }
 
+  const petProfileLink = `/profile/${encodeURIComponent(order.nickname)}/pets`;
   await createNotification({
     userId: order.userId,
     type: ok ? "shop_delivered" : "shop_refunded",
@@ -92,9 +125,11 @@ export async function POST(request: NextRequest) {
       ? `Заказ «${order.productTitle}» выдан`
       : `Возврат за заказ «${order.productTitle}»`,
     body: ok
-      ? "Товар уже в игре — проверь инвентарь или косметику."
+      ? order.kind === "pet"
+        ? "Питомец добавлен в коллекцию. Выбери активного в профиле."
+        : "Товар уже в игре — проверь инвентарь или косметику."
       : `${order.priceBld} BLD вернулись на баланс.`,
-    link: ok ? "/shop" : "/wallet",
+    link: order.kind === "pet" ? petProfileLink : ok ? "/shop" : "/wallet",
   });
 
   await notifyDiscordUser(

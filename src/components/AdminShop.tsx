@@ -90,6 +90,9 @@ function defaultPayloadForKind(kind: string): string {
   if (kind === "nick_effect") {
     return JSON.stringify(buildNickPayload("gradient", ["#5d9c3c", "#f2c94c"]));
   }
+  if (kind === "pet") {
+    return JSON.stringify({ mob: "minecraft:wolf", name: "Верный друг" });
+  }
   return "{}";
 }
 

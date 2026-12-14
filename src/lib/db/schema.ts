@@ -81,6 +81,8 @@ export const users = sqliteTable("users", {
     .notNull()
     .default(false),
   profileFrame: text("profile_frame"),
+  /** ID заказа с питомцем, который сейчас активен и следует за игроком. */
+  activePetOrderId: integer("active_pet_order_id"),
   socials: text("socials").notNull().default("{}"),
   featuredAchievements: text("featured_achievements").notNull().default("[]"),
   /** Порядок, видимость и ширина блоков на вкладке «Обзор». */
