@@ -150,8 +150,8 @@ export function formatPetPurchaseDate(value: Date | number | string): string {
  * - учитывает только kind='pet' и status='delivered';
  * - игнорирует active_pet_order_id, если он не указывает на выданный
  *   pet-заказ этого пользователя;
- * - ставит активного питомца первым, остальных сортирует по дате покупки
- *   от новых к старым.
+ * - оставляет по одному питомцу каждого вида (моба), предпочитая активного;
+ * - сортирует по дате покупки от новых к старым, не переставляя активного.
  */
 export function buildPetCollection(
   rows: readonly PetOrderRow[],
@@ -166,7 +166,7 @@ export function buildPetCollection(
     delivered.some((row) => row.id === activePetOrderId);
   const activeId = activeExists ? activePetOrderId : null;
 
-  return delivered
+  const sorted = delivered
     .map((row) => {
       const parsed = parsePetPayload(row.payload);
       const status: PetStatus = row.id === activeId ? "active" : "hidden";
@@ -185,10 +185,25 @@ export function buildPetCollection(
       };
     })
     .sort((a, b) => {
-      if (a.status !== b.status) return a.status === "active" ? -1 : 1;
       if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
       return b.id - a.id;
     });
+
+  // По одному питомцу каждого вида: если среди дублей есть активный,
+  // оставляем именно его, иначе — самого нового.
+  const uniqueByMob = new Map<string, Pet>();
+  for (const pet of sorted) {
+    const key = pet.mob.toLowerCase();
+    const existing = uniqueByMob.get(key);
+    if (!existing || (pet.status === "active" && existing.status !== "active")) {
+      uniqueByMob.set(key, pet);
+    }
+  }
+
+  return [...uniqueByMob.values()].sort((a, b) => {
+    if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
+    return b.id - a.id;
+  });
 }
 
 /** Загружает коллекцию выданных питомцев пользователя из БД. */

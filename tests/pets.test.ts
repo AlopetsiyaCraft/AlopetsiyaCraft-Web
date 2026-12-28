@@ -12,15 +12,16 @@ import {
   type PetOrderRow,
 } from "../src/lib/pets";
 
-function petOrder(overrides: Partial<PetOrderRow> = {}): PetOrderRow {
+function petOrder(overrides: Partial<PetOrderRow> & { mob?: string } = {}): PetOrderRow {
+  const { mob = "minecraft:cat", ...rest } = overrides;
   return {
     id: 1,
     title: "Кот-компаньон",
-    payload: JSON.stringify({ mob: "minecraft:cat", name: "Мурзик" }),
+    payload: JSON.stringify({ mob, name: "Мурзик" }),
     kind: "pet",
     status: "delivered",
     createdAt: new Date("2026-12-10T12:00:00Z"),
-    ...overrides,
+    ...rest,
   };
 }
 
@@ -70,30 +71,43 @@ test("buildPetCollection оставляет только выданные pet-з
   assert.deepEqual(pets.map((pet) => pet.id), [1]);
 });
 
-test("buildPetCollection ставит активного первым, остальных — от новых к старым", () => {
+test("buildPetCollection сортирует по дате покупки и не переставляет активного", () => {
   const pets = buildPetCollection(
     [
-      petOrder({ id: 1, createdAt: new Date("2026-12-01T00:00:00Z") }),
-      petOrder({ id: 2, createdAt: new Date("2026-12-03T00:00:00Z") }),
-      petOrder({ id: 3, createdAt: new Date("2026-12-02T00:00:00Z") }),
+      petOrder({ id: 1, mob: "minecraft:cat", createdAt: new Date("2026-12-01T00:00:00Z") }),
+      petOrder({ id: 2, mob: "minecraft:fox", createdAt: new Date("2026-12-03T00:00:00Z") }),
+      petOrder({ id: 3, mob: "minecraft:wolf", createdAt: new Date("2026-12-02T00:00:00Z") }),
     ],
     1
   );
-  assert.deepEqual(pets.map((pet) => pet.id), [1, 2, 3]);
-  assert.deepEqual(pets.map((pet) => pet.status), ["active", "hidden", "hidden"]);
-  assert.deepEqual(pets.map((pet) => pet.statusLabel), ["Активен", "Убран", "Убран"]);
+  assert.deepEqual(pets.map((pet) => pet.id), [2, 3, 1]);
+  assert.deepEqual(pets.map((pet) => pet.status), ["hidden", "hidden", "active"]);
+  assert.deepEqual(pets.map((pet) => pet.statusLabel), ["Убран", "Убран", "Активен"]);
 });
 
 test("buildPetCollection без активного сортирует по дате покупки", () => {
   const pets = buildPetCollection(
     [
-      petOrder({ id: 1, createdAt: new Date("2026-12-01T00:00:00Z") }),
-      petOrder({ id: 2, createdAt: new Date("2026-12-03T00:00:00Z") }),
-      petOrder({ id: 3, createdAt: new Date("2026-12-02T00:00:00Z") }),
+      petOrder({ id: 1, mob: "minecraft:cat", createdAt: new Date("2026-12-01T00:00:00Z") }),
+      petOrder({ id: 2, mob: "minecraft:fox", createdAt: new Date("2026-12-03T00:00:00Z") }),
+      petOrder({ id: 3, mob: "minecraft:wolf", createdAt: new Date("2026-12-02T00:00:00Z") }),
     ],
     null
   );
   assert.deepEqual(pets.map((pet) => pet.id), [2, 3, 1]);
+});
+
+test("buildPetCollection оставляет по одному питомцу каждого вида", () => {
+  const pets = buildPetCollection(
+    [
+      petOrder({ id: 1, mob: "minecraft:cat", createdAt: new Date("2026-12-01T00:00:00Z") }),
+      petOrder({ id: 2, mob: "minecraft:cat", createdAt: new Date("2026-12-03T00:00:00Z") }),
+      petOrder({ id: 3, mob: "minecraft:fox", createdAt: new Date("2026-12-02T00:00:00Z") }),
+    ],
+    1
+  );
+  assert.deepEqual(pets.map((pet) => pet.id), [3, 1]);
+  assert.equal(pets.find((pet) => pet.id === 1)?.status, "active");
 });
 
 test("buildPetCollection игнорирует устаревший или чужой active_pet_order_id", () => {

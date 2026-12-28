@@ -17,6 +17,7 @@ import {
   sanitizeTitle,
   titleGameString,
 } from "@/lib/cosmetics";
+import { parsePetPayload } from "@/lib/pets";
 
 function parsePayload(raw: string): Record<string, unknown> {
   try {
@@ -193,6 +194,30 @@ export async function POST(request: NextRequest) {
   }
   if (product.kind === "profile_bg" && me.profileBgUnlocked) {
     return NextResponse.json({ error: "Свой фон уже куплен" }, { status: 409 });
+  }
+  if (product.kind === "pet") {
+    const mob = parsePetPayload(product.payload).mob.toLowerCase();
+    const ownedPets = await db
+      .select({ payload: shopOrders.payload })
+      .from(shopOrders)
+      .where(
+        and(
+          eq(shopOrders.userId, userId),
+          eq(shopOrders.kind, "pet"),
+          sql`${shopOrders.status} IN ('pending', 'delivered')`
+        )
+      )
+      .all();
+    if (
+      ownedPets.some(
+        (row) => parsePetPayload(row.payload).mob.toLowerCase() === mob
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Такой питомец уже есть" },
+        { status: 409 }
+      );
+    }
   }
   if (product.kind === "title") {
     if (!titleText) {

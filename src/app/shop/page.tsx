@@ -130,7 +130,7 @@ export default async function ShopPage() {
           </div>
           {session && user && (
             <Link
-              href={`/profile/${encodeURIComponent(user.name)}/pets`}
+              href="/profile/settings#pets"
               className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
             >
               🐾 Мои питомцы

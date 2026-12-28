@@ -9,6 +9,8 @@ import { db as dbAll } from "@/lib/db";
 import { seasons } from "@/lib/db/schema";
 import { parseFeaturedAchievements, parseSocials } from "@/lib/profileCustomization";
 import { localizeAdvancement } from "@/lib/advancementLang";
+import { loadPetCollection } from "@/lib/pets";
+import PetCollection from "@/components/PetCollection";
 import SettingsForm from "./SettingsForm";
 import ProfileCustomizationForm from "./ProfileCustomizationForm";
 import ProfileCosmeticsForm from "./ProfileCosmeticsForm";
@@ -37,6 +39,7 @@ export default async function SettingsPage({
   }
 
   const allSeasons = await dbAll.select().from(seasons).all();
+  const pets = await loadPetCollection(user.id);
 
   const myAchievements = await db
     .select({
@@ -148,6 +151,37 @@ export default async function SettingsPage({
               };
             })}
           />
+        </div>
+
+        <div className="mt-6" id="pets">
+          <section className="mc-panel overflow-hidden">
+            <div className="mc-head flex items-center justify-between gap-2">
+              <span>Питомцы</span>
+              <span className="text-[0.58rem] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+                {pets.length} в коллекции
+              </span>
+            </div>
+            <div className="border-b-2 border-black/40 px-4 py-3 text-sm text-[var(--text-secondary)]">
+              Активный питомец следует за тобой в игре. Одновременно можно
+              держать только одного — остальные ждут в коллекции. Смена
+              применяется в течение ~10 секунд.
+            </div>
+            {pets.length === 0 ? (
+              <div className="flex flex-col items-start gap-3 p-5">
+                <p className="text-sm text-[var(--text-muted)]">
+                  У тебя пока нет питомцев.
+                </p>
+                <Link
+                  href="/shop"
+                  className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
+                >
+                  Перейти в магазин
+                </Link>
+              </div>
+            ) : (
+              <PetCollection key={user.id} pets={pets} isOwn />
+            )}
+          </section>
         </div>
 
         <div className="mt-6">
