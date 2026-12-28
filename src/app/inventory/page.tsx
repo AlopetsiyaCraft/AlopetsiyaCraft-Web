@@ -215,7 +215,7 @@ export default async function InventoryPage({
             <div className="mc-head flex items-center justify-between gap-2">
               <span>Питомцы</span>
               <Link
-                href={`/profile/${encodeURIComponent(viewer.name)}/pets`}
+                href="/profile/settings#pets"
                 className="text-[0.62rem] font-normal normal-case tracking-normal text-[var(--mc-green-light)] hover:underline"
               >
                 Вся коллекция

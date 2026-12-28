@@ -1,6 +1,6 @@
 "use client";
 
-/** Кнопка выбора/снятия активного питомца. */
+/** Тумблер выбора/снятия активного питомца. */
 export default function PetSelectButton({
   active,
   busy,
@@ -11,16 +11,24 @@ export default function PetSelectButton({
   onClick: () => void;
 }) {
   return (
-    <div className="mt-3">
+    <div className="mt-3 flex items-center justify-end">
       <button
         type="button"
+        role="switch"
+        aria-checked={active}
+        aria-label="Активный питомец"
         onClick={onClick}
         disabled={busy}
-        className={`mc-btn w-full px-2 py-1.5 text-[0.68rem] ${
-          active ? "mc-btn-danger" : "mc-btn-primary"
-        } disabled:opacity-60`}
+        className={`relative h-6 w-11 shrink-0 border-2 border-black transition-colors disabled:opacity-60 ${
+          active ? "bg-[var(--mc-green)]" : "bg-[var(--bg)]"
+        }`}
       >
-        {busy ? "..." : active ? "Убрать активного" : "Сделать активным"}
+        <span
+          aria-hidden="true"
+          className={`absolute top-0.5 h-4 w-4 border-2 border-black bg-[var(--text)] transition-all ${
+            active ? "left-[1.35rem]" : "left-0.5"
+          }`}
+        />
       </button>
     </div>
   );

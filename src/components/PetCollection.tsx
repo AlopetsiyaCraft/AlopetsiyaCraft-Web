@@ -7,15 +7,14 @@ import PetSelectButton from "@/components/PetSelectButton";
 
 function sortPets(list: Pet[]): Pet[] {
   return [...list].sort((a, b) => {
-    if (a.status !== b.status) return a.status === "active" ? -1 : 1;
     if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
     return b.id - a.id;
   });
 }
 
 /**
- * Коллекция питомцев в профиле. Держит оптимистичное состояние статусов,
- * чтобы «Убран» / «Активен» переключались сразу после нажатия кнопки.
+ * Коллекция питомцев в настройках. Держит оптимистичное состояние статусов,
+ * чтобы тумблер активного питомца срабатывал сразу после нажатия.
  */
 export default function PetCollection({
   pets: initialPets,
@@ -95,9 +94,6 @@ export default function PetCollection({
               <h2 className="mt-2 truncate text-sm font-bold">{pet.name}</h2>
               <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 {pet.mobLabel}
-              </p>
-              <p className="mt-1 font-mono text-[0.62rem] text-[var(--text-muted)]">
-                заказ #{pet.id} · {pet.createdAtLabel}
               </p>
               {isOwn && (
                 <PetSelectButton

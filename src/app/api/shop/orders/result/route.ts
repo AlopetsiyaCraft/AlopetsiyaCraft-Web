@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Питомец: первый выданный становится активным автоматически. Остальные
-  // попадают в коллекцию, игрок переключает их в профиле.
+  // попадают в коллекцию, игрок переключает их в настройках.
   if (order.kind === "pet") {
     if (ok) {
       const current = await db
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
       .run();
   }
 
-  const petProfileLink = `/profile/${encodeURIComponent(order.nickname)}/pets`;
+  const petSettingsLink = "/profile/settings#pets";
   await createNotification({
     userId: order.userId,
     type: ok ? "shop_delivered" : "shop_refunded",
@@ -126,10 +126,10 @@ export async function POST(request: NextRequest) {
       : `Возврат за заказ «${order.productTitle}»`,
     body: ok
       ? order.kind === "pet"
-        ? "Питомец добавлен в коллекцию. Выбери активного в профиле."
+        ? "Питомец добавлен в коллекцию. Выбери активного в настройках."
         : "Товар уже в игре — проверь инвентарь или косметику."
       : `${order.priceBld} BLD вернулись на баланс.`,
-    link: order.kind === "pet" ? petProfileLink : ok ? "/shop" : "/wallet",
+    link: order.kind === "pet" ? petSettingsLink : ok ? "/shop" : "/wallet",
   });
 
   await notifyDiscordUser(
