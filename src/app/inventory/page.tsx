@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -10,6 +11,7 @@ import SnapshotHistory, {
 } from "@/components/SnapshotHistory";
 import { parseInventoryData } from "@/lib/inventory";
 import { prepareInventory } from "@/lib/inventoryPrepare";
+import { loadPetCollection } from "@/lib/pets";
 
 const CONTAINER_KEYS = ["main", "armor", "offhand", "enderChest"] as const;
 
@@ -49,7 +51,13 @@ export default async function InventoryPage({
 
   const [viewer, allSeasons] = await Promise.all([
     db
-.select({ name: users.nickname, skinUrl: users.skinUrl, role: users.role, bld: users.bld })
+      .select({
+        id: users.id,
+        name: users.nickname,
+        skinUrl: users.skinUrl,
+        role: users.role,
+        bld: users.bld,
+      })
       .from(users)
       .where(eq(users.id, parseInt(session.user.id, 10)))
       .get(),
@@ -65,6 +73,9 @@ export default async function InventoryPage({
   // Админ может смотреть других через ?nick=; обычный пользователь — только себя.
   const targetNick = isAdmin && nickParam ? nickParam : ownNick;
   const viewingOther = targetNick !== ownNick;
+
+  const pets = !viewingOther ? await loadPetCollection(viewer.id) : [];
+  const activePet = pets.find((pet) => pet.status === "active") ?? null;
 
   const [row, playersRows, historyRows] = await Promise.all([
     db
@@ -196,6 +207,53 @@ export default async function InventoryPage({
                 {p.displayNickname}
               </a>
             ))}
+          </section>
+        )}
+
+        {!viewingOther && (
+          <section className="mc-panel overflow-hidden">
+            <div className="mc-head flex items-center justify-between gap-2">
+              <span>Питомцы</span>
+              <Link
+                href={`/profile/${encodeURIComponent(viewer.name)}/pets`}
+                className="text-[0.62rem] font-normal normal-case tracking-normal text-[var(--mc-green-light)] hover:underline"
+              >
+                Вся коллекция
+              </Link>
+            </div>
+            {pets.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span className="text-[var(--text-muted)]">Питомцев пока нет.</span>
+                <Link
+                  href="/shop"
+                  className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
+                >
+                  В магазин
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
+                <span className="flex items-center gap-2">
+                  <span className="text-2xl leading-none" aria-hidden="true">
+                    {activePet?.mobIcon ?? "🐾"}
+                  </span>
+                  <span>
+                    <span className="block text-[0.58rem] uppercase tracking-widest text-[var(--text-muted)]">
+                      Активный питомец
+                    </span>
+                    <span className="font-bold">
+                      {activePet
+                        ? `${activePet.name} · ${activePet.mobLabel}`
+                        : "не выбран"}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-xs text-[var(--text-secondary)]">
+                  В коллекции:{" "}
+                  <b className="font-mono text-[var(--text)]">{pets.length}</b>
+                </span>
+              </div>
+            )}
           </section>
         )}
 
