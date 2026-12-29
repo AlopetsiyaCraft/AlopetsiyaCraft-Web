@@ -179,7 +179,7 @@ function GridRow({ stacks, cols }: { stacks: (PreparedStack | null)[]; cols: num
   const padded = [...stacks];
   while (padded.length < cols) padded.push(null);
   return (
-    <div className="grid w-full grid-cols-9 gap-[3px]">
+    <div className="grid w-full min-w-0 grid-cols-9 gap-[3px]">
       {padded.slice(0, cols).map((s, i) => (
         <Slot key={i} stack={s} fluid />
       ))}
@@ -187,9 +187,17 @@ function GridRow({ stacks, cols }: { stacks: (PreparedStack | null)[]; cols: num
   );
 }
 
-function ContainerBlock({ title, item }: { title: string; item: React.ReactNode }) {
+function ContainerBlock({
+  title,
+  item,
+  className = "",
+}: {
+  title: string;
+  item: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div>
+    <div className={className}>
       <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1.5">{title}</div>
       {item}
     </div>
@@ -234,8 +242,9 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
         />
         <ContainerBlock
           title="Эндер-сундук (27)"
+          className="w-full max-w-[420px]"
           item={
-            <div className="flex w-full max-w-[420px] flex-col gap-[3px]">
+            <div className="flex w-full flex-col gap-[3px]">
               {[0, 1, 2].map((r) => (
                 <GridRow key={r} stacks={containers.enderChest.slice(r * 9, r * 9 + 9)} cols={9} />
               ))}
