@@ -210,97 +210,103 @@ export default async function InventoryPage({
           </section>
         )}
 
-        {!viewingOther && (
-          <section className="mc-panel overflow-hidden">
-            <div className="mc-head flex items-center justify-between gap-2">
-              <span>Питомцы</span>
-              <Link
-                href="/profile/settings#pets"
-                className="text-[0.62rem] font-normal normal-case tracking-normal text-[var(--mc-green-light)] hover:underline"
-              >
-                Вся коллекция
-              </Link>
-            </div>
-            {pets.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                <span className="text-[var(--text-muted)]">Питомцев пока нет.</span>
-                <Link
-                  href="/shop"
-                  className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
-                >
-                  В магазин
-                </Link>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            {!prepared ? (
+              <div className="p-8 text-center text-[var(--text-muted)] text-sm border-2 border-black rounded-lg flex flex-col items-center gap-4">
+                <div className="flex flex-wrap justify-center gap-6 opacity-70 pointer-events-none">
+                  <span className="text-[40px]">🎒</span>
+                  <span className="text-[40px]">🗡️</span>
+                  <span className="text-[40px]">🛡️</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span>Инвентарь ещё не сохранялся.</span>
+                  <span>
+                    Зайдите на сервер и выйдите из игры — мод AlopetsiyaInventory снимет
+                    инвентарь и пришлёт сюда (кнопка «Инвентарь» в профиле).
+                  </span>
+                </div>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className="text-2xl leading-none" aria-hidden="true">
-                    {activePet?.mobIcon ?? "🐾"}
-                  </span>
-                  <span>
-                    <span className="block text-[0.58rem] uppercase tracking-widest text-[var(--text-muted)]">
-                      Активный питомец
-                    </span>
-                    <span className="font-bold">
-                      {activePet
-                        ? `${activePet.name} · ${activePet.mobLabel}`
-                        : "не выбран"}
-                    </span>
-                  </span>
-                </span>
-                <span className="text-xs text-[var(--text-secondary)]">
-                  В коллекции:{" "}
-                  <b className="font-mono text-[var(--text)]">{pets.length}</b>
-                </span>
-              </div>
-            )}
-          </section>
-        )}
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Vital icon="❤️" value={`${prepared.health ?? "?"} / ${prepared.healthMax ?? "?"}`} color="text-[var(--mc-red)]" />
+                  <Vital icon="🍖" value={`${prepared.food ?? "?"} / 20`} color="text-yellow-400" />
+                  <Vital icon="✨" value={`Уровень ${prepared.xpLevel ?? "?"}`} color="text-[#a78bfa]" />
+                  {prepared.saturation !== undefined && (
+                    <Vital icon="💧" value={`Насыщение ${Math.round(prepared.saturation * 10) / 10}`} color="text-sky-400" />
+                  )}
+                </div>
 
-        {!prepared ? (
-          <div className="p-8 text-center text-[var(--text-muted)] text-sm border-2 border-black rounded-lg flex flex-col items-center gap-4">
-            <div className="flex flex-wrap justify-center gap-6 opacity-70 pointer-events-none">
-              <span className="text-[40px]">🎒</span>
-              <span className="text-[40px]">🗡️</span>
-              <span className="text-[40px]">🛡️</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span>Инвентарь ещё не сохранялся.</span>
-              <span>
-                Зайдите на сервер и выйдите из игры — мод AlopetsiyaInventory снимет
-                инвентарь и пришлёт сюда (кнопка «Инвентарь» в профиле).
-              </span>
-            </div>
+                <InventoryGrid containers={prepared.containers} updatedAt={updatedAt} />
+
+                {isAdmin && (
+                  <SnapshotHistory
+                    snapshots={history}
+                    nickname={viewingOther ? displayNickname : viewer.name}
+                  />
+                )}
+
+                <div className="text-sm text-[var(--text-muted)] border-t-2 border-black pt-4">
+                  Нет снимка онлайн — сайт показывает последний сохранённый при
+                  выходе с сервера (админ видит историю и может откатить к любой
+                  точке — применится при следующем входе игрока). Данные присылает
+                  мод{" "}
+                  <span className="font-mono text-[var(--text-secondary)]">AlopetsiyaInventory</span>.
+                </div>
+              </>
+            )}
           </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <Vital icon="❤️" value={`${prepared.health ?? "?"} / ${prepared.healthMax ?? "?"}`} color="text-[var(--mc-red)]" />
-              <Vital icon="🍖" value={`${prepared.food ?? "?"} / 20`} color="text-yellow-400" />
-              <Vital icon="✨" value={`Уровень ${prepared.xpLevel ?? "?"}`} color="text-[#a78bfa]" />
-              {prepared.saturation !== undefined && (
-                <Vital icon="💧" value={`Насыщение ${Math.round(prepared.saturation * 10) / 10}`} color="text-sky-400" />
-              )}
-            </div>
 
-            <InventoryGrid containers={prepared.containers} updatedAt={updatedAt} />
-
-            {isAdmin && (
-              <SnapshotHistory
-                snapshots={history}
-                nickname={viewingOther ? displayNickname : viewer.name}
-              />
-            )}
-
-            <div className="text-sm text-[var(--text-muted)] border-t-2 border-black pt-4">
-              Нет снимка онлайн — сайт показывает последний сохранённый при
-              выходе с сервера (админ видит историю и может откатить к любой
-              точке — применится при следующем входе игрока). Данные присылает
-              мод{" "}
-              <span className="font-mono text-[var(--text-secondary)]">AlopetsiyaInventory</span>.
-            </div>
-          </>
-        )}
+          {!viewingOther && (
+            <aside className="w-full shrink-0 lg:w-64">
+              <section className="mc-panel overflow-hidden">
+                <div className="mc-head flex items-center justify-between gap-2">
+                  <span>Питомцы</span>
+                  <Link
+                    href="/profile/settings#pets"
+                    className="text-[0.62rem] font-normal normal-case tracking-normal text-[var(--mc-green-light)] hover:underline"
+                  >
+                    Вся коллекция
+                  </Link>
+                </div>
+                {pets.length === 0 ? (
+                  <div className="flex flex-col items-start gap-3 px-4 py-3 text-sm">
+                    <span className="text-[var(--text-muted)]">Питомцев пока нет.</span>
+                    <Link
+                      href="/shop"
+                      className="mc-btn mc-btn-primary px-3 py-1.5 text-xs"
+                    >
+                      В магазин
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3 px-4 py-3 text-sm">
+                    <span className="flex items-center gap-2">
+                      <span className="text-2xl leading-none" aria-hidden="true">
+                        {activePet?.mobIcon ?? "🐾"}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[0.58rem] uppercase tracking-widest text-[var(--text-muted)]">
+                          Активный питомец
+                        </span>
+                        <span className="block truncate font-bold">
+                          {activePet
+                            ? `${activePet.name} · ${activePet.mobLabel}`
+                            : "не выбран"}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      В коллекции:{" "}
+                      <b className="font-mono text-[var(--text)]">{pets.length}</b>
+                    </span>
+                  </div>
+                )}
+              </section>
+            </aside>
+          )}
+        </div>
       </main>
     </div>
   );
