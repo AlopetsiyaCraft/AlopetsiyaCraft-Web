@@ -210,7 +210,7 @@ export default async function InventoryPage({
           </section>
         )}
 
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             {!prepared ? (
               <div className="p-8 text-center text-[var(--text-muted)] text-sm border-2 border-black rounded-lg flex flex-col items-center gap-4">
@@ -259,7 +259,7 @@ export default async function InventoryPage({
           </div>
 
           {!viewingOther && (
-            <aside className="w-full shrink-0 lg:w-64">
+            <aside className="w-full shrink-0 sm:w-52 lg:w-64">
               <section className="mc-panel overflow-hidden">
                 <div className="mc-head flex items-center justify-between gap-2">
                   <span>Питомцы</span>
