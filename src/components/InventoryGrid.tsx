@@ -197,10 +197,10 @@ function ContainerBlock({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1.5">{title}</div>
-      {item}
-    </div>
+    <section className={`mc-panel ${className}`}>
+      <div className="mc-head">{title}</div>
+      <div className="p-2 sm:p-4">{item}</div>
+    </section>
   );
 }
 
@@ -216,6 +216,7 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
     <div className="flex flex-col gap-6">
       <ContainerBlock
         title="Инвентарь (36)"
+        className="w-full max-w-[456px]"
         item={
           <div className="flex w-full max-w-[420px] flex-col gap-[3px]">
             {mainRows.map((row, i) => (
@@ -242,7 +243,7 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
         />
         <ContainerBlock
           title="Эндер-сундук (27)"
-          className="w-full max-w-[420px]"
+          className="w-full max-w-[456px]"
           item={
             <div className="flex w-full flex-col gap-[3px]">
               {[0, 1, 2].map((r) => (
@@ -254,13 +255,16 @@ export default function InventoryGrid({ containers, updatedAt }: Props) {
       </div>
 
       {updatedAt && (
-        <div className="text-sm text-[var(--text-muted)]">
-          Снимок сохранён:{" "}
-          <span className="text-[var(--text-secondary)]">
-            {updatedAt.toLocaleString("ru-RU")}
-          </span>{" "}
-          — обновляется при выходе с сервера.
-        </div>
+        <section className="mc-panel overflow-hidden">
+          <div className="mc-head">Снимок</div>
+          <div className="px-4 py-3 text-sm text-[var(--text-muted)]">
+            Снимок сохранён:{" "}
+            <span className="text-[var(--text-secondary)]">
+              {updatedAt.toLocaleString("ru-RU")}
+            </span>{" "}
+            — обновляется при выходе с сервера.
+          </div>
+        </section>
       )}
     </div>
   );
