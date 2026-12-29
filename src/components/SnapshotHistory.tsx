@@ -62,55 +62,56 @@ export default function SnapshotHistory({ snapshots, nickname }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">История инвентаря · {nickname}</h2>
+    <section className="mc-panel overflow-hidden">
+      <div className="mc-head">История инвентаря · {nickname}</div>
+      <div className="flex flex-col gap-3 p-4">
+        {message && (
+          <div className="mc-inset px-4 py-3 text-sm text-[var(--mc-green-light)] border-[var(--mc-green)]">
+            ✅ {message}
+          </div>
+        )}
+        {error && (
+          <div className="mc-inset px-4 py-3 text-sm text-[var(--mc-red)] border-[var(--mc-red)]">
+            ⛔ {error}
+          </div>
+        )}
 
-      {message && (
-        <div className="mc-inset px-4 py-3 text-sm text-[var(--mc-green-light)] border-[var(--mc-green)]">
-          ✅ {message}
-        </div>
-      )}
-      {error && (
-        <div className="mc-inset px-4 py-3 text-sm text-[var(--mc-red)] border-[var(--mc-red)]">
-          ⛔ {error}
-        </div>
-      )}
-
-      {snapshots.length === 0 ? (
-        <div className="mc-inset p-6 text-sm text-[var(--text-muted)]">
-          Истории пока нет — снимки появятся при входе/выходе игрока с сервера
-          и раз в 10 минут во время игры.
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {snapshots.map((s) => (
-            <div
-              key={s.id}
-              className="mc-panel-flat flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
-            >
-              <span className="text-sm font-mono text-[var(--text-secondary)]">
-                {new Date(s.capturedAt).toLocaleString("ru-RU")}
-              </span>
-              <span className="text-sm text-[var(--text-muted)]">
-                {REASON_LABELS[s.reason] ?? s.reason}
-              </span>
-              <span className="text-sm">🧰 {s.itemCount} предм.</span>
-              <span className="text-sm text-[var(--text-muted)]">
-                ✨ ур. {s.xpLevel} · ❤️ {s.health} · 🍖 {s.food}
-              </span>
-              <div className="ml-auto">
-                <button
-                  onClick={() => restore(s.id)}
-                  disabled={pendingId !== null}
-                  className="mc-btn mc-btn-danger text-sm"
-                >
-                  {pendingId === s.id ? "Запланировано…" : "Откатить"}
-                </button>
+        {snapshots.length === 0 ? (
+          <div className="mc-inset p-6 text-sm text-[var(--text-muted)]">
+            Истории пока нет — снимки появятся при входе/выходе игрока с сервера
+            и раз в 10 минут во время игры.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {snapshots.map((s) => (
+              <div
+                key={s.id}
+                className="mc-panel-flat flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+              >
+                <span className="text-sm font-mono text-[var(--text-secondary)]">
+                  {new Date(s.capturedAt).toLocaleString("ru-RU")}
+                </span>
+                <span className="text-sm text-[var(--text-muted)]">
+                  {REASON_LABELS[s.reason] ?? s.reason}
+                </span>
+                <span className="text-sm">🧰 {s.itemCount} предм.</span>
+                <span className="text-sm text-[var(--text-muted)]">
+                  ✨ ур. {s.xpLevel} · ❤️ {s.health} · 🍖 {s.food}
+                </span>
+                <div className="ml-auto">
+                  <button
+                    onClick={() => restore(s.id)}
+                    disabled={pendingId !== null}
+                    className="mc-btn mc-btn-danger text-sm"
+                  >
+                    {pendingId === s.id ? "Запланировано…" : "Откатить"}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
